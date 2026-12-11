@@ -1,0 +1,101 @@
+# ─────────────────────────────────────────────────────────────
+# Secretos y credenciales: NUNCA al repositorio
+# ─────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+credentials*.json
+service-account*.json
+client_secret*.json
+secrets.toml
+secrets.yaml
+.netrc
+.pypirc
+.npmrc
+# Wallets y semillas: nunca al repositorio
+*.wallet
+wallet.dat
+seed.txt
+mnemonic*.txt
+
+# Configuración local de herramientas de IA y editores
+.claude/settings.local.json
+.vscode/
+.idea/
+*.code-workspace
+
+# Material de trabajo local (planificación, notas y originales): no se publica
+/docs/
+/TODO.md
+/personaje-hyoka/
+
+# ─────────────────────────────────────────────────────────────
+# Sistema operativo
+# ─────────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+Thumbs.db
+desktop.ini
+
+# ─────────────────────────────────────────────────────────────
+# Python (uv, ruff, pytest)
+# ─────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Modelos descargados y cachés locales (embeddings, BERTScore, NLI)
+.cache/
+/models/
+*.safetensors
+*.bin
+*.onnx
+
+# Phoenix y otras herramientas de trazas en local
+.phoenix/
+phoenix_data/
+*.sqlite
+*.db
+
+# ─────────────────────────────────────────────────────────────
+# Web (Astro + Starlight)
+# ─────────────────────────────────────────────────────────────
+node_modules/
+web/dist/
+web/.astro/
+.pnpm-store/
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ─────────────────────────────────────────────────────────────
+# Varios
+# ─────────────────────────────────────────────────────────────
+*.log
+tmp/
+scratch/
+# PDFs sueltos en la raíz (documentos de referencia locales)
+/*.pdf
