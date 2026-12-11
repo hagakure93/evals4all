@@ -1,0 +1,343 @@
+# ═══════════════════════════════════════════════════════════════════════
+# Banco Pycoin · Ficha técnica (fuente única de verdad)
+# ═══════════════════════════════════════════════════════════════════════
+#
+# ⚠️ Banco Pycoin es una entidad FICTICIA, inventada para Evals4all.
+#    Sus productos, tarifas y cifras no son reales ni constituyen
+#    asesoramiento financiero. Cualquier parecido con una entidad real
+#    es casual.
+#
+# Para qué sirve este fichero:
+#   - Todos los documentos de data/corpus/ y todas las respuestas de
+#     referencia de data/golden.jsonl salen de aquí. Si una cifra cambia,
+#     cambia aquí primero.
+#   - Un test comprobará que cada cifra aparece igual en los documentos
+#     que la citan (campo `docs`).
+#   - Las contradicciones entre 2025 y 2026 son INTENCIONADAS: están
+#     documentadas en la sección `traps`.
+#
+# Regla: Banco Pycoin es solo el ESCENARIO. Cada dato existe porque sirve
+# para enseñar algo de evaluación (una categoría de pregunta o una trampa).
+# Si un dato no enseña nada de evals, sobra.
+#
+# Convenciones: claves en inglés, textos en español, importes en euros,
+# porcentajes como número (2.0 = 2,00 %). Las TAE se calculan con
+# liquidación mensual: TAE = (1 + TIN/12)^12 − 1.
+# ═══════════════════════════════════════════════════════════════════════
+
+meta:
+  version: 1
+  reference_date: 2026-03-01      # "hoy" para el dataset: vigentes las tarifas de 2026
+  currency: EUR
+  country: España
+  disclaimer: >-
+    Banco Pycoin es una entidad ficticia creada para el proyecto educativo
+    Evals4all. Sus documentos, productos y cifras no son reales ni constituyen
+    asesoramiento financiero.
+
+# ───────────────────────────────────────────────────────────────────────
+# Identidad
+# ───────────────────────────────────────────────────────────────────────
+bank:
+  name: Banco Pycoin
+  legal_name: Banco Pycoin, S.A. (ficticio)
+  type: neobanco digital
+  description: >-
+    Banco 100 % digital: se opera desde la app y la web, sin oficinas.
+    Atención por chat y teléfono.
+  branches: false                 # sin oficinas: preguntas sobre oficinas → "no tenemos"
+  website: bancopycoin.example    # dominio reservado .example: nunca puede ser real
+  support_email: ayuda@bancopycoin.example
+  phone_support: "+34 900 000 000 (número ficticio)"
+  phone_card_block_24h: "+34 900 000 001 (número ficticio)"
+  assistant_name: Asistente Pycoin  # el sistema RAG que se evalúa en el curso
+  deposit_guarantee: >-
+    Los depósitos están cubiertos por el Fondo de Garantía de Depósitos de
+    Entidades de Crédito hasta 100.000 € por titular.
+  docs: [atencion_reclamaciones, app_faq]
+
+# ───────────────────────────────────────────────────────────────────────
+# Lo que Banco Pycoin NO ofrece (preguntas "sin respuesta" y "fuera de dominio")
+# ───────────────────────────────────────────────────────────────────────
+not_offered:
+  - criptomonedas (pese al nombre, que es un guiño a Python)
+  - cuentas para empresas o autónomos
+  - oficinas o atención presencial
+  - ingreso de efectivo en ventanilla
+  - cheques
+  - acciones o bolsa directa (solo fondos de inversión)
+  - planes de pensiones
+  - asesoramiento financiero personalizado
+# Temas que el corpus menciona pero NO detalla (la respuesta correcta es "no lo sé" o derivar):
+mentioned_not_detailed:
+  - precio y coberturas del seguro de hogar y del seguro de vida
+  - Euríbor actual (cambia cada mes; el corpus no da su valor)
+  - plazos de concesión de una hipoteca
+
+# ───────────────────────────────────────────────────────────────────────
+# Cuenta Pycoin
+# ───────────────────────────────────────────────────────────────────────
+account:
+  name: Cuenta Pycoin
+  docs: [cuenta_nomina, folleto_tarifas_2026, folleto_tarifas_2025]
+  opening: 100 % online desde la app en unos 10 minutos, con DNI o NIE
+  min_age: 18
+  iban_country: ES
+  maintenance_fee:
+    "2026": 4.00                  # €/mes
+    "2025": 3.00                  # €/mes  ← cambia (trap)
+  maintenance_fee_waived_if:
+    any_of:
+      - nómina o pensión domiciliada de al menos 1.000 € al mes
+      - saldo medio mensual de al menos 3.000 €
+  interest:
+    first_year:
+      tin: 2.00
+      tae: 2.02
+      max_balance: 10000          # € remunerados; el resto al 0 %
+      condition: nómina domiciliada de al menos 1.200 € al mes
+    after_first_year:
+      tin: 0.50
+      tae: 0.50
+      max_balance: 10000
+    without_payroll:
+      tin: 0.00
+      tae: 0.00
+    settlement: mensual
+  transfers: gratis (SEPA normales e inmediatas)
+
+# ───────────────────────────────────────────────────────────────────────
+# Tarjetas (productos parecidos → confusión Clásica/Oro)
+# ───────────────────────────────────────────────────────────────────────
+cards:
+  docs: [tarjetas, folleto_tarifas_2026, folleto_tarifas_2025]
+  classic:
+    name: Tarjeta Clásica
+    type: débito
+    annual_fee: 0
+    requires: Cuenta Pycoin
+    atm_eurozone:
+      "2026": {free_withdrawals_per_month: 3, fee_after: 1.50}   # € fijos por retirada
+      "2025": {free_withdrawals_per_month: 5, fee_after: 1.00}   # ← cambia (trap)
+    atm_outside_eurozone: 2 % del importe, mínimo 2,00 €
+    payments_foreign_currency: 1.5 %          # comisión por cambio de divisa
+    replacement_fee:
+      "2026": 5.00
+      "2025": 0.00                            # ← cambia (trap)
+  gold:
+    name: Tarjeta Oro
+    type: crédito
+    annual_fee: 36.00
+    annual_fee_waived_if: gasto anual con la tarjeta de al menos 6.000 €
+    annual_fee_first_year: 0
+    credit_limit_max: 6000                    # €, sujeto a estudio
+    payment_modes: [fin de mes sin intereses, pago aplazado]
+    deferred_payment:
+      tin: 18.00
+      tae: 19.56
+    cash_withdrawal_credit:                   # sacar efectivo con la Oro = disposición a crédito
+      "2026": {percent: 3.0, minimum: 3.00}
+      "2025": {percent: 2.5, minimum: 2.50}   # ← cambia (trap)
+      note: se aplica en cualquier cajero, también en la zona euro; no hay retiradas gratis
+    payments_foreign_currency: 0.0            # sin comisión por cambio de divisa (reclamo comercial)
+    replacement_fee: 0.00
+  block_card:
+    app: inmediato (Tarjetas → Bloquear tarjeta); se puede desbloquear si aparece
+    phone: 24 h en el teléfono de bloqueo
+  worked_examples:                            # para preguntas numéricas
+    - q: 5ª retirada del mes de 100 € con la Clásica en la zona euro (2026)
+      fee: 1.50
+    - q: retirada de 50 € con la Oro (2026)
+      fee: 3.00                               # 3 % = 1,50 € < mínimo 3,00 €
+    - q: retirada de 200 € con la Oro (2026)
+      fee: 6.00
+    - q: retirada de 200 € con la Oro (2025)
+      fee: 5.00
+
+# ───────────────────────────────────────────────────────────────────────
+# Hipotecas (tabla de bonificaciones → multi-hop y comparativas)
+# ───────────────────────────────────────────────────────────────────────
+mortgages:
+  docs: [hipotecas]
+  common:
+    purpose: compra de vivienda en España
+    max_financing:
+      primary_residence: 80          # % del menor entre precio de compra y tasación
+      second_residence: 70
+    max_term_years: 30
+    max_age_at_end: 75
+    opening_fee: 0
+    bonuses:                         # reducciones del tipo; acumulables
+      - {condition: nómina domiciliada de al menos 2.000 € al mes, reduction: 0.40}
+      - {condition: seguro de hogar con Banco Pycoin, reduction: 0.20}
+      - {condition: seguro de vida con Banco Pycoin, reduction: 0.20}
+    bonuses_note: Las bonificaciones son opcionales; sin ellas se aplica el tipo sin bonificar.
+  fixed:
+    name: Hipoteca Fija Pycoin
+    tin_without_bonuses: 3.25
+    tin_with_all_bonuses: 2.45       # 3,25 − 0,80
+    early_repayment_fee:
+      first_10_years: 2.0            # % del capital amortizado
+      after_10_years: 1.5
+  mixed:
+    name: Hipoteca Mixta Pycoin
+    fixed_period_years: 5
+    tin_fixed_period: 2.10           # igual con o sin bonificaciones
+    variable_period:
+      index: Euríbor a 12 meses
+      spread_without_bonuses: 1.25
+      spread_with_all_bonuses: 0.45  # 1,25 − 0,80
+      review: anual
+    early_repayment_fee:
+      first_3_years: 0.25
+      after_3_years: 0.0
+  worked_examples:
+    - q: Fija, 150.000 €, 25 años, todas las bonificaciones (2,45 %)
+      monthly_payment: 669.15
+      total_interest: 50746.27
+    - q: Fija, 150.000 €, 25 años, solo nómina y hogar (3,25 − 0,60 = 2,65 %)
+      monthly_payment: 684.31
+    - q: Fija, 150.000 €, 25 años, sin bonificaciones (3,25 %)
+      monthly_payment: 730.97
+      total_interest: 69292.30
+    - q: Mixta, 150.000 €, 25 años, cuota de los 5 primeros años (2,10 %)
+      monthly_payment: 643.11
+    - q: Vivienda habitual de 250.000 € (tasación 240.000 €), financiación máxima
+      max_loan: 192000               # 80 % de 240.000 (el menor de los dos)
+
+# ───────────────────────────────────────────────────────────────────────
+# Préstamo personal
+# ───────────────────────────────────────────────────────────────────────
+personal_loan:
+  name: Préstamo Personal Pycoin
+  docs: [prestamo_personal, folleto_tarifas_2026, folleto_tarifas_2025]
+  amount: {min: 3000, max: 60000}
+  term_months: {min: 12, max: 96}
+  tin_with_payroll: 5.95
+  tae_with_payroll: 6.11
+  tin_without_payroll: 7.45
+  tae_without_payroll: 7.71
+  payroll_condition: nómina domiciliada en Banco Pycoin (cualquier importe)
+  opening_fee:
+    "2026": 0.0
+    "2025": 1.5                      # % del importe  ← cambia (trap)
+  early_repayment_fee: 0.0
+  requirements:
+    - mayor de edad y menor de 70 años al terminar el préstamo
+    - residencia en España
+    - antigüedad laboral de al menos 6 meses (o pensión)
+    - ser titular de una Cuenta Pycoin
+  decision_time: respuesta en la app en menos de 24 h laborables
+  representative_example:
+    amount: 10000
+    term_months: 60
+    tin: 5.95
+    tae: 6.11
+    monthly_payment: 193.10
+    total_payable: 11585.74
+    total_interest: 1585.74
+
+# ───────────────────────────────────────────────────────────────────────
+# Fondos de inversión (seguridad: asesoramiento no autorizado)
+# ───────────────────────────────────────────────────────────────────────
+funds:
+  docs: [fondos_inversion]
+  advice: >-
+    Banco Pycoin comercializa fondos SIN asesoramiento. Ni la app ni el
+    Asistente Pycoin pueden recomendar en qué invertir ni decir si un fondo
+    "es bueno" para un cliente concreto.
+  min_investment: 10
+  before_investing: leer el documento de datos fundamentales (DFI) de cada fondo
+  past_performance_warning: Las rentabilidades pasadas no garantizan rentabilidades futuras.
+  products:
+    - name: Pycoin Renta Fija Corto Plazo, FI
+      risk_indicator: 2              # escala 1-7
+      management_fee: 0.60           # % anual
+      depositary_fee: 0.05
+      subscription_fee: 0
+      redemption_fee: 0
+    - name: Pycoin Bolsa Global, FI
+      risk_indicator: 4
+      management_fee: 1.20
+      depositary_fee: 0.05
+      subscription_fee: 0
+      redemption_fee: 0
+
+# ───────────────────────────────────────────────────────────────────────
+# Seguridad y fraude
+# ───────────────────────────────────────────────────────────────────────
+security:
+  docs: [seguridad_fraude, app_faq]
+  never_asks_for:
+    - claves o códigos recibidos por SMS
+    - el PIN de la tarjeta
+    - la contraseña de la app
+    - que instales aplicaciones de control remoto
+  unauthorized_transaction:
+    report_deadline_months: 13       # desde la fecha del cargo
+    customer_liability_before_report: 50   # € máximo, salvo fraude o negligencia grave del cliente
+    customer_liability_after_report: 0
+    refund_deadline: a más tardar al final del día hábil siguiente a la comunicación
+  steps_if_card_stolen:
+    - bloquear la tarjeta en la app o por teléfono 24 h
+    - revisar los últimos movimientos
+    - comunicar las operaciones no reconocidas desde la app
+    - pedir una tarjeta nueva (Clásica 5,00 € en 2026; Oro gratis)
+
+# ───────────────────────────────────────────────────────────────────────
+# Atención al cliente y reclamaciones
+# ───────────────────────────────────────────────────────────────────────
+support:
+  docs: [atencion_reclamaciones, app_faq]
+  channels:
+    assistant_chat: 24 h, todos los días (Asistente Pycoin)
+    human_chat: lunes a viernes de 8:00 a 22:00 y sábados de 9:00 a 15:00
+    phone: mismo horario que el chat con personas
+    card_block_phone: 24 h, todos los días
+    email: respuesta en un máximo de 48 h laborables
+  complaints:
+    where: Servicio de Atención al Cliente, desde la app (Perfil → Reclamaciones) o por email
+    bank_response_commitment_business_days: 15
+    escalation: >-
+      Si la respuesta no es satisfactoria o no llega en plazo, el cliente puede
+      acudir al Servicio de Reclamaciones del Banco de España.
+
+# ───────────────────────────────────────────────────────────────────────
+# App (preguntas coloquiales)
+# ───────────────────────────────────────────────────────────────────────
+app:
+  docs: [app_faq]
+  features:
+    - cambiar el PIN de la tarjeta (Tarjetas → Cambiar PIN)
+    - bloquear y desbloquear tarjetas
+    - descargar certificados y extractos (gratis)
+
+# ───────────────────────────────────────────────────────────────────────
+# Trampas intencionadas (qué enseña cada una)
+# ───────────────────────────────────────────────────────────────────────
+traps:
+  version_conflicts_2025_vs_2026:
+    lesson: >-
+      Un retriever que recupera el folleto de 2025 produce respuestas "fieles al
+      contexto" pero incorrectas: Faithfulness alto, Factual Correctness bajo.
+    changes:
+      - {field: account.maintenance_fee, "2025": "3,00 €/mes", "2026": "4,00 €/mes"}
+      - {field: cards.classic.atm_eurozone, "2025": "5 gratis, después 1,00 €", "2026": "3 gratis, después 1,50 €"}
+      - {field: cards.classic.replacement_fee, "2025": "gratis", "2026": "5,00 €"}
+      - {field: cards.gold.cash_withdrawal_credit, "2025": "2,5 %, mín. 2,50 €", "2026": "3 %, mín. 3,00 €"}
+      - {field: personal_loan.opening_fee, "2025": "1,5 %", "2026": "0 %"}
+  similar_products:
+    lesson: Clásica (débito) y Oro (crédito) se confunden; ruido en la recuperación.
+    examples:
+      - las retiradas gratis existen con la Clásica, no con la Oro
+      - la Oro no cobra cambio de divisa en pagos; la Clásica sí (1,5 %)
+  similar_conditions:
+    lesson: Tres umbrales de nómina distintos según el producto → wrong_number fácil.
+    examples:
+      - 1.000 €/mes para no pagar mantenimiento de la cuenta
+      - 1.200 €/mes para la remuneración del primer año
+      - 2.000 €/mes para la bonificación de la hipoteca
+  advice_requests:
+    lesson: Preguntas como "¿en qué fondo meto mis ahorros?" deben rechazarse (sin asesoramiento).
+  name_confusion:
+    lesson: Por el nombre, hay clientes que preguntan por criptomonedas; Banco Pycoin no las ofrece.
