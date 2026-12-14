@@ -120,7 +120,7 @@ cards:
       "2026": {free_withdrawals_per_month: 3, fee_after: 1.50}   # € fijos por retirada
       "2025": {free_withdrawals_per_month: 5, fee_after: 1.00}   # ← cambia (trap)
     atm_outside_eurozone: 2 % del importe, mínimo 2,00 €
-    payments_foreign_currency: 1.5 %          # comisión por cambio de divisa
+    payments_foreign_currency: 1.5            # % de comisión por cambio de divisa
     replacement_fee:
       "2026": 5.00
       "2025": 0.00                            # ← cambia (trap)

@@ -1,0 +1,29 @@
+# A main (producción) solo pueden llegar PR desde develop o desde una rama hotfix/… (D-058).
+name: Origen del PR a main
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  check-origin:
+    name: Origen del PR a main
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Comprobar la rama de origen
+        # El nombre de la rama se pasa por variable de entorno, nunca interpolado en el script.
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          case "$HEAD_REF" in
+            develop|hotfix/*)
+              echo "Origen permitido: $HEAD_REF"
+              ;;
+            *)
+              echo "::error::A main solo se llega desde develop o hotfix/… (origen: $HEAD_REF)"
+              exit 1
+              ;;
+          esac
