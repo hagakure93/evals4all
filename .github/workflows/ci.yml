@@ -43,3 +43,7 @@ jobs:
 
       - name: Tests
         run: uv run pytest
+
+      # Google Colab usa Python 3.13 desde su versión 2026.10: los laboratorios se ejecutan allí.
+      - name: Tests con Python 3.13 (el de Colab)
+        run: uv run --python 3.13 --locked pytest
