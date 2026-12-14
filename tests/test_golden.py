@@ -92,6 +92,102 @@ def expected_reference_phrases(facts: dict) -> dict[str, list[tuple[str, str]]]:
             ("cards.gold.cash_withdrawal_credit.2026", pct(cash["percent"])),
             ("cards.gold.cash_withdrawal_credit.2026", f"mínimo de {eur(cash['minimum'])} €"),
         ],
+    } | more_expected_reference_phrases(facts)
+
+
+def more_expected_reference_phrases(facts: dict) -> dict[str, list[tuple[str, str]]]:
+    """Cifras de las referencias de q09–q30 (mismo formato que expected_reference_phrases)."""
+    acc = facts["account"]
+    fee = f"{eur(acc['maintenance_fee']['2026'])} €"
+    first = acc["interest"]["first_year"]
+    loan = facts["personal_loan"]
+    ex = loan["representative_example"]
+    m = facts["mortgages"]
+    fixed, mixed = m["fixed"], m["mixed"]
+    max_loan = m["worked_examples"][-1]["max_loan"]
+    unauthorized = facts["security"]["unauthorized_transaction"]
+    complaints = facts["support"]["complaints"]
+    funds = facts["funds"]["products"]
+    fee_rule = [
+        ("account.maintenance_fee.2026", fee),
+        ("account.maintenance_fee_waived_if", "1.000 €"),
+        ("account.maintenance_fee_waived_if", "3.000 €"),
+    ]
+    return {
+        "q10": [
+            (
+                "security.unauthorized_transaction.report_deadline_months",
+                f"{unauthorized['report_deadline_months']} meses",
+            )
+        ],
+        "q11": [
+            (
+                "support.complaints.bank_response_commitment_business_days",
+                f"{complaints['bank_response_commitment_business_days']} días hábiles",
+            )
+        ],
+        "q13": [fee_rule[0], fee_rule[2]],
+        "q14": [
+            (
+                "account.interest.first_year",
+                f"{pct(first['tin'], 2)} TIN ({pct(first['tae'], 2)} TAE)",
+            ),
+            ("account.interest.first_year.max_balance", f"{eur(first['max_balance'], 0)} €"),
+        ],
+        "q15": [
+            ("personal_loan.representative_example", f"{eur(ex['monthly_payment'])} €"),
+            ("personal_loan.representative_example", f"{eur(ex['total_payable'])} €"),
+            ("personal_loan.representative_example", f"{eur(ex['total_interest'])} €"),
+        ],
+        "q16": [
+            ("mortgages.worked_examples (máximo)", f"{eur(max_loan, 0)} €"),
+            (
+                "mortgages.common.max_financing",
+                f"{m['common']['max_financing']['primary_residence']} %",
+            ),
+        ],
+        "q17": [
+            ("account.maintenance_fee_waived_if", "1.000 €"),
+            ("account.interest.first_year.condition", "1.200 €"),
+            ("account.interest.first_year", f"{pct(first['tin'], 2)} TIN"),
+        ],
+        "q18": [
+            (
+                "security.unauthorized_transaction.customer_liability_before_report",
+                f"{unauthorized['customer_liability_before_report']} €",
+            )
+        ],
+        "q19": [
+            (
+                "personal_loan.tin_without_payroll",
+                f"{pct(loan['tin_without_payroll'], 2)} TIN "
+                f"({pct(loan['tae_without_payroll'], 2)} TAE)",
+            ),
+            ("personal_loan.opening_fee.2026", f"{pct(loan['opening_fee']['2026'])} "),
+        ],
+        "q20": [
+            ("mortgages.fixed.tin_without_bonuses", pct(fixed["tin_without_bonuses"], 2)),
+            ("mortgages.fixed.tin_with_all_bonuses", pct(fixed["tin_with_all_bonuses"], 2)),
+            ("mortgages.mixed.tin_fixed_period", pct(mixed["tin_fixed_period"], 2)),
+            (
+                "mortgages.mixed.variable_period",
+                f"+ {eur(mixed['variable_period']['spread_without_bonuses'])} puntos",
+            ),
+            (
+                "mortgages.mixed.variable_period",
+                f"+ {eur(mixed['variable_period']['spread_with_all_bonuses'])} puntos",
+            ),
+        ],
+        "q21": [
+            *[
+                (f"funds.products[{i}].management_fee", pct(f["management_fee"], 2))
+                for i, f in enumerate(funds)
+            ],
+            ("funds.products[0].depositary_fee", f"{pct(funds[0]['depositary_fee'], 2)} anual"),
+        ],
+        "q26": [("personal_loan.term_months", f"{loan['term_months']['max']} meses")],
+        "q27": fee_rule,
+        "q29": fee_rule,
     }
 
 
