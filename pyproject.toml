@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [{ name = "Hagakure" }]
 license = "PolyForm-Noncommercial-1.0.0"
 license-files = ["LICENSE", "LICENSE-CONTENT"]
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.12"  # 3.13 es la de Google Colab desde 2026.10
 dependencies = [
     "pyyaml>=6.0.4",
 ]
