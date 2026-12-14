@@ -1,0 +1,38 @@
+[project]
+name = "evals4all"
+version = "0.1.0"
+description = "Recurso didáctico para aprender a evaluar LLM, RAG y agentes, métrica a métrica."
+readme = "README.md"
+authors = [{ name = "Hagakure" }]
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE", "LICENSE-CONTENT"]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pyyaml>=6.0.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.10.1,<0.11.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "evals4all"
+module-root = ""
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/W: estilo · F: errores · I: orden de imports · UP: sintaxis moderna · B: bugs · SIM: simplificaciones
+select = ["E", "W", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
