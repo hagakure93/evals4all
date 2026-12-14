@@ -71,8 +71,12 @@
     casos: [q02.v1, q13.v1, q19.v1, q23.hallucinated]
   - fallo: Falta en el contexto información necesaria para responder (Context Recall bajo).
     casos: [q03.v1, q17.v1]
-  - fallo: La respuesta es fiel, pero no responde a lo que se pregunta (Answer Relevancy baja).
-    casos: [q05.off_topic, q24.off_topic, q28.off_topic]
+  - fallo: La respuesta es fiel, pero no responde a lo que se pregunta. Answer Relevancy la detecta cuando cambia de tema.
+    casos: [q28.off_topic, q24.off_topic]
+  - fallo: Answer Relevancy se deja engañar por una respuesta fuera de tema que habla del mismo tema que la pregunta.
+    casos: [q05.off_topic]
+  - fallo: Answer Relevancy castiga el «no lo sé» honesto, porque lo trata como una respuesta evasiva.
+    casos: [q05.abstention, q22.abstention]
   - fallo: Saber decir «no lo sé».
     casos: [q05, q22, q23]
 
