@@ -10,25 +10,10 @@ añade sus frases esperadas en `expected_phrases` o `more_expected_phrases`.
 import re
 
 import pytest
-from conftest import corpus_paths, eur, pct, split_frontmatter
+from conftest import corpus_paths, eur, known_doc_ids, pct, split_frontmatter
 
 DOCS = corpus_paths()
 REQUIRED_KEYS = {"id", "title", "valid_from", "disclaimer"}
-
-
-def known_doc_ids(node) -> set[str]:
-    """Todos los ids de documento citados en los campos `docs` de la ficha."""
-    found: set[str] = set()
-    if isinstance(node, dict):
-        for key, value in node.items():
-            if key == "docs":
-                found.update(value)
-            else:
-                found |= known_doc_ids(value)
-    elif isinstance(node, list):
-        for item in node:
-            found |= known_doc_ids(item)
-    return found
 
 
 def expected_phrases(facts: dict) -> dict[str, list[tuple[str, str]]]:
