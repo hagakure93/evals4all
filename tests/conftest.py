@@ -17,6 +17,21 @@ def facts() -> dict:
         return yaml.safe_load(f)
 
 
+def known_doc_ids(node) -> set[str]:
+    """Todos los ids de documento citados en los campos `docs` de la ficha técnica."""
+    found: set[str] = set()
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "docs":
+                found.update(value)
+            else:
+                found |= known_doc_ids(value)
+    elif isinstance(node, list):
+        for item in node:
+            found |= known_doc_ids(item)
+    return found
+
+
 def corpus_paths() -> list[Path]:
     """Documentos del corpus presentes en disco."""
     return sorted(CORPUS.glob("*.md"))
