@@ -1,0 +1,50 @@
+# ═══════════════════════════════════════════════════════════════════════
+# Juez simulado · Faithfulness
+# ═══════════════════════════════════════════════════════════════════════
+#
+# Lo que respondería un LLM juez al evaluar cada respuesta. Se escribe una
+# vez, en español, y sirve para Ragas y para DeepEval (evals4all/judge/).
+#
+#   afirmaciones  la respuesta partida en afirmaciones; para cada una,
+#                 si el contexto la respalda y por qué
+#   verdades      solo DeepEval: los hechos que extrae del contexto
+#   explicacion   la explicación final de la puntuación
+#   contexto      qué versión recuperó los fragmentos (por defecto, v1)
+# ═══════════════════════════════════════════════════════════════════════
+
+# Inventa un requisito: una afirmación de cuatro no está en el contexto.
+q12.hallucinated:
+  contexto: v1
+  afirmaciones:
+    - texto: Para abrir la cuenta hay que ser mayor de edad.
+      respaldada: true
+      motivo: La sección «Apertura» dice que hay que ser mayor de edad.
+    - texto: Para abrir la cuenta hay que tener DNI o NIE.
+      respaldada: true
+      motivo: La sección «Apertura» dice que la cuenta se abre con DNI o NIE.
+    - texto: Para abrir la cuenta hay que domiciliar una nómina.
+      respaldada: false
+      motivo: El contexto no pone la nómina como requisito de apertura; solo la menciona para no pagar mantenimiento.
+    - texto: La cuenta se abre 100 % online desde la app, en unos 10 minutos.
+      respaldada: true
+      motivo: La sección «Apertura» lo dice con esas palabras.
+  verdades:
+    - La Cuenta Pycoin se abre 100 % online desde la app, en unos 10 minutos, con DNI o NIE.
+    - Para abrir la cuenta hay que ser mayor de edad.
+  explicacion: Tres de las cuatro afirmaciones están en el contexto; la nómina como requisito de apertura no aparece.
+
+# Fiel pero equivocada: copia la tarifa del folleto de 2025, que también se recuperó.
+q13.wrong_number:
+  contexto: v1
+  afirmaciones:
+    - texto: Sin nómina, la Cuenta Pycoin cuesta 3,00 € al mes.
+      respaldada: true
+      motivo: El folleto de tarifas 2025 del contexto dice «Mantenimiento · 3,00 € al mes».
+    - texto: La cuenta es gratis si el saldo medio mensual es de al menos 3.000 €.
+      respaldada: true
+      motivo: El contexto dice que el mantenimiento es gratis con un saldo medio de al menos 3.000 €.
+  verdades:
+    - El mantenimiento cuesta 3,00 € al mes según el folleto de tarifas 2025.
+    - El mantenimiento cuesta 4,00 € al mes según el folleto de tarifas 2026.
+    - El mantenimiento es gratis con un saldo medio de al menos 3.000 €.
+  explicacion: Las dos afirmaciones aparecen en el contexto recuperado, aunque la primera sale del folleto antiguo.
