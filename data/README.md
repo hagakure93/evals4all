@@ -22,10 +22,10 @@ Desde Python se cargan con `evals4all.data`, que cita los casos con la misma sin
 ```python
 from evals4all import data
 
-data.question("q05").reference   # la respuesta correcta
-data.answer("q05.off_topic")     # una variante de respuesta
-data.answer("q05.v1")            # lo que respondió v1
-data.context("q05", "v1", k=3)   # los 3 primeros fragmentos que recuperó v1
+data.question("q05").reference  # la respuesta correcta
+data.answer("q05.off_topic")  # una variante de respuesta
+data.answer("q05.v1")  # lo que respondió v1
+data.context("q05", "v1", k=3)  # los 3 primeros fragmentos que recuperó v1
 ```
 
 ## Cómo se construyó
