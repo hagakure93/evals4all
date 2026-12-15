@@ -1,0 +1,46 @@
+// Configuración de la web de Evals4all (Astro + Starlight, D-016).
+//
+// - Español en la raíz; inglés y chino con prefijo, aún sin contenido (D-045).
+// - Rutas con identificadores en inglés: /lexical/bleu (D-045).
+// - Se servirá en la raíz de evals4all.com (base '/'), sin desplegar hasta el lanzamiento (D-049).
+import starlight from '@astrojs/starlight';
+import { defineConfig } from 'astro/config';
+
+import families from './src/data/families.json' with { type: 'json' };
+
+// Barra lateral: una sección por familia, en el orden de la ruta sugerida (D-031).
+// Las familias de las oleadas llevan la insignia «Próximamente» (D-035).
+const sidebar = families.map((family) => ({
+	label: family.label.es,
+	translations: { en: family.label.en },
+	collapsed: !family.core,
+	...(family.core ? {} : { badge: { text: 'Próximamente', variant: 'note' } }),
+	items: [{ autogenerate: { directory: family.slug } }],
+}));
+
+export default defineConfig({
+	site: 'https://evals4all.com',
+	base: '/',
+	trailingSlash: 'ignore',
+	integrations: [
+		starlight({
+			title: 'Evals4all',
+			description:
+				'Aprende a evaluar LLM, RAG y agentes, métrica a métrica, con teoría y laboratorios.',
+			defaultLocale: 'root',
+			locales: {
+				root: { label: 'Español', lang: 'es' },
+				en: { label: 'English', lang: 'en' },
+				zh: { label: '简体中文', lang: 'zh-CN' },
+			},
+			social: [
+				{
+					icon: 'github',
+					label: 'GitHub',
+					href: 'https://github.com/hagakure93/evals4all',
+				},
+			],
+			sidebar,
+		}),
+	],
+});
