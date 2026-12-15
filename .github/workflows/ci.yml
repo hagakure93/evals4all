@@ -53,3 +53,25 @@ jobs:
       # Google Colab usa Python 3.13 desde su versión 2026.10: los laboratorios se ejecutan allí.
       - name: Tests con Python 3.13 (el de Colab)
         run: uv run --python 3.13 --locked --extra llm pytest
+
+      # ─── Web (D-049): solo se comprueba que compila; no se despliega hasta el lanzamiento ───
+      - name: Instalar Node (versión de web/.nvmrc)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          package-manager-cache: false
+
+      - name: Instalar pnpm (versión de web/package.json), con caché
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+          cache: true
+          cache_dependency_path: web/pnpm-lock.yaml
+
+      - name: Web · dependencias (versiones de pnpm-lock.yaml)
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+
+      - name: Web · compilar
+        working-directory: web
+        run: pnpm build

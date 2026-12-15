@@ -17,3 +17,11 @@ updates:
       interval: monthly
     commit-message:
       prefix: chore
+
+  - package-ecosystem: npm
+    directory: /web
+    target-branch: develop
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
