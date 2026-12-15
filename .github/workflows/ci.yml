@@ -36,10 +36,11 @@ jobs:
         with:
           enable-cache: true
 
-      # Con el extra «llm» (Ragas y DeepEval) para probar el juez simulado con los frameworks reales.
-      # Sin «tracing» ni «semantic»: Phoenix y PyTorch pesan mucho y sus tests se saltan.
+      # Con los extras «llm» (Ragas y DeepEval, para el juez simulado) y «lexical» (sacrebleu,
+      # referencia de BLEU). Sin «tracing» ni «semantic»: Phoenix y PyTorch pesan mucho y sus
+      # tests se saltan.
       - name: Instalar dependencias (Python de .python-version, versiones de uv.lock)
-        run: uv sync --locked --extra llm
+        run: uv sync --locked --extra llm --extra lexical
 
       - name: Ruff (lint)
         run: uv run ruff check .
@@ -52,7 +53,7 @@ jobs:
 
       # Google Colab usa Python 3.13 desde su versión 2026.10: los laboratorios se ejecutan allí.
       - name: Tests con Python 3.13 (el de Colab)
-        run: uv run --python 3.13 --locked --extra llm pytest
+        run: uv run --python 3.13 --locked --extra llm --extra lexical pytest
 
       # ─── Web (D-049): solo se comprueba que compila; no se despliega hasta el lanzamiento ───
       - name: Instalar Node (versión de web/.nvmrc)

@@ -1,0 +1,35 @@
+# Ficha de metadatos de BLEU (esquema en evals4all/metric_sheet.py).
+id: bleu
+family: 02_lexicas
+name:
+  es: BLEU
+  en: BLEU
+tagline:
+  es: ¿Cuántos trozos de la respuesta aparecen tal cual en la referencia?
+summary:
+  es: >-
+    Cuenta cuántas secuencias de 1 a 4 palabras de la respuesta aparecen también en la
+    referencia y penaliza las respuestas más cortas que ella. Mide si coinciden las
+    palabras, no si coincide el significado.
+formula:
+  es: >-
+    penalización por brevedad × media geométrica de las precisiones de 1, 2, 3 y 4 palabras
+    (secuencias de la respuesta que están en la referencia / secuencias de la respuesta)
+underlying: precision
+inputs: [answer, reference]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: Respuestas que se apartan del texto de la referencia.
+misses:
+  es: Paráfrasis correctas, que puntúan bajo, y cifras cambiadas, que apenas bajan la nota.
+tools: [sacrebleu]
+relations:
+  confused_with: [rouge]
+  complements: [bertscore]
+notebook: notebooks/02_lexicas/bleu.ipynb
+references:
+  - https://aclanthology.org/P02-1040/
+  - https://aclanthology.org/W18-6319/
