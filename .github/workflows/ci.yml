@@ -21,6 +21,10 @@ jobs:
     name: Lint y tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Sin estadísticas de uso de Ragas ni de DeepEval.
+    env:
+      RAGAS_DO_NOT_TRACK: "true"
+      DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
     steps:
       # Acciones fijadas por SHA (con la versión en el comentario) para evitar cambios inesperados.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,8 +36,10 @@ jobs:
         with:
           enable-cache: true
 
+      # Con el extra «llm» (Ragas y DeepEval) para probar el juez simulado con los frameworks reales.
+      # Sin «tracing» ni «semantic»: Phoenix y PyTorch pesan mucho y sus tests se saltan.
       - name: Instalar dependencias (Python de .python-version, versiones de uv.lock)
-        run: uv sync --locked
+        run: uv sync --locked --extra llm
 
       - name: Ruff (lint)
         run: uv run ruff check .
@@ -46,4 +52,4 @@ jobs:
 
       # Google Colab usa Python 3.13 desde su versión 2026.10: los laboratorios se ejecutan allí.
       - name: Tests con Python 3.13 (el de Colab)
-        run: uv run --python 3.13 --locked pytest
+        run: uv run --python 3.13 --locked --extra llm pytest
