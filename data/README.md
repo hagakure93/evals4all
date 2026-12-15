@@ -17,6 +17,17 @@ Todas las fichas y laboratorios de Evals4all usan el mismo ejemplo: el **Asisten
 | `human_labels.jsonl` | Etiquetas de dos anotadores (aprobado o suspenso) sobre esas 60 respuestas |
 | `coverage.yaml` | Qué fallo enseña cada familia del núcleo y qué casos lo provocan |
 
+Desde Python se cargan con `evals4all.data`, que cita los casos con la misma sintaxis que `coverage.yaml`:
+
+```python
+from evals4all import data
+
+data.question("q05").reference   # la respuesta correcta
+data.answer("q05.off_topic")     # una variante de respuesta
+data.answer("q05.v1")            # lo que respondió v1
+data.context("q05", "v1", k=3)   # los 3 primeros fragmentos que recuperó v1
+```
+
 ## Cómo se construyó
 
 1. **Ficha técnica.** Primero se fijaron los productos y las cifras en `bank_facts.yaml`. Cada dato existe porque sirve para enseñar algo de evaluación.
