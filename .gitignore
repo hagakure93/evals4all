@@ -19,6 +19,9 @@ secrets.yaml
 .netrc
 .pypirc
 .npmrc
+# DeepEval guarda aquí su configuración, incluidas las claves si se usa `deepeval login`
+.deepeval/
+.deepeval
 # Wallets y semillas: nunca al repositorio
 *.wallet
 wallet.dat

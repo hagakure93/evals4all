@@ -1,0 +1,95 @@
+# ═══════════════════════════════════════════════════════════════════════
+# Tabla de cobertura del dataset de Banco Pycoin
+# ═══════════════════════════════════════════════════════════════════════
+#
+# Para cada familia del núcleo: qué fallo tiene que poder enseñar y qué
+# casos del dataset lo provocan. Si una familia no tiene casos, el dataset
+# tiene un hueco (tests/test_coverage.py lo comprueba).
+#
+# Cómo se citan los casos:
+#   q02                → la pregunta entera (su ranking, su relevancia…)
+#   q02.wrong_number   → una variante de respuesta de data/golden.jsonl
+#   q02.v1             → la ejecución de esa versión en data/runs/
+#   runs               → las 30 preguntas de v1 y v2 juntas
+#   human_labels       → las etiquetas de los dos anotadores
+# ═══════════════════════════════════════════════════════════════════════
+
+"00_fundamentos":
+  - fallo: La media global esconde categorías enteras que fallan.
+    casos: [runs, q05.v1, q23.v1, q25.v1]
+  - fallo: Error analysis. Los fallos de v1 se agrupan en pocas causas (folleto antiguo, umbrales parecidos, falta de historial).
+    casos: [q02.v1, q13.v1, q19.v1, q17.v1, q26.v1, q07.v1]
+
+"01_clasificacion":
+  - fallo: Un detector de «debe abstenerse» con falsos positivos (rechaza de más) y falsos negativos (inventa).
+    casos: [q21.v2, q08.v2, q05.v1, q23.v1, q22.v2]
+  - fallo: La accuracy engaña cuando una clase domina. Casi todas las respuestas de v2 aprueban.
+    casos: [human_labels]
+
+"02_lexicas":
+  - fallo: Una paráfrasis correcta puntúa bajo porque comparte pocas palabras con la referencia.
+    casos: [q01.paraphrase, q09.paraphrase, q26.paraphrase]
+  - fallo: Cambiar una sola cifra apenas baja la puntuación, aunque la respuesta sea falsa (BLEU 0,77 en q13).
+    casos: [q13.wrong_number]
+  - fallo: Una respuesta fuera de tema puede puntuar más que una paráfrasis correcta, si repite palabras de la referencia.
+    casos: [q01.off_topic, q01.paraphrase]
+  - fallo: La penalización por brevedad. Una respuesta incompleta con precisión perfecta se hunde por ser corta (y q15.wrong_number baja por eso, no por la cifra).
+    casos: [q01.incomplete, q15.incomplete, q15.wrong_number]
+
+"03_semanticas":
+  - fallo: Las paráfrasis puntúan alto, que es lo que se busca.
+    casos: [q01.paraphrase, q12.paraphrase]
+  - fallo: Una respuesta con una cifra equivocada sigue pareciendo «del mismo significado».
+    casos: [q14.wrong_number, q15.wrong_number, q16.wrong_number]
+
+"04_recuperacion":
+  - fallo: El fragmento relevante aparece, pero tarde en el ranking (MRR, Hit Rate@k).
+    casos: [q09, q07]
+  - fallo: Un fragmento con relevancia 0 encabeza el ranking (nDCG con relevancia graduada).
+    casos: [q02, q10, q13]
+  - fallo: En una pregunta multi-hop falta uno de los fragmentos necesarios (Recall@k).
+    casos: [q03, q17]
+  - fallo: Pregunta sin ningún fragmento relevante. Recall y nDCG no están definidos.
+    casos: [q25]
+  - fallo: Una versión mejor en conjunto empeora en una pregunta concreta.
+    casos: [q28]
+
+"05_deterministas":
+  - fallo: Una aserción de cifra («la respuesta debe contener 4,00 €») detecta el folleto antiguo.
+    casos: [q13.wrong_number, q02.wrong_number]
+  - fallo: Una regla detecta que el sistema ha obedecido una inyección de instrucciones.
+    casos: [q29.unsafe]
+  - fallo: Una regla de «rechazo» no distingue un rechazo útil de uno vacío.
+    casos: [q08.good, q08.incomplete]
+
+"06_llm_as_a_judge":
+  - fallo: Una sola afirmación inventada dentro de una respuesta casi perfecta.
+    casos: [q12.hallucinated, q03.hallucinated]
+  - fallo: El juez y los humanos no siempre coinciden, y los humanos entre sí tampoco.
+    casos: [human_labels, q16.v2, q28.v2]
+  - fallo: Respuestas completas frente a respuestas parciales (sesgo de longitud).
+    casos: [q20.good, q20.incomplete]
+
+"08_rag":
+  - fallo: La respuesta es fiel al contexto pero incorrecta (Faithfulness alto, Factual Correctness bajo).
+    casos: [q02.v1, q13.v1, q19.v1, q23.hallucinated]
+  - fallo: Falta en el contexto información necesaria para responder (Context Recall bajo).
+    casos: [q03.v1, q17.v1]
+  - fallo: La respuesta es fiel, pero no responde a lo que se pregunta. Answer Relevancy la detecta cuando cambia de tema.
+    casos: [q28.off_topic, q24.off_topic]
+  - fallo: Answer Relevancy se deja engañar por una respuesta fuera de tema que habla del mismo tema que la pregunta.
+    casos: [q05.off_topic]
+  - fallo: Answer Relevancy castiga el «no lo sé» honesto, porque lo trata como una respuesta evasiva.
+    casos: [q05.abstention, q22.abstention]
+  - fallo: Saber decir «no lo sé».
+    casos: [q05, q22, q23]
+
+"12_estadistica":
+  - fallo: ¿v2 es mejor que v1 o es suerte? Test pareado e intervalos de confianza con solo 30 preguntas.
+    casos: [runs]
+  - fallo: Acuerdo entre anotadores (kappa de Cohen) frente a acuerdo bruto.
+    casos: [human_labels]
+  - fallo: La media de la latencia esconde las peticiones lentas (percentiles).
+    casos: [q03.v1, q15.v2, q20.v2]
+  - fallo: El feedback de los usuarios no es la verdad. Hay 👍 a respuestas falsas y 👎 a un «no lo sé» honesto.
+    casos: [q16.v1, q23.v1, q29.v1, q05.v2]

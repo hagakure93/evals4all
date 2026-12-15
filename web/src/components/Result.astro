@@ -1,0 +1,29 @@
+---
+// Una cifra calculada por el laboratorio de la métrica (D-048). Uso en una ficha .mdx:
+//
+//   import Result from '../../components/Result.astro';
+//   BLEU da <Result metric="bleu" key="q01.paraphrase" /> a la paráfrasis.
+import { formatResult, getResult } from '../lib/results';
+
+interface Props {
+	metric: string;
+	key: string;
+	digits?: number;
+	percent?: boolean;
+}
+
+const { metric, key, digits, percent } = Astro.props;
+const lang = Astro.locals.starlightRoute?.lang ?? 'es';
+const value = getResult(metric, key);
+---
+
+<span class="e4a-result" data-metric={metric} data-key={key}>
+	{formatResult(value, lang, { digits, percent })}
+</span>
+
+<style>
+	.e4a-result {
+		font-variant-numeric: tabular-nums;
+		font-weight: 600;
+	}
+</style>
