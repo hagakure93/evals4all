@@ -25,6 +25,9 @@ tracing = [
     "arize-phoenix==23.0.0",
     "openinference-instrumentation-openai>=0.1.80",
 ]
+lexical = [
+    "sacrebleu==2.6.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.10.1,<0.14.0"]

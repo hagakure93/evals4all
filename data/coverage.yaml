@@ -29,8 +29,12 @@
 "02_lexicas":
   - fallo: Una paráfrasis correcta puntúa bajo porque comparte pocas palabras con la referencia.
     casos: [q01.paraphrase, q09.paraphrase, q26.paraphrase]
-  - fallo: Cambiar una sola cifra apenas baja la puntuación, aunque la respuesta sea falsa.
-    casos: [q15.wrong_number, q13.wrong_number]
+  - fallo: Cambiar una sola cifra apenas baja la puntuación, aunque la respuesta sea falsa (BLEU 0,77 en q13).
+    casos: [q13.wrong_number]
+  - fallo: Una respuesta fuera de tema puede puntuar más que una paráfrasis correcta, si repite palabras de la referencia.
+    casos: [q01.off_topic, q01.paraphrase]
+  - fallo: La penalización por brevedad. Una respuesta incompleta con precisión perfecta se hunde por ser corta (y q15.wrong_number baja por eso, no por la cifra).
+    casos: [q01.incomplete, q15.incomplete, q15.wrong_number]
 
 "03_semanticas":
   - fallo: Las paráfrasis puntúan alto, que es lo que se busca.
