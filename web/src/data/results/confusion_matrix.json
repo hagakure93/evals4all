@@ -1,0 +1,20 @@
+{
+  "metric": "confusion_matrix",
+  "notebook": "notebooks/01_clasificacion/confusion_matrix.ipynb",
+  "values": {
+    "positives": 6,
+    "total": 30,
+    "v1.fn": 3,
+    "v1.fn.ci_high": 6.0,
+    "v1.fn.ci_low": 0.0,
+    "v1.fp": 0,
+    "v1.tn": 24,
+    "v1.tp": 3,
+    "v2.fn": 0,
+    "v2.fp": 2,
+    "v2.fp.ci_high": 5.0,
+    "v2.fp.ci_low": 0.0,
+    "v2.tn": 22,
+    "v2.tp": 6
+  }
+}

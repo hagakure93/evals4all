@@ -138,3 +138,18 @@ def test_ngram_animation_saves_a_gif(tmp_path):
     assert path.read_bytes()[:6] == b"GIF89a"
     with pytest.raises(ValueError):
         ngram_window_animation(["una"], ["una"], 2)
+
+
+# ─── Matriz de confusión ───────────────────────────────────────────────────
+
+
+def test_confusion_plot_puts_the_positive_class_first():
+    from evals4all.metrics.classification import ConfusionMatrix
+    from evals4all.viz.confusion import confusion_plot
+
+    ax = confusion_plot(ConfusionMatrix(tp=6, fp=2, fn=0, tn=22), positive="Abstenerse")
+    texts = [t.get_text() for t in ax.texts]
+    assert texts[:4] == ["6", "VP", "0", "FN"], "primera fila: era positivo"
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["Abstenerse", "No"]
+    assert ax.get_xlabel() == "Predicción" and ax.get_ylabel() == "Verdad"
+    plt.close(ax.figure)

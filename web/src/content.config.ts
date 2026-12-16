@@ -14,18 +14,20 @@ const text = z.record(z.string(), z.string()); // { es: '…', en: '…' }
 
 const metrics = defineCollection({
 	loader: glob({ pattern: '*.yaml', base: '../metrics' }),
+	// Las fichas conceptuales (kind: concept) solo tienen family, name, tagline y summary.
 	schema: z.object({
+		kind: z.enum(['metric', 'concept']).default('metric'),
 		family: z.string(),
 		name: text,
 		tagline: text,
 		summary: text,
-		formula: text,
+		formula: text.optional(),
 		underlying: z.string().nullable().optional(),
-		inputs: z.array(z.string()),
-		needs: z.array(z.string()),
-		range: z.tuple([z.number().nullable(), z.number().nullable()]),
-		higher_is_better: z.boolean(),
-		reference_free: z.boolean(),
+		inputs: z.array(z.string()).optional(),
+		needs: z.array(z.string()).optional(),
+		range: z.tuple([z.number().nullable(), z.number().nullable()]).optional(),
+		higher_is_better: z.boolean().optional(),
+		reference_free: z.boolean().optional(),
 		detects: text.optional(),
 		misses: text.optional(),
 		notebook: z.string().optional(),
