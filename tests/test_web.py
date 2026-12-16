@@ -81,3 +81,16 @@ def test_errata_link_prefills_the_template():
 
     config = (WEB / "astro.config.mjs").read_text(encoding="utf-8")
     assert "EditLink: './src/components/ErrataLink.astro'" in config
+
+
+# ─── Estilo (D-068) ───────────────────────────────────────────────────────────
+EMOJI = re.compile("[\U0001f300-\U0001faff☀-➿]")
+
+
+def test_web_pages_have_no_emojis():
+    """D-068: en la web, la jerarquía se marca con tipografía, no con emojis."""
+    sources = [*(WEB / "src/content/docs").rglob("*.md*"), *(WEB / "src/components").glob("*")]
+    for path in sources:
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            found = EMOJI.findall(line)
+            assert not found, f"{path.relative_to(ROOT)}:{n}: {found}"

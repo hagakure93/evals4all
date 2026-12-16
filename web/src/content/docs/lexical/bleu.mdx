@@ -11,7 +11,7 @@ import ngramGif from '../../../../../assets/gifs/bleu_ngramas.gif';
 
 <MetricCard id="bleu" />
 
-## 💡 La idea
+## La idea
 
 BLEU (*Bilingual Evaluation Understudy*) nació en 2002 para la traducción automática. Hacía falta comparar miles de traducciones con las de personas sin pagar a nadie por leerlas. La intuición es sencilla: **una buena respuesta comparte muchos trozos de texto con la referencia**.
 
@@ -24,7 +24,7 @@ BLEU combina dos piezas:
 
 Fíjate en lo que **no** mira: el significado. Para BLEU, «gratuito» y «no cuesta nada» no se parecen en nada.
 
-## 🧮 Cómo se calcula
+## Cómo se calcula
 
 **1. Tokenizar.** Partimos los dos textos en palabras. Esta decisión cambia el número: si se distinguen mayúsculas, si la puntuación cuenta como palabra, qué se hace con las tildes…
 
@@ -57,7 +57,7 @@ Otras decisiones que cambian el número:
 - **Frase o corpus.** El BLEU de un corpus suma las coincidencias de todas las frases antes de dividir. No es la media de los BLEU de cada frase.
 - **Varias referencias.** Si hay varias, un n-grama cuenta si está en cualquiera de ellas, y *r* es la longitud de la referencia más cercana a la respuesta.
 
-## 🧪 Ejemplo
+## Ejemplo
 
 **El caso.** En Banco Pycoin, un cliente pregunta al asistente: *«como cambio el pin de la tarjeta?»*. La referencia, escrita por el equipo, dice:
 
@@ -67,10 +67,10 @@ Queremos saber si BLEU distingue las respuestas buenas de las malas. Le damos cu
 
 | Variante | Respuesta | ¿Es correcta? | BLEU |
 |---|---|---|---|
-| Igual que la referencia | Desde la app, en Tarjetas → Cambiar PIN. El cambio es inmediato y gratuito. | ✅ | <Result metric="bleu" key="q01.good" /> |
-| Paráfrasis | Puedes hacerlo tú mismo en la sección de tarjetas de la app; no cuesta nada y se aplica al momento. | ✅ | <Result metric="bleu" key="q01.paraphrase" /> |
-| Fuera de tema | Puedes bloquear la tarjeta en Tarjetas → Bloquear tarjeta. | ❌ | <Result metric="bleu" key="q01.off_topic" /> |
-| Incompleta | Desde la app. | ❌ | <Result metric="bleu" key="q01.incomplete" /> |
+| Igual que la referencia | Desde la app, en Tarjetas → Cambiar PIN. El cambio es inmediato y gratuito. | Sí | <Result metric="bleu" key="q01.good" /> |
+| Paráfrasis | Puedes hacerlo tú mismo en la sección de tarjetas de la app; no cuesta nada y se aplica al momento. | Sí | <Result metric="bleu" key="q01.paraphrase" /> |
+| Fuera de tema | Puedes bloquear la tarjeta en Tarjetas → Bloquear tarjeta. | **No** | <Result metric="bleu" key="q01.off_topic" /> |
+| Incompleta | Desde la app. | **No** | <Result metric="bleu" key="q01.incomplete" /> |
 
 Tokenizamos en minúsculas y sin puntuación, así que la referencia tiene <Result metric="bleu" key="q01.paraphrase.reference_length" digits={0} /> palabras.
 
@@ -107,7 +107,7 @@ Una respuesta correcta saca casi un cero porque usa otras palabras.
 *Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
 
 <details>
-<summary>🐍 Código</summary>
+<summary>Código</summary>
 
 Desde cero, con la implementación del curso (`evals4all/metrics/bleu.py`):
 
@@ -131,7 +131,7 @@ El laboratorio lo construye todo paso a paso y lo compara con `sacrebleu`: [ábr
 </details>
 
 <details>
-<summary>⚔️ Un nombre, varias implementaciones</summary>
+<summary>Un nombre, varias implementaciones</summary>
 
 La fórmula es la misma en todas partes, pero el número cambia con la tokenización y el suavizado:
 
@@ -148,7 +148,7 @@ La fórmula es la misma en todas partes, pero el número cambia con la tokenizac
 </details>
 
 <details>
-<summary>📊 Fiabilidad</summary>
+<summary>Fiabilidad</summary>
 
 En el laboratorio medimos las 30 preguntas del dataset con las respuestas de dos versiones del asistente:
 
@@ -164,7 +164,7 @@ Además, en una sola frase BLEU es muy inestable: cambiar una palabra mueve vari
 </details>
 
 <details>
-<summary>📜 El paper</summary>
+<summary>El paper</summary>
 
 Papineni, Roukos, Ward y Zhu (IBM) presentaron BLEU en el congreso de la ACL de 2002. Proponían una métrica automática, rápida y barata para comparar sistemas de traducción. En sus experimentos se calculaba sobre corpus completos y con varias traducciones de referencia por frase, y su orden se parecía al de los evaluadores humanos.
 
@@ -173,7 +173,7 @@ Las limitaciones se conocen desde entonces: no entiende sinónimos ni paráfrasi
 </details>
 
 <details>
-<summary>⚖️ Pros y contras</summary>
+<summary>Pros y contras</summary>
 
 **Pros**
 
@@ -191,7 +191,7 @@ Las limitaciones se conocen desde entonces: no entiende sinónimos ni paráfrasi
 </details>
 
 <details>
-<summary>🔗 Relaciones</summary>
+<summary>Relaciones</summary>
 
 - **Se confunde con ROUGE** (ficha próximamente). También cuenta n-gramas, pero mira el otro lado: qué parte de la referencia aparece en la respuesta. BLEU es, en el fondo, una precisión, y ROUGE, un recall.
 - **Se complementa con BERTScore** (ficha próximamente), que compara significados con embeddings y no castiga la paráfrasis.
@@ -199,7 +199,7 @@ Las limitaciones se conocen desde entonces: no entiende sinónimos ni paráfrasi
 </details>
 
 <details>
-<summary>📚 Referencias</summary>
+<summary>Referencias</summary>
 
 - Papineni et al. (2002). [BLEU: a Method for Automatic Evaluation of Machine Translation](https://aclanthology.org/P02-1040/). ACL.
 - Post (2018). [A Call for Clarity in Reporting BLEU Scores](https://aclanthology.org/W18-6319/). WMT.

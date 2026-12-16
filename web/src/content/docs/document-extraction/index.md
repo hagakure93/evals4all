@@ -5,4 +5,4 @@ sidebar:
   order: 0
 ---
 
-🚧 Esta familia llegará después del lanzamiento, en una de las oleadas.
+Esta familia llegará después del lanzamiento, en una de las oleadas.
