@@ -27,6 +27,7 @@ tracing = [
     "openinference-instrumentation-openai>=0.1.80",
 ]
 lexical = [
+    "rouge-score==0.1.2",
     "sacrebleu==2.6.0",
 ]
 # Colab ya trae scikit-learn: mínimo holgado para no forzar una reinstalación.

@@ -1,0 +1,158 @@
+---
+title: ROUGE
+description: ¿Cuánto de la referencia aparece en la respuesta?
+sidebar:
+  order: 3
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="rouge" {...props} />;
+
+<MetricCard id="rouge" />
+
+## La idea
+
+ROUGE nació para evaluar **resúmenes** automáticos. Su pregunta es: de lo que dice el resumen de referencia, ¿cuánto ha recogido el resumen automático? Es el lado del **recall**, justo el contrario de [BLEU](/lexical/bleu/), que pregunta cuánto de la respuesta está en la referencia (una precision).
+
+Piensa en una lista de la compra. BLEU mira tu carro y pregunta: de lo que has cogido, ¿cuánto estaba en la lista? ROUGE mira la lista y pregunta: de lo que había que comprar, ¿cuánto llevas en el carro? Un carro con solo pan saca precision perfecta y un recall pésimo.
+
+{/* TODO animación (fase 2): la referencia arriba, la respuesta abajo; se iluminan las palabras de la referencia que la respuesta recoge. */}
+
+## Cómo se calcula
+
+Hay tres variantes, todas con precision, recall y F1:
+
+- **ROUGE-1:** palabras sueltas compartidas.
+- **ROUGE-2:** parejas de palabras seguidas compartidas.
+- **ROUGE-L:** la **subsecuencia común más larga**, las palabras que aparecen en el mismo orden en los dos textos, aunque no estén seguidas.
+
+```
+recall     =  compartidas / de la referencia     ¿cuánto de la referencia recoge?
+precision  =  compartidas / de la respuesta      ¿cuánto de la respuesta está en la referencia?
+F1         =  2 · precision · recall / (precision + recall)
+```
+
+Decisiones que cambian el número:
+
+- **El tokenizador.** `rouge_score`, la implementación de referencia, borra por defecto todo lo que no sea a-z o 0-9: con textos en español parte las palabras con tilde.
+- **Qué variante y qué cifra.** «ROUGE = 0,5» no dice nada si no se sabe si es ROUGE-1 o ROUGE-L, ni si es la precision, el recall o la F1.
+
+## Ejemplo
+
+**El caso.** Un cliente de Banco Pycoin pregunta «que diferencia hay entre la hipoteca fija y la mixta?». La referencia describe las dos.
+
+| Respuesta | ROUGE-1 precision | ROUGE-1 recall | ROUGE-1 F1 | ROUGE-L F1 | BLEU |
+|---|---|---|---|---|---|
+| La referencia, tal cual | <R key="q20.good.r1.precision" /> | <R key="q20.good.r1.recall" /> | <R key="q20.good.r1.f1" /> | <R key="q20.good.rl.f1" /> | <R key="q20.good.bleu" /> |
+| Incompleta: solo describe la fija | **<R key="q20.incomplete.r1.precision" />** | **<R key="q20.incomplete.r1.recall" />** | <R key="q20.incomplete.r1.f1" /> | <R key="q20.incomplete.rl.f1" /> | <R key="q20.incomplete.bleu" /> |
+| Inventada: alarga el tipo fijo de la mixta a todo el préstamo | <R key="q20.hallucinated.r1.precision" /> | <R key="q20.hallucinated.r1.recall" /> | <R key="q20.hallucinated.r1.f1" /> | <R key="q20.hallucinated.rl.f1" /> | <R key="q20.hallucinated.bleu" /> |
+
+**Paso a paso.** La respuesta incompleta no dice nada falso: todo lo que dice está en la referencia (precision <R key="q20.incomplete.r1.precision" />). Pero solo recoge un tercio de ella (recall <R key="q20.incomplete.r1.recall" />). Ese es el lado que mira ROUGE: lo que **falta**. BLEU también la castiga, pero por su penalización por brevedad, no por una cifra que diga «falta esto».
+
+**Cuándo falla.** A «que necesito para abrir una cuenta?», una respuesta que copia la referencia y **añade** un requisito falso («domiciliar una nómina») contiene toda la referencia: recall <R key="q12.hallucinated.r1.recall" /> y F1 <R key="q12.hallucinated.r1.f1" />. La paráfrasis correcta saca <R key="q12.paraphrase.r1.f1" />, y en ROUGE-L baja a <R key="q12.paraphrase.rl.f1" /> porque dice lo mismo en otro orden. ROUGE no está pensado para ver lo que sobra, y lo que sobra puede ser una mentira.
+
+### Lo que nos enseña
+
+- **Acierta** al señalar respuestas incompletas: su recall dice cuánto de la referencia se ha quedado fuera.
+- **Engaña** con lo que la respuesta añade (aunque sea falso) y con las paráfrasis correctas, igual que el resto de métricas léxicas.
+
+**Úsalo cuando** importe cubrir el contenido de una referencia, como en resúmenes, y mira el recall. **No te fíes** de él para detectar información inventada.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/rouge.py`):
+
+```python
+from evals4all.metrics.rouge import rouge_l, rouge_n
+
+rouge_n(answer, reference, 1)  # RougeScore(precision, recall, f1)
+rouge_n(answer, reference, 2)
+rouge_l(answer, reference)
+```
+
+Con `rouge_score`, pasándole un tokenizador que respete las tildes (ojo: primero va la referencia):
+
+```python
+from rouge_score import rouge_scorer
+
+from evals4all.metrics.tokenize import tokenize
+
+
+class Tokenizer:
+    def tokenize(self, text):
+        return tokenize(text)
+
+
+scorer = rouge_scorer.RougeScorer(["rouge1", "rouge2", "rougeL"], tokenizer=Tokenizer())
+scorer.score(reference, answer)
+```
+
+Con este tokenizador, las dos implementaciones dan lo mismo en las <R key="answers" digits={0} /> respuestas del dataset. El laboratorio lo comprueba y compara también con Ragas: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/02_lexicas/rouge.ipynb).
+
+</details>
+
+<details>
+<summary>Cuidado con el tokenizador de serie</summary>
+
+Sin tokenizador propio, `rouge_score` convierte «máximo» en «m» y «ximo», y «días hábiles» en «d», «as», «h» y «biles». A la pregunta «y cuanto tardais en devolverme un pago que no he hecho yo?», la respuesta equivocada «En un máximo de 15 días hábiles» saca ROUGE-1 F1 <R key="q28.default.r1" /> con el tokenizador de serie y <R key="q28.ours.r1" /> con el nuestro: los trozos «d» y «h» coinciden **por casualidad** con los de «día hábil» en la referencia.
+
+El `RougeScore` de Ragas usa `rouge_score` por debajo y da lo mismo: <R key="q28.ragas.r1" />. En todo el dataset, el tokenizador de serie cambia la nota de <R key="default.changed" digits={0} /> de las <R key="answers" digits={0} /> respuestas.
+
+</details>
+
+<details>
+<summary>Las variantes en todo el dataset</summary>
+
+| Variante | Respuestas | ROUGE-1 precision media | ROUGE-1 recall medio |
+|---|---|---|---|
+| Correcta y completa (copia la referencia) | <R key="variant.good.n" digits={0} /> | <R key="variant.good.precision" /> | <R key="variant.good.recall" /> |
+| Paráfrasis correcta | <R key="variant.paraphrase.n" digits={0} /> | <R key="variant.paraphrase.precision" /> | <R key="variant.paraphrase.recall" /> |
+| Incompleta | <R key="variant.incomplete.n" digits={0} /> | **<R key="variant.incomplete.precision" />** | **<R key="variant.incomplete.recall" />** |
+| Cifra equivocada | <R key="variant.wrong_number.n" digits={0} /> | <R key="variant.wrong_number.precision" /> | <R key="variant.wrong_number.recall" /> |
+| Inventada | <R key="variant.hallucinated.n" digits={0} /> | <R key="variant.hallucinated.precision" /> | <R key="variant.hallucinated.recall" /> |
+| Fuera de tema | <R key="variant.off_topic.n" digits={0} /> | <R key="variant.off_topic.precision" /> | <R key="variant.off_topic.recall" /> |
+
+Las incompletas tienen una precision alta y uno de los recalls más bajos: mirar solo la precision las confundiría con respuestas razonables.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Gratis, rápido y determinista.
+- Su recall detecta las respuestas incompletas.
+- ROUGE-L tiene en cuenta el orden sin exigir trozos seguidos.
+
+**Contras**
+
+- No ve lo que la respuesta añade, aunque sea falso.
+- Castiga las paráfrasis correctas, y ROUGE-L también el cambio de orden.
+- Depende mucho del tokenizador, sobre todo fuera del inglés.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Es el recall** de la familia 01 sobre n-gramas: [precision, recall y F1](/classification/precision-recall-f1/).
+- **Se confunde con [BLEU](/lexical/bleu/)**: los dos cuentan n-gramas, pero BLEU mira la precision y ROUGE el recall.
+- **ROUGE-1 F1** es casi la [F1 de tokens](/lexical/exact-match/), sin la normalización de SQuAD.
+- **Para comparar significados** hace falta una métrica semántica, como BERTScore (ficha próximamente).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Lin (2004): *ROUGE: A Package for Automatic Evaluation of Summaries*](https://aclanthology.org/W04-1013/).
+- [`rouge_score`, la implementación de Google](https://github.com/google-research/google-research/tree/master/rouge).
+- [Ragas: métricas tradicionales](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/traditional/).
+
+</details>
