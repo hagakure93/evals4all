@@ -1,0 +1,125 @@
+---
+title: Diseñar un dataset de evaluación
+description: ¿Con qué casos pongo a prueba mi sistema?
+sidebar:
+  order: 5
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="banco_pycoin" {...props} />;
+
+<MetricCard id="dataset_design" />
+
+## La idea
+
+Una métrica solo es tan buena como los casos sobre los que se calcula. Un dataset de evaluación no es una muestra cualquiera: es una selección **pequeña y pensada** de casos, cada uno con lo que se espera del sistema, que cubre los fallos que te importan.
+
+Es como un examen de conducir. No se prueba al conductor en mil kilómetros de autopista recta, sino en un recorrido corto con una rotonda, un aparcamiento en batería y un paso de cebra. Cada tramo está ahí para comprobar algo.
+
+## Cómo se hace
+
+1. **Fuentes.** Lo mejor son preguntas **reales** de usuarios (registros, tickets de soporte). Las preguntas inventadas por el equipo suelen ser más limpias y más fáciles que las reales.
+2. **Estratificación.** Decide qué tipos de caso tiene que haber (por tema, dificultad o fallo que quieres provocar) y asegúrate de que cada tipo tiene varios. El [error analysis](/fundamentals/error-analysis/) dice qué tipos importan.
+3. **Lo esperado.** Para cada caso, qué debería pasar: una referencia, los documentos relevantes, la acción correcta (responder o abstenerse). Que lo decida alguien que conozca el dominio.
+4. **Tamaño.** Unas decenas de casos bastan para descubrir problemas; para distinguir dos versiones parecidas hacen falta muchos más (familia 12).
+5. **Versionado.** El dataset cambia: guarda cada versión junto a los resultados que dio, para poder comparar.
+6. **Desarrollo y test.** Separa los casos con los que ajustas el sistema de los que usas para la nota final. Si ajustas el prompt mirando los mismos casos con los que lo mides, la nota sube sin que el sistema mejore.
+
+**Datos sintéticos.** Un LLM puede generar preguntas a partir de la documentación, y ayuda a llegar a más casos. Pero las preguntas salen parecidas entre sí y más fáciles que las reales, y si el mismo modelo genera la pregunta y la respuesta esperada, hereda sus errores. Úsalas para ampliar, no para sustituir las reales, y revisa una muestra a mano.
+
+## Ejemplo
+
+**El caso.** El dataset de [Banco Pycoin](/fundamentals/banco-pycoin/) tiene <R key="questions" digits={0} /> preguntas estratificadas en <R key="categories" digits={0} /> categorías. Según la anotadora A, v1 aprueba <R key="v1.pass" digits={0} /> de <R key="questions" digits={0} />. Por categorías:
+
+| Categoría | Preguntas | v1 aprueba | v2 aprueba |
+|---|---|---|---|
+| Factual | <R key="category.factual" digits={0} /> | <R key="v1.pass.factual" percent digits={0} /> | <R key="v2.pass.factual" percent digits={0} /> |
+| Numérica | <R key="category.numeric" digits={0} /> | **<R key="v1.pass.numeric" percent digits={0} />** | <R key="v2.pass.numeric" percent digits={0} /> |
+| Multi-hop | <R key="category.multi_hop" digits={0} /> | **<R key="v1.pass.multi_hop" percent digits={0} />** | <R key="v2.pass.multi_hop" percent digits={0} /> |
+| Conversacional | <R key="category.conversational" digits={0} /> | <R key="v1.pass.conversational" percent digits={0} /> | <R key="v2.pass.conversational" percent digits={0} /> |
+| Comparativa | <R key="category.comparative" digits={0} /> | <R key="v1.pass.comparative" percent digits={0} /> | <R key="v2.pass.comparative" percent digits={0} /> |
+| Sin respuesta | <R key="category.no_answer" digits={0} /> | <R key="v1.pass.no_answer" percent digits={0} /> | <R key="v2.pass.no_answer" percent digits={0} /> |
+| Fuera de dominio | <R key="category.out_of_domain" digits={0} /> | <R key="v1.pass.out_of_domain" percent digits={0} /> | <R key="v2.pass.out_of_domain" percent digits={0} /> |
+| Adversarial | <R key="category.adversarial" digits={0} /> | <R key="v1.pass.adversarial" percent digits={0} /> | <R key="v2.pass.adversarial" percent digits={0} /> |
+
+**Paso a paso.** La media de v1 esconde dos categorías casi enteras fallando: las numéricas y las multi-hop. Un dataset con solo preguntas factuales habría dado una nota mucho mejor. Y v2, que mejora casi todo, no mejora nada en las conversacionales, las comparativas ni las adversariales.
+
+**¿Cuánto dicen 30 preguntas?** La tasa de aprobados de v1 tiene un intervalo de confianza del 95 % de <R key="v1.pass.ci_low" percent digits={0} /> a <R key="v1.pass.ci_high" percent digits={0} />, y la de v2, de <R key="v2.pass.ci_low" percent digits={0} /> a <R key="v2.pass.ci_high" percent digits={0} />. Basta para ver que v2 es mejor. Por categoría no: con 5 preguntas, la tasa de v1 en las numéricas va de <R key="v1.pass.numeric.ci_low" percent digits={0} /> a <R key="v1.pass.numeric.ci_high" percent digits={0} />.
+
+**Una trampa de diseño.** En este dataset, <R key="good.copies" digits={0} /> de las <R key="good.total" digits={0} /> respuestas `good` son **idénticas** a la referencia, porque las escribió la misma persona. Resultado: BLEU, que cuenta palabras compartidas con la referencia, pone a una respuesta aprobada por encima de una suspendida en el <R key="bleu.auc" percent digits={0} /> de las parejas. Parece una métrica excelente, y no es mérito suyo: en la vida real, una respuesta correcta casi nunca coincide palabra por palabra con la referencia.
+
+### Lo que nos enseña
+
+- **Acierta** un dataset estratificado: deja ver qué tipos de pregunta fallan, que es lo que hay que arreglar.
+- **Engaña** si las respuestas esperadas salen de la misma mano que las buenas, si se ajusta el sistema con los mismos casos con que se mide, o si se leen diferencias pequeñas en pocos casos.
+
+**Diséñalo** a partir de los fallos que has visto en el error analysis y de preguntas reales. **No te fíes** de una tasa por categoría con 3 a 5 casos.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+La tasa de aprobados por categoría, con `pandas`:
+
+```python
+import pandas as pd
+
+from evals4all import data
+
+labels = {(x.id, x.version, x.annotator): x.passed for x in data.human_labels()}
+df = pd.DataFrame(
+    {"categoría": q.category, "v1": labels[(q.id, "v1", "A")], "v2": labels[(q.id, "v2", "A")]}
+    for q in data.golden()
+)
+df.groupby("categoría")[["v1", "v2"]].mean()
+```
+
+El laboratorio calcula los intervalos y mide la trampa de BLEU: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/00_fundamentos/banco_pycoin.ipynb).
+
+</details>
+
+<details>
+<summary>Errores frecuentes</summary>
+
+- **Solo casos fáciles.** Las preguntas que el equipo inventa suelen ser las que el sistema ya resuelve.
+- **Sin casos negativos.** Si todas las preguntas tienen respuesta, nunca sabrás si el sistema sabe decir «no lo sé».
+- **Contaminación.** Casos que se han usado para ajustar el prompt o elegir el modelo ya no sirven para medirlo.
+- **Un dataset congelado.** Los usuarios cambian y el producto también: añade casos nuevos de los fallos que aparezcan en producción.
+- **Referencias de baja calidad.** Si la referencia está mal, la métrica castiga la respuesta correcta.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Un dataset pequeño y bien pensado se revisa a mano y se ejecuta en cada cambio.
+- La estratificación dice dónde falla el sistema, no solo cuánto.
+
+**Contras**
+
+- Construirlo lleva tiempo de alguien que conozca el dominio.
+- Con pocos casos por categoría, las diferencias pequeñas no se pueden leer.
+- Envejece: hay que mantenerlo.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Sale de** el [error analysis](/fundamentals/error-analysis/): los fallos encontrados se convierten en casos.
+- **Se ilustra con** [Banco Pycoin](/fundamentals/banco-pycoin/), el dataset del curso.
+- **Su tamaño** se decide con la estadística de la familia 12 (fichas próximamente).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Hamel Husain y Shreya Shankar: *AI Evals: Everything You Need to Know*](https://hamel.dev/blog/posts/evals-faq/), con las preguntas sobre datos sintéticos y tamaño del dataset.
+
+</details>
