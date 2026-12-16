@@ -1,8 +1,9 @@
-"""Coherencia entre la web (web/) y la librería: familias, rutas y páginas."""
+"""Coherencia entre la web (web/) y el resto del repositorio: familias, páginas y erratas."""
 
 import json
 import re
 
+import yaml
 from conftest import ROOT
 from test_runs import CORE_FAMILIES
 
@@ -52,3 +53,30 @@ def test_every_metric_sheet_has_a_page_and_results():
             assert (ROOT / sheet["notebook"]).is_file(), sheet["notebook"]
             results = WEB / "src/data/results" / f"{metric_id}.json"
             assert results.is_file(), f"ejecuta {sheet['notebook']} para generar {results.name}"
+
+
+# ─── Erratas (D-042) ──────────────────────────────────────────────────────────
+ISSUE_TEMPLATES = ROOT / ".github/ISSUE_TEMPLATE"
+ERRATA_LINK = WEB / "src/components/ErrataLink.astro"
+
+
+def test_errata_is_the_only_way_to_open_an_issue():
+    config = yaml.safe_load((ISSUE_TEMPLATES / "config.yml").read_text(encoding="utf-8"))
+    assert config["blank_issues_enabled"] is False
+    templates = sorted(p.name for p in ISSUE_TEMPLATES.glob("*.yml") if p.name != "config.yml")
+    assert templates == ["errata.yml"]
+
+
+def test_errata_link_prefills_the_template():
+    """El enlace del pie abre la plantilla y rellena la página con el «id» de su campo."""
+    template = yaml.safe_load((ISSUE_TEMPLATES / "errata.yml").read_text(encoding="utf-8"))
+    fields = {f["id"]: f for f in template["body"] if "id" in f}
+    assert fields["pagina"]["type"] == "input"
+    assert fields["pagina"]["validations"]["required"] is True
+
+    link = ERRATA_LINK.read_text(encoding="utf-8")
+    assert "const TEMPLATE = 'errata.yml';" in link
+    assert "pagina: page," in link
+
+    config = (WEB / "astro.config.mjs").read_text(encoding="utf-8")
+    assert "EditLink: './src/components/ErrataLink.astro'" in config
