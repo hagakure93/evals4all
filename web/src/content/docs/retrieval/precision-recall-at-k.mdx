@@ -1,0 +1,173 @@
+---
+title: Hit Rate, Precision@k y Recall@k
+description: ¿Están los fragmentos que hacían falta entre los k primeros?
+sidebar:
+  order: 1
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="precision_recall_at_k" {...props} />;
+
+<MetricCard id="precision_recall_at_k" />
+
+## La idea
+
+En un RAG, el buscador devuelve una lista ordenada de fragmentos y solo los **k primeros** llegan al LLM. Si el fragmento con la respuesta no está entre ellos, da igual lo bueno que sea el LLM: no puede usarlo.
+
+Estas tres métricas miran esos k fragmentos y se preguntan cosas distintas:
+
+- **Hit Rate:** ¿hay **al menos uno** relevante?
+- **Precision@k:** ¿qué parte de los k es relevante? Mide el **ruido**.
+- **Recall@k:** ¿qué parte de los relevantes ha llegado? Mide lo que **falta**.
+
+Piensa en una bibliotecaria que te deja cinco libros en la mesa para un trabajo. La Hit Rate pregunta si alguno sirve. La precision, cuántos de los cinco sirven. El recall, cuántos de los libros que necesitabas están en la mesa.
+
+Son la [precision y el recall](/classification/precision-recall-f1/) de la familia 01: lo que el buscador «marca como positivo» son los k fragmentos que pasa al LLM.
+
+## Cómo se calcula
+
+1. **Decide qué es relevante.** Cada pregunta del dataset trae una nota de 0 a 3 para los fragmentos que importan. Aquí un fragmento es relevante si su nota es 1 o más.
+2. **Corta el ranking en k.**
+3. **Cuenta los relevantes** entre esos k.
+
+```
+Hit@k        =  1 si hay algún relevante entre los k primeros, 0 si no
+Precision@k  =  relevantes entre los k  /  k
+Recall@k     =  relevantes entre los k  /  total de relevantes de la pregunta
+```
+
+La media de Hit@k sobre todas las preguntas es la **Hit Rate**. Las preguntas sin ningún fragmento relevante no se pueden puntuar y se dejan fuera.
+
+Decisiones que cambian el número:
+
+- **La k.** Más fragmentos: más recall y menos precision.
+- **El umbral de relevancia.** Con nota ≥ 1, un fragmento de apoyo cuenta igual que uno imprescindible.
+
+## Ejemplo
+
+**El caso.** La pregunta q03 necesita dos fragmentos imprescindibles: las bonificaciones de la hipoteca (`hipotecas#2`) y el tipo de la hipoteca fija (`hipotecas#3`). Tiene <R key="q03.relevant" digits={0} /> fragmentos relevantes en total.
+
+| Posición | v1 | Nota | v2 | Nota |
+|---|---|---|---|---|
+| 1 | `hipotecas#3` | 3 | `hipotecas#2` | 3 |
+| 2 | `hipotecas#4` | — | `hipotecas#3` | 3 |
+| 3 | `hipotecas#1` | 1 | `hipotecas#4` | — |
+| 4 | `cuenta_nomina#2` | — | `hipotecas#1` | 1 |
+| 5 | `prestamo_personal#1` | — | `cuenta_nomina#2` | — |
+
+| | Hit@5 | Precision@5 | Recall@5 |
+|---|---|---|---|
+| v1 | <R key="q03.v1.hit5" /> | <R key="q03.v1.p5" /> | **<R key="q03.v1.r5" />** |
+| v2 | <R key="q03.v2.hit5" /> | <R key="q03.v2.p5" /> | <R key="q03.v2.r5" /> |
+
+v1 no recupera las bonificaciones: el LLM no puede saber cuánto baja el tipo. El **Recall@5** lo delata. La **Hit@5**, no: le basta con que haya un relevante, y v1 tiene dos.
+
+**La k lo cambia todo.** Las medias sobre las <R key="questions" digits={0} /> preguntas puntuables:
+
+| | Hit Rate@1 | Hit Rate@5 | Precision@1 | Precision@5 | Recall@1 | Recall@5 |
+|---|---|---|---|---|---|---|
+| v1 | <R key="mean.v1.hr1" /> | <R key="mean.v1.hr5" /> | <R key="mean.v1.p1" /> | <R key="mean.v1.p5" /> | <R key="mean.v1.r1" /> | <R key="mean.v1.r5" /> |
+| v2 | <R key="mean.v2.hr1" /> | <R key="mean.v2.hr5" /> | <R key="mean.v2.p1" /> | <R key="mean.v2.p5" /> | <R key="mean.v2.r1" /> | <R key="mean.v2.r5" /> |
+
+Con k = 5, la Hit Rate es 1 en las dos versiones y no distingue nada. Con k = 1 sí. Al subir k, el recall sube y la precision baja.
+
+**La precision tiene techo.** A «que necesito para abrir una cuenta?» solo le sirve <R key="q12.relevant" digits={0} /> fragmento, así que su Precision@5 no puede pasar de <R key="q12.v2.p5" />, aunque el buscador sea perfecto. v2 encuentra todos los relevantes de todas las preguntas, y su Precision@5 media es <R key="mean.v2.p5" />: justo el máximo posible en este dataset (<R key="p5.ceiling" />).
+
+**El orden no cuenta.** En q19, v1 pone el folleto de tarifas de **2025** en la posición 2 y la tarifa buena, la de 2026, en la 5. v2 pone la buena en la 2. Las dos tienen Recall@5 = <R key="q19.v1.r5" />, pero el LLM de v1 lee antes la tarifa antigua y responde con la cifra de 2025.
+
+### Lo que nos enseña
+
+- **Acierta** al decir si falta un fragmento necesario (Recall@k) o si entra ruido (Precision@k).
+- **Engaña** si te quedas con la media: un Recall@5 de <R key="mean.v1.r5" /> esconde preguntas que no pueden responderse bien. La Hit Rate con k grande engaña aún más: casi siempre da 1.
+- **No ve el orden** dentro de los k primeros.
+
+**Úsalas cuando** quieras saber si el buscador trae lo que hace falta y cuánta basura trae con ello. Empieza por el **Recall@k** con la k que usa tu sistema. **No te fíes** de una Precision@k baja sin compararla con el máximo posible.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/retrieval.py`):
+
+```python
+from evals4all.metrics.retrieval import hit_rate, precision_at_k, recall_at_k
+
+hit_rate(ranking, grades, k=5)  # ranking: lista de IDs · grades: {ID: nota de 0 a 3}
+precision_at_k(ranking, grades, k=5)
+recall_at_k(ranking, grades, k=5, threshold=3)  # solo los imprescindibles
+```
+
+Con `ranx`, que necesita una puntuación por fragmento (aquí, a partir de la posición):
+
+```python
+from ranx import Qrels, Run, evaluate
+
+qrels = Qrels({"q03": {"hipotecas#2": 3, "hipotecas#3": 3, "hipotecas#1": 1}})
+run = Run({"q03": {doc: 5 - i for i, doc in enumerate(ranking)}})
+evaluate(qrels, run, ["hit_rate@5", "precision@5", "recall@5"])
+```
+
+Con Ragas, sus métricas **por IDs**, sin LLM:
+
+```python
+from ragas import SingleTurnSample
+from ragas.metrics import IDBasedContextPrecision, IDBasedContextRecall
+
+sample = SingleTurnSample(retrieved_context_ids=ranking, reference_context_ids=relevant_ids)
+await IDBasedContextPrecision().single_turn_ascore(sample)
+```
+
+`ranx` da lo mismo que la implementación del curso en todas las preguntas. Las de Ragas son la Precision@k y el Recall@k con k = el número de fragmentos que se le pasan. Ragas las marca como obsoletas, sin equivalente en su nueva API. El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/04_recuperacion/precision_recall_at_k.ipynb).
+
+</details>
+
+<details>
+<summary>Qué cuenta como relevante</summary>
+
+Con el umbral por defecto (nota ≥ 1), el Recall@5 medio de v1 es <R key="threshold1.v1.r5" /> y fallan <R key="threshold1.v1.failing" digits={0} /> preguntas. Contando solo los fragmentos imprescindibles (nota 3), es <R key="threshold3.v1.r5" /> y fallan <R key="threshold3.v1.failing" digits={0} />: las que pierden algo que el LLM necesitaba de verdad. La media apenas cambia, pero la lista de fallos sí. Escribe siempre el umbral junto a la cifra.
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Son <R key="questions" digits={0} /> preguntas. La Hit Rate@1 de v1, <R key="mean.v1.hr1" />, tiene un intervalo de confianza del 95 % de <R key="ci.v1.hr1.low" /> a <R key="ci.v1.hr1.high" />: ancho, pero lejos del 1 de v2. Las notas de relevancia las pone una persona: si se equivoca, todas estas métricas heredan el error.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Fáciles de explicar y de calcular.
+- No necesitan LLM: solo los IDs de los fragmentos y unas notas de relevancia.
+- El Recall@k dice directamente si el LLM tenía lo que necesitaba.
+
+**Contras**
+
+- No ven el orden dentro de los k primeros.
+- Necesitan notas de relevancia hechas a mano, pregunta a pregunta.
+- La Hit Rate se satura enseguida y la Precision@k tiene techo.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Son la precision y el recall** de la familia 01: [precision, recall y F1](/classification/precision-recall-f1/).
+- **No confundir** con la Context Precision de Ragas con LLM, que juzga cada fragmento y sí tiene en cuenta el orden: la vimos en el [puente RAG](/classification/rag-bridge/).
+- **Se complementan** con el MRR, el MAP y el nDCG, que miran el orden (fichas próximamente).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Métricas de `ranx`](https://amenra.github.io/ranx/metrics/).
+- [Ragas: Context Precision](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/) y [Context Recall](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/), con sus versiones por IDs.
+
+</details>
