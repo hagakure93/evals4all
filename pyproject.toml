@@ -29,6 +29,10 @@ tracing = [
 lexical = [
     "sacrebleu==2.6.0",
 ]
+# Colab ya trae scikit-learn: mínimo holgado para no forzar una reinstalación.
+classification = [
+    "scikit-learn>=1.3",
+]
 
 [build-system]
 requires = ["uv_build>=0.10.1,<0.14.0"]

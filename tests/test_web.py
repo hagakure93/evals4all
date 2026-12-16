@@ -46,7 +46,8 @@ def test_every_metric_sheet_has_a_page_and_results():
     slugs = {f["id"]: f["slug"] for f in FAMILIES_JSON}
     for metric_id in all_metric_ids():
         sheet = load_metric(metric_id)
-        page = WEB / "src/content/docs" / slugs[sheet["family"]] / f"{metric_id}.mdx"
+        route = metric_id.replace("_", "-")  # D-045: rutas en inglés y con guiones
+        page = WEB / "src/content/docs" / slugs[sheet["family"]] / f"{route}.mdx"
         assert page.is_file(), f"falta la ficha {page.relative_to(ROOT)}"
         assert f'<MetricCard id="{metric_id}" />' in page.read_text(encoding="utf-8")
         if "notebook" in sheet:

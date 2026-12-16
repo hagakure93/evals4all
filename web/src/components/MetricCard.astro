@@ -36,7 +36,7 @@ const INPUTS: Record<string, string> = {
 	tool_calls: '🛠️ Llamadas a herramientas',
 	latency: '⏱️ Latencia',
 	feedback: '👍 Valoración del usuario',
-	labels: 'Etiquetas',
+	labels: 'Etiquetas (la verdad)',
 	predictions: 'Predicciones',
 	scores: 'Puntuaciones',
 };
@@ -53,40 +53,57 @@ const UNDERLYING: Record<string, string> = {
 	accuracy: 'exactitud (accuracy)',
 };
 
+// Una métrica tiene todos los datos rápidos; una ficha conceptual, solo los que declare.
 const number = new Intl.NumberFormat(lang);
-const [low, high] = sheet.range;
-const range = `${low === null ? '−∞' : number.format(low)} a ${high === null ? '∞' : number.format(high)}`;
-
-const facts = [
-	['Entradas', sheet.inputs.map((input) => INPUTS[input] ?? input).join(' · ')],
-	['Rango', `${range}, ${sheet.higher_is_better ? 'más alto es mejor' : 'más bajo es mejor'}`],
-	['Necesita', sheet.needs.map((need) => NEEDS[need] ?? need).join(' · ')],
-	['¿Necesita referencia?', sheet.reference_free ? 'No' : 'Sí'],
-];
+const facts: [string, string][] = [];
+if (sheet.inputs) {
+	facts.push(['Entradas', sheet.inputs.map((input) => INPUTS[input] ?? input).join(' · ')]);
+}
+if (sheet.range) {
+	const [low, high] = sheet.range;
+	const range = `${low === null ? '−∞' : number.format(low)} a ${high === null ? '∞' : number.format(high)}`;
+	const direction = sheet.higher_is_better ? 'más alto es mejor' : 'más bajo es mejor';
+	facts.push(['Rango', `${range}, ${direction}`]);
+}
+if (sheet.needs) {
+	facts.push(['Necesita', sheet.needs.map((need) => NEEDS[need] ?? need).join(' · ')]);
+}
+if (sheet.reference_free !== undefined) {
+	facts.push(['¿Necesita referencia?', sheet.reference_free ? 'No' : 'Sí']);
+}
 if (sheet.underlying) {
 	facts.push(['En el fondo es…', UNDERLYING[sheet.underlying] ?? sheet.underlying]);
 }
+const whatLabel = sheet.kind === 'concept' ? 'Qué es' : 'Qué mide';
 ---
 
 <section class="e4a-card not-content" aria-label="Tarjeta resumen">
 	<p class="e4a-card__family"><a href={`/${family.slug}/`}>{family.label.es}</a></p>
 	<p class="e4a-card__tagline">{pick(sheet.tagline)}</p>
 	<dl class="e4a-card__main">
-		<dt>Qué mide</dt>
+		<dt>{whatLabel}</dt>
 		<dd>{pick(sheet.summary)}</dd>
-		<dt>Cómo se calcula</dt>
-		<dd class="e4a-card__formula">{pick(sheet.formula)}</dd>
-	</dl>
-	<dl class="e4a-card__facts">
 		{
-			facts.map(([label, value]) => (
-				<div>
-					<dt>{label}</dt>
-					<dd>{value}</dd>
-				</div>
-			))
+			sheet.formula && (
+				<>
+					<dt>Cómo se calcula</dt>
+					<dd class="e4a-card__formula">{pick(sheet.formula)}</dd>
+				</>
+			)
 		}
 	</dl>
+	{
+		facts.length > 0 && (
+			<dl class="e4a-card__facts">
+				{facts.map(([label, value]) => (
+					<div>
+						<dt>{label}</dt>
+						<dd>{value}</dd>
+					</div>
+				))}
+			</dl>
+		)
+	}
 </section>
 
 <style>

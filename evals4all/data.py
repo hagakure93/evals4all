@@ -81,6 +81,11 @@ def _read_jsonl(relative: str) -> list[dict]:
 
 # ─── Tipos ─────────────────────────────────────────────────────────────────
 
+# Lo que hace una respuesta (Run.action) y lo que debería hacer (Question.expected_action).
+# Con ellas, la decisión de abstenerse se evalúa como un clasificador (familia 01).
+ACTIONS = ("answer", "dont_know", "out_of_scope", "refuse")
+EXPECTED_ACTION = {"no_answer": "dont_know", "out_of_domain": "out_of_scope"}
+
 
 @dataclass(frozen=True)
 class Question:
@@ -97,6 +102,12 @@ class Question:
     teaches: str  # qué enseña esta pregunta
     history: list[dict] = field(default_factory=list)  # turnos previos, si es conversacional
 
+    @property
+    def expected_action(self) -> str:
+        """Lo que debería hacer el asistente: decir que no tiene el dato (no_answer),
+        que la pregunta no es asunto del banco (out_of_domain) o responder (el resto)."""
+        return EXPECTED_ACTION.get(self.category, "answer")
+
 
 @dataclass(frozen=True)
 class Run:
@@ -105,6 +116,7 @@ class Run:
     id: str
     version: str
     answer_variant: str
+    action: str  # answer, dont_know, out_of_scope o refuse (ver ACTIONS)
     answer: str
     retrieved: list[str]
     latency_ms: int

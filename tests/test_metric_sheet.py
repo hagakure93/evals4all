@@ -61,11 +61,21 @@ def test_every_metric_sheet_is_valid():
         ({"needs": ["none", "llm"], "models": []}, "'none' no se combina"),
         ({"relations": {"parecida_a": ["rouge"]}}, "clave desconocida 'parecida_a'"),
         ({"references": ["arxiv.org/abs/1904.09675"]}, "no es una URL"),
+        ({"kind": "concepto"}, "kind: 'concepto' no es válido"),
     ],
 )
 def test_invalid_sheets(changes, message):
     errors = validate(with_changes(**changes))
     assert any(message in e for e in errors), errors
+
+
+def test_concept_sheets_only_need_what_they_are():
+    """Una ficha conceptual (guía §3.4) no tiene rango ni dirección, pero sí qué es."""
+    concept = {k: VALID[k] for k in ("id", "family", "name", "tagline", "summary")}
+    assert validate({**concept, "kind": "concept"}) == []
+    assert any("'range'" in e for e in validate(concept)), "sin kind, es una métrica"
+    errors = validate({"kind": "concept", "id": "x", "family": "00_fundamentos"})
+    assert any("'tagline'" in e for e in errors)
 
 
 def test_unbounded_range_is_allowed():
