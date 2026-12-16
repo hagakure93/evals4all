@@ -1,0 +1,38 @@
+# Ficha de metadatos de Exact Match y F1 de tokens (esquema en evals4all/metric_sheet.py).
+id: exact_match
+family: 02_lexicas
+name:
+  es: Exact Match y F1 de tokens
+  en: Exact Match and token F1
+tagline:
+  es: ¿Dice lo mismo, palabra por palabra?
+summary:
+  es: >-
+    Exact Match vale 1 si la respuesta, normalizada, es idéntica a la referencia, y 0 si
+    no. La F1 de tokens da crédito parcial: trata las dos como bolsas de palabras y mide
+    cuántas comparten, con la precision y el recall de la familia 01.
+formula:
+  es: >-
+    EM = 1 si coinciden tras normalizar · F1 = media armónica de precision (palabras de
+    la respuesta que están en la referencia) y recall (palabras de la referencia que
+    están en la respuesta)
+inputs: [answer, reference]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+underlying: f1
+detects:
+  es: Respuestas cortas que no coinciden con la esperada, y cuánto vocabulario comparten.
+misses:
+  es: >-
+    Si la respuesta es correcta con otras palabras, o si cambia una cifra o añade algo
+    falso conservando el resto.
+tools: [ragas]
+relations:
+  confused_with: [bleu]
+  complements: [precision_recall_f1]
+notebook: notebooks/02_lexicas/exact_match.ipynb
+references:
+  - https://arxiv.org/abs/1606.05250
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/traditional/
