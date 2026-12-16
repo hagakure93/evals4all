@@ -1,0 +1,96 @@
+---
+title: Tipos de evaluación
+description: ¿Con qué comparo la respuesta?
+sidebar:
+  order: 2
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+
+<MetricCard id="eval_types" />
+
+## La idea
+
+La misma respuesta puede aprobar o suspender según **con qué** la comparemos. No es que una evaluación esté bien y la otra mal: responden a preguntas distintas. Antes de elegir una métrica hay que saber qué pregunta quieres responder.
+
+Es como juzgar una traducción. Puedes compararla con una traducción oficial (con referencia), comprobar que no dice nada que no esté en el original (contra la fuente) o pedir a un lector que diga si se entiende (sin nada). Las tres son útiles, y ninguna sustituye a las otras.
+
+## El mapa
+
+Cuatro decisiones, cada una independiente de las demás:
+
+**1. Cuándo: offline u online.**
+
+- **Offline:** antes de publicar, con un dataset fijo. Permite comparar versiones en igualdad de condiciones.
+- **Online:** en producción, con el tráfico real. Ve lo que el dataset no tiene, pero sin referencia y sin repetir.
+
+**2. Con qué se compara la respuesta.**
+
+| Entradas | Pregunta que responde | Ejemplos |
+|---|---|---|
+| Respuesta + referencia | ¿Dice lo mismo que la respuesta correcta? | BLEU, similitud con la referencia, Factual Correctness |
+| Respuesta + contexto | ¿Todo lo que dice está en lo que recuperó? | Faithfulness |
+| Respuesta + pregunta | ¿Responde a lo que se preguntó? | Answer Relevancy |
+| Solo la respuesta | ¿Cumple las reglas (formato, tono, seguridad)? | Aserciones, detectores |
+
+Las cuatro entradas posibles son la **pregunta**, la **respuesta**, el **contexto** recuperado y la **referencia**. La tarjeta de cada métrica del curso dice cuáles necesita.
+
+**3. Qué se evalúa: un componente o todo el sistema.**
+
+- **Por componente:** la búsqueda sola (¿recupera lo relevante?), la generación sola (¿es fiel al contexto?). Dice dónde nace el fallo.
+- **De extremo a extremo:** la respuesta final. Dice si el usuario recibe algo bueno.
+
+**4. Quién evalúa: código, un modelo o una persona.**
+
+- **Código:** reglas y aserciones. Barato, rápido y exacto, pero solo ve lo que se puede escribir como regla.
+- **Un modelo:** métricas con embeddings o un LLM como juez. Entiende significado, pero cuesta más y también se equivoca.
+- **Una persona:** la referencia de calidad, pero lenta y cara. Se usa para pocos casos y para medir a los otros evaluadores.
+
+## Ejemplo
+
+**El caso.** «cuanto me cuesta la cuenta al mes si no tengo nomina?». v1 recupera primero el folleto de tarifas de 2025, ya caducado, y responde: «3,00 € al mes, salvo que tu saldo medio mensual sea de al menos 3.000 €». La cuota vigente es de 4,00 €.
+
+| Evaluación | Compara la respuesta con… | Veredicto | Por qué |
+|---|---|---|---|
+| Con referencia | «4,00 € al mes, salvo que…» | **Suspende** | La cifra no es la vigente |
+| Sin referencia, contra el contexto | Lo que recuperó v1: el folleto de 2025 («Mantenimiento: 3,00 € al mes») | Aprueba | Todo lo que dice está en el contexto |
+| Por componente: la búsqueda | Los fragmentos relevantes | **Suspende** | El folleto caducado sale el primero |
+
+**Paso a paso.** La evaluación contra el contexto aprueba una respuesta **falsa**: es fiel a lo que recuperó, pero lo que recuperó está caducado. La evaluación con referencia ve que está mal, pero no dice por qué. La evaluación de la búsqueda encuentra dónde nace el fallo.
+
+### Lo que nos enseña
+
+- **«Fiel al contexto» no es lo mismo que «verdadero».** Una evaluación sin referencia, como Faithfulness, solo puede decir lo primero.
+- **Para encontrar dónde nace un fallo** hay que evaluar también cada componente, no solo la respuesta final.
+
+**Combina** varias: con referencia en offline, sin referencia en online, y por componente para diagnosticar. **No te fíes** de una sola evaluación para decir que una respuesta es buena.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Las tres comparaciones del ejemplo, con los datos del curso:
+
+```python
+from evals4all import data
+
+answer = data.answer("q13.v1")
+reference = data.question("q13").reference
+context = data.context("q13", "v1", k=1)  # el primer fragmento: el folleto de 2025
+
+"4,00 €" in answer  # con referencia: False
+"3,00 €" in context[0]  # contra el contexto: lo que dice está ahí
+data.question("q13").relevant_docs  # por componente: el folleto de 2025 tiene relevancia 0
+```
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Viene de** [Qué es un eval](/fundamentals/what-is-an-eval/).
+- **Ordena por coste** a los evaluadores en [La pirámide de evals](/fundamentals/eval-pyramid/).
+- **Por componente** en un RAG: [Anatomía de un RAG](/fundamentals/rag-anatomy/).
+
+</details>

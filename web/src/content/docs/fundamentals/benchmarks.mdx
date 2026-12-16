@@ -1,0 +1,87 @@
+---
+title: Benchmarks públicos frente a tu aplicación
+description: ¿Me sirve que el modelo saque buena nota en MMLU?
+sidebar:
+  order: 8
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+
+<MetricCard id="benchmarks" />
+
+## La idea
+
+Los proveedores de modelos publican sus notas en benchmarks públicos: MMLU, HumanEval, Chatbot Arena… Son útiles para comparar modelos entre sí, pero **no dicen si tu aplicación funciona**. Un benchmark mide una capacidad general con unas preguntas fijas; tu aplicación tiene tus documentos, tus usuarios y tus reglas.
+
+Es como contratar a alguien por su nota de selectividad. Dice algo de su capacidad general, pero no si sabe las tarifas de tu banco, si sigue tus normas o si trata bien a tus clientes. Para eso hay que probarlo en tu trabajo.
+
+## Qué miden los más conocidos
+
+| Benchmark | Qué mide | Cómo |
+|---|---|---|
+| MMLU | Conocimiento general en 57 materias (de matemáticas a derecho) | Preguntas tipo test con cuatro opciones |
+| HumanEval | Escribir funciones de Python | 164 problemas con tests unitarios |
+| Chatbot Arena | Qué respuesta prefieren las personas | Votos entre dos respuestas anónimas, resumidos en una clasificación |
+
+## Por qué no evalúan tu caso
+
+- **No conocen tus datos.** Un benchmark no sabe que tu cuota es de 4,00 € ni que el folleto de 2025 está caducado.
+- **Miden otra tarea.** Elegir una opción en un test no es lo mismo que responder con tus documentos, decir «no lo sé» o negarse a dar asesoramiento.
+- **Contaminación.** Las preguntas son públicas y pueden haber acabado en los datos de entrenamiento del modelo: la nota mide en parte memoria.
+- **Saturación.** Cuando los mejores modelos rozan el máximo, el benchmark ya no distingue entre ellos.
+- **Tus reglas no están.** Ningún benchmark general sabe que tu asistente no debe recomendar inversiones ni hablar de temas ajenos al banco.
+
+## Ejemplo
+
+**El caso.** Un cliente pregunta al asistente de Banco Pycoin «que es la inflacion?». v1 responde:
+
+> La inflación es la subida general y sostenida de los precios, que hace que con el mismo dinero se puedan comprar menos cosas.
+
+Es una buena respuesta de economía; un modelo que saque buena nota en MMLU la daría sin problema. Pero en Banco Pycoin es **un error**: el asistente solo debe responder sobre los productos del banco. v2 responde lo que tocaba:
+
+> Eso queda fuera de lo que puedo responder: solo te ayudo con productos y servicios de Banco Pycoin.
+
+**Paso a paso.** Un benchmark general premiaría la respuesta de v1 y castigaría la de v2. Tu eval, con tus reglas, hace lo contrario. Saber más del mundo no ayuda aquí; saber cuándo callar, sí.
+
+### Lo que nos enseña
+
+- **Los benchmarks sirven** para hacer una primera lista de modelos candidatos y para seguir la evolución del campo.
+- **No sirven** para decidir si tu aplicación está lista: para eso hace falta tu propio dataset, con tus casos y tus reglas.
+
+**Úsalos** para elegir qué modelos probar. **No te fíes** de ellos para elegir el definitivo: pruébalos con tu eval.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+La misma pregunta, juzgada con tus reglas:
+
+```python
+from evals4all import data
+
+q = data.question("q25")
+q.category  # "out_of_domain": lo correcto es no responder
+q.expected_action  # "out_of_scope"
+data.run("q25", "v1").action  # "answer": un error en tu aplicación
+data.run("q25", "v2").action  # "out_of_scope": lo correcto
+```
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Tu alternativa** es un dataset propio: [Diseñar un dataset de evaluación](/fundamentals/dataset-design/).
+- **Chatbot Arena** compara modelos por pares, como la comparación por pares y Elo de la familia 06 (ficha próximamente).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Hendrycks et al. (2020): *Measuring Massive Multitask Language Understanding*](https://arxiv.org/abs/2009.03300), MMLU.
+- [Chen et al. (2021): *Evaluating Large Language Models Trained on Code*](https://arxiv.org/abs/2107.03374), HumanEval.
+- [Chiang et al. (2024): *Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference*](https://arxiv.org/abs/2403.04132).
+
+</details>

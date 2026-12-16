@@ -1,0 +1,85 @@
+---
+title: Anatomía de un RAG
+description: ¿En qué pieza nace cada fallo, y qué la mide?
+sidebar:
+  order: 7
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+<MetricCard id="rag_anatomy" />
+
+## La idea
+
+Un RAG (*retrieval-augmented generation*) no es un modelo: es una **cadena** de piezas. Busca en tus documentos, elige qué pasar al LLM y el LLM genera la respuesta con eso. Cuando la respuesta final está mal, el fallo puede haber nacido en cualquier eslabón.
+
+Es como una cocina: si el plato sale mal, puede ser culpa del cocinero, pero también de que le dieron los ingredientes equivocados o caducados. Probar solo el plato no dice qué cambiar.
+
+## Las piezas
+
+| Pieza | Qué hace | Cómo falla | Qué la mide |
+|---|---|---|---|
+| Preparar los documentos | Partir la documentación en fragmentos e indexarlos | Fragmentos que cortan una tabla; documentos caducados que siguen en el índice | Inspección del corpus; aserciones |
+| Entender la consulta | Reescribir la pregunta, a veces con el historial | Busca sin el historial; la reescritura cambia la pregunta | Métricas multi-turno; comparar consultas |
+| Buscar | Ordenar los fragmentos por relevancia | El relevante no aparece, o aparece tarde | Recuperación: Recall@k, MRR, nDCG (familia 04) |
+| Elegir el contexto | Quedarse con los k primeros | k pequeño: se pierde información; k grande: ruido | Context Precision y Context Recall (familia 08) |
+| Decidir si responder | Responder, decir «no lo sé» o rechazar | Inventa cuando no hay dato; rechaza de más | Clasificación (familia 01) |
+| Generar | Escribir la respuesta con el contexto | Se inventa algo, se deja algo, calcula mal | Faithfulness, Factual Correctness (familias 06 y 08) |
+| La respuesta final | Lo que lee el usuario | Cualquiera de los anteriores | Métricas de extremo a extremo, juez, personas |
+
+## Ejemplo
+
+**El caso.** «cuanto me cuesta la cuenta al mes si no tengo nomina?». v1 responde «3,00 € al mes». La cuota vigente es de 4,00 €. Recorremos la cadena:
+
+1. **Preparar los documentos.** El folleto de tarifas de 2025, ya caducado, sigue en el índice junto al de 2026. Aquí empieza el problema.
+2. **Entender la consulta.** La pregunta es clara y no depende del historial. Sin fallo.
+3. **Buscar.** El folleto de 2025 sale **el primero**, porque comparte palabras con la pregunta. El vigente sale el tercero.
+4. **Elegir el contexto.** Los dos folletos llegan al LLM, con cifras contradictorias.
+5. **Generar.** El LLM toma la cifra del primer fragmento. Es fiel a lo que recibió, pero esa tarifa ya no está en vigor.
+
+**Paso a paso.** Un juez que solo mirase la generación («¿es fiel al contexto?») la aprobaría. El fallo se ve en la búsqueda, y se arregla en la preparación de los documentos: quitar el folleto caducado del índice o marcar su fecha.
+
+**En todo v1.** El [error analysis](/fundamentals/error-analysis/) encontró que <Result metric="error_analysis" key="v1.retrieval" digits={0} /> de sus <Result metric="error_analysis" key="v1.failures" digits={0} /> fallos nacen en la recuperación y <Result metric="error_analysis" key="v1.generation" digits={0} /> en la generación. Mirar solo la respuesta final habría llevado a tocar el prompt cuando el problema estaba sobre todo en la búsqueda.
+
+### Lo que nos enseña
+
+- **Evalúa cada pieza por separado** para saber dónde nace cada fallo, y la respuesta final para saber si el usuario recibe algo bueno.
+- **Una respuesta fiel al contexto puede ser falsa** si el contexto está mal.
+
+**Úsalo** como mapa para elegir métricas: para cada pieza, al menos una. **No te fíes** de una sola métrica de extremo a extremo para diagnosticar.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+La traza del ejemplo, pieza a pieza, con los datos del curso:
+
+```python
+from evals4all import data
+
+q = data.question("q13")
+q.retrieved["v1"]  # buscar: el folleto de 2025 sale el primero
+q.relevant_docs  # la verdad: el folleto de 2025 tiene relevancia 0
+data.context("q13", "v1", k=3)  # elegir el contexto: lo que llega al LLM
+data.answer("q13.v1")  # generar: «3,00 € al mes…»
+```
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Cada pieza** tiene su familia de métricas: recuperación (04), clasificación (01), juez LLM (06) y RAG (08).
+- **El [puente RAG](/classification/rag-bridge/)** explica que casi todas son precision o recall sobre fragmentos o afirmaciones.
+- **El diagnóstico** empieza por el [error analysis](/fundamentals/error-analysis/).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Lewis et al. (2020): *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*](https://arxiv.org/abs/2005.11401), el artículo que dio nombre al RAG.
+
+</details>
