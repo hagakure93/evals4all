@@ -5,7 +5,12 @@ import random
 import pytest
 
 from evals4all import data
-from evals4all.metrics.classification import ConfusionMatrix, confusion_matrix
+from evals4all.metrics.classification import (
+    ConfusionMatrix,
+    accuracy,
+    balanced_accuracy,
+    confusion_matrix,
+)
 
 
 def abstention(version: str) -> tuple[list[bool], list[bool]]:
@@ -58,3 +63,37 @@ def test_same_as_sklearn_on_random_labels(sklearn_confusion_matrix):
         ours = confusion_matrix(truth, predicted)
         expected = sklearn_confusion_matrix(truth, predicted, labels=[False, True]).ravel()
         assert (ours.tn, ours.fp, ours.fn, ours.tp) == tuple(expected)
+
+
+# ─── Accuracy ──────────────────────────────────────────────────────────────
+
+
+def test_accuracy_and_its_trap():
+    """Un clasificador que nunca se abstiene acierta el 80 % sin detectar nada."""
+    truth, _ = abstention("v1")
+    never = confusion_matrix(truth, [False] * len(truth))
+    assert accuracy(never) == pytest.approx(24 / 30)
+    assert balanced_accuracy(never) == 0.5
+    assert accuracy(confusion_matrix(*abstention("v1"))) == pytest.approx(27 / 30)
+    assert balanced_accuracy(confusion_matrix(*abstention("v1"))) == pytest.approx(0.75)
+
+
+def test_accuracy_needs_cases():
+    with pytest.raises(ValueError, match="vacía"):
+        accuracy(ConfusionMatrix(0, 0, 0, 0))
+    with pytest.raises(ValueError, match="al menos un caso de cada clase"):
+        balanced_accuracy(ConfusionMatrix(tp=3, fp=0, fn=1, tn=0))  # sin negativos
+
+
+def test_accuracy_same_as_sklearn_on_random_labels():
+    metrics = pytest.importorskip("sklearn.metrics")
+    rng = random.Random(1)
+    for _ in range(50):
+        n = rng.randint(2, 40)
+        truth = [i % 2 == 0 for i in range(n)]  # al menos un caso de cada clase
+        rng.shuffle(truth)
+        predicted = [rng.random() < 0.5 for _ in range(n)]
+        m = confusion_matrix(truth, predicted)
+        assert accuracy(m) == pytest.approx(metrics.accuracy_score(truth, predicted))
+        expected = metrics.balanced_accuracy_score(truth, predicted)
+        assert balanced_accuracy(m) == pytest.approx(expected)

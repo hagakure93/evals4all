@@ -1,0 +1,31 @@
+# Ficha de metadatos de accuracy (esquema en evals4all/metric_sheet.py).
+id: accuracy
+family: 01_clasificacion
+name:
+  es: Accuracy (exactitud)
+  en: Accuracy
+tagline:
+  es: ¿Qué proporción de casos acierta, y por qué ese número engaña?
+summary:
+  es: >-
+    El porcentaje de casos en los que el clasificador acierta, sean positivos o negativos.
+    Cuando una clase domina, se puede sacar una nota alta sin detectar nada de la otra.
+formula:
+  es: (verdaderos positivos + verdaderos negativos) / total de casos
+inputs: [labels, predictions]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: Cuántos casos acierta en total, si las dos clases tienen un tamaño parecido.
+misses:
+  es: Los errores de la clase minoritaria, que casi no mueven el número.
+tools: [scikit-learn]
+relations:
+  confused_with: [balanced_accuracy]
+  complements: [confusion_matrix, precision_recall_f1]
+notebook: notebooks/01_clasificacion/accuracy.ipynb
+references:
+  - https://scikit-learn.org/stable/modules/model_evaluation.html#accuracy-score
+  - https://scikit-learn.org/stable/modules/model_evaluation.html#balanced-accuracy-score
