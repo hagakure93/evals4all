@@ -1,0 +1,38 @@
+# Ficha de metadatos del puente entre clasificación y métricas RAG (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: cierra la familia 01 mostrando qué clasifica cada métrica RAG (D-032).
+id: rag_bridge
+kind: concept
+family: 01_clasificacion
+name:
+  es: "Puente: las métricas RAG son precision y recall disfrazadas"
+  en: "Bridge: RAG metrics are precision and recall in disguise"
+tagline:
+  es: ¿Qué se está clasificando en realidad?
+summary:
+  es: >-
+    Casi todas las métricas de un RAG son una precision, un recall o una F1 sobre otra
+    unidad: los fragmentos recuperados, en las de recuperación, o las afirmaciones de la
+    respuesta, en las de generación. Saber qué se clasifica dice qué errores ve cada una.
+formula:
+  es: >-
+    Precision@k y Recall@k = precision y recall sobre fragmentos · Faithfulness =
+    precision sobre afirmaciones · Factual Correctness = precision, recall o F1 sobre
+    afirmaciones
+inputs: [question, context, answer, reference]
+needs: [none]
+underlying: precision, recall y F1
+detects:
+  es: Qué mide de verdad cada métrica RAG y qué tipo de error no puede ver.
+misses:
+  es: >-
+    Cómo se separan las afirmaciones o se decide la relevancia, que en Ragas hace un LLM.
+    Eso se ve en las familias 04, 06 y 08.
+tools: [ragas]
+relations:
+  complements: [precision_recall_f1, accuracy]
+notebook: notebooks/01_clasificacion/rag_bridge.ipynb
+references:
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/factual_correctness/
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/
