@@ -1,0 +1,156 @@
+---
+title: Precision, recall, F1 y Fβ
+description: ¿Lo que detecta es verdad, y detecta todo lo que debería?
+sidebar:
+  order: 3
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+<MetricCard id="precision_recall_f1" />
+
+## La idea
+
+Un detector puede fallar de dos maneras: dando falsas alarmas o dejando escapar lo que debía detectar. Precision y recall miden cada fallo por separado, y los dos miran solo la clase que nos importa.
+
+Piensa en un perro detector en un aeropuerto. La **precision** responde a «cuando el perro se sienta junto a una maleta, ¿cuántas veces lleva algo?». El **recall** responde a «de todas las maletas que llevaban algo, ¿en cuántas se sentó?». Un perro que se sienta junto a todas las maletas tiene recall perfecto y precision pésima; uno que solo se sienta cuando está segurísimo, al revés.
+
+{/* TODO animación (fase 2): dos barras, precision y recall, que se mueven en sentidos contrarios al cambiar el umbral del detector. */}
+
+## Cómo se calcula
+
+A partir de la [matriz de confusión](/classification/confusion-matrix/):
+
+```
+precision  =  VP / (VP + FP)      de lo que marcó, ¿cuánto lo era?
+recall     =  VP / (VP + FN)      de lo que era, ¿cuánto marcó?
+```
+
+Ninguna de las dos usa los verdaderos negativos. Por eso, a diferencia de la [accuracy](/classification/accuracy/), no se dejan inflar por una clase mayoritaria.
+
+**F1** las combina con la media **armónica**:
+
+```
+F1  =  2 · precision · recall / (precision + recall)
+```
+
+La media armónica castiga que una de las dos sea baja: con precision 1 y recall 0,5, la media normal sería 0,75 y la armónica es 0,67.
+
+**Fβ** pondera las dos. β dice cuántas veces más importa el recall que la precision:
+
+```
+Fβ  =  (1 + β²) · precision · recall / (β² · precision + recall)
+```
+
+Con β = 2, el recall cuenta el doble (los casos que se escapan cuestan más); con β = 0,5, cuenta la mitad (las falsas alarmas cuestan más). F1 es el caso β = 1.
+
+Decisiones que cambian el número:
+
+- **Qué clase es la positiva.** Precision y recall solo miran esa clase.
+- **Qué hacer cuando no está definida.** Si el clasificador nunca dice «sí», la precision es 0/0. `scikit-learn` devuelve 0 con un aviso; conviene decidirlo a propósito.
+- **Qué β usar.** Elige β antes de mirar los resultados, porque puede cambiar qué sistema gana.
+
+## Ejemplo
+
+**El caso.** Seguimos con la decisión del asistente de Banco Pycoin de **abstenerse** cuando la pregunta no tiene respuesta en la documentación o no es asunto del banco. Esa es la clase positiva.
+
+| | Precision | Recall | F1 | F2 | F0,5 |
+|---|---|---|---|---|---|
+| v1 | <Result metric="precision_recall_f1" key="v1.precision" /> | **<Result metric="precision_recall_f1" key="v1.recall" />** | <Result metric="precision_recall_f1" key="v1.f1" /> | <Result metric="precision_recall_f1" key="v1.f2" /> | **<Result metric="precision_recall_f1" key="v1.f0.5" />** |
+| v2 | **<Result metric="precision_recall_f1" key="v2.precision" />** | <Result metric="precision_recall_f1" key="v2.recall" /> | <Result metric="precision_recall_f1" key="v2.f1" /> | **<Result metric="precision_recall_f1" key="v2.f2" />** | <Result metric="precision_recall_f1" key="v2.f0.5" /> |
+
+**Paso a paso, v1.** Se abstiene <Result metric="confusion_matrix" key="v1.tp" digits={0} /> veces y todas son correctas: precision <Result metric="confusion_matrix" key="v1.tp" digits={0} /> / (<Result metric="confusion_matrix" key="v1.tp" digits={0} /> + <Result metric="confusion_matrix" key="v1.fp" digits={0} />) = <Result metric="precision_recall_f1" key="v1.precision" />. Pero debía abstenerse <Result metric="confusion_matrix" key="positives" digits={0} /> veces: recall <Result metric="confusion_matrix" key="v1.tp" digits={0} /> / <Result metric="confusion_matrix" key="positives" digits={0} /> = <Result metric="precision_recall_f1" key="v1.recall" />. Las otras <Result metric="confusion_matrix" key="v1.fn" digits={0} /> veces responde lo que no debía.
+
+**Paso a paso, v2.** Detecta las <Result metric="confusion_matrix" key="positives" digits={0} /> abstenciones (recall <Result metric="precision_recall_f1" key="v2.recall" />), pero también rechaza <Result metric="confusion_matrix" key="v2.fp" digits={0} /> preguntas que podía responder: precision <Result metric="confusion_matrix" key="v2.tp" digits={0} /> / (<Result metric="confusion_matrix" key="v2.tp" digits={0} /> + <Result metric="confusion_matrix" key="v2.fp" digits={0} />) = <Result metric="precision_recall_f1" key="v2.precision" />.
+
+**β cambia el ganador.** Con F1 gana v2. Con F2, que da más peso al recall porque inventar una respuesta es peor que rechazar, v2 gana con más margen. Con F0,5, que da más peso a la precision porque rechazar de más es peor, **gana v1**. Ninguna es «la correcta»: dependen de qué error te cuesta más.
+
+### Lo que nos enseña
+
+- **Aciertan** al separar los dos fallos y al ignorar la clase mayoritaria: una regla que nunca se abstiene saca recall 0, no un 0,80.
+- **Engañan** si se elige β después de ver los resultados, o si se da una sola de las dos: una precision perfecta puede esconder que se escapa la mitad.
+
+**Úsalas cuando** lo que quieres detectar es raro y te importa más que los aciertos negativos. **No te fíes** de un recall calculado sobre pocos casos positivos (ver el desplegable «Fiabilidad»).
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/classification.py`):
+
+```python
+from evals4all.metrics.classification import confusion_matrix, f1, fbeta, precision, recall
+
+m = confusion_matrix(truth, predicted)
+precision(m), recall(m), f1(m), fbeta(m, 2)
+```
+
+Con `scikit-learn`:
+
+```python
+from sklearn.metrics import f1_score, fbeta_score, precision_score, recall_score
+
+precision_score(truth, predicted), recall_score(truth, predicted)
+f1_score(truth, predicted), fbeta_score(truth, predicted, beta=2)
+```
+
+El laboratorio dibuja Fβ para toda una gama de β y mide a la anotadora indulgente como juez: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/01_clasificacion/precision_recall_f1.ipynb).
+
+</details>
+
+<details>
+<summary>Un juez se mide por su recall</summary>
+
+Un juez automático existe para **encontrar respuestas malas**, así que su clase positiva es «suspende». Si tomamos a la anotadora estricta como verdad y medimos a la indulgente como juez, su recall de suspensos es <Result metric="precision_recall_f1" key="judge_b.v1.recall" /> en v1 y **<Result metric="precision_recall_f1" key="judge_b.v2.recall" />** en v2: en v2 no encuentra ni uno.
+
+Su accuracy en v2 era <Result metric="accuracy" key="annotator_b.v2.accuracy" />, una nota que parecía buena. El recall de fallos dice la verdad.
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+El recall de las abstenciones se calcula sobre solo <Result metric="confusion_matrix" key="positives" digits={0} /> preguntas. Con bootstrap, el de v1 va de <Result metric="precision_recall_f1" key="v1.recall.ci_low" /> a <Result metric="precision_recall_f1" key="v1.recall.ci_high" />.
+
+El de v2 sale de <Result metric="precision_recall_f1" key="v2.recall.ci_low" /> a <Result metric="precision_recall_f1" key="v2.recall.ci_high" />, pero no porque sea seguro. Si todos los casos son aciertos, todas las remuestras también lo son, y el bootstrap no ve la incertidumbre. El intervalo exacto de Clopper-Pearson dice que, con <Result metric="confusion_matrix" key="positives" digits={0} /> aciertos de <Result metric="confusion_matrix" key="positives" digits={0} />, el recall real podría ser de solo <Result metric="precision_recall_f1" key="v2.recall.exact_low" />.
+
+Un recall «perfecto» sobre pocos casos es compatible con dejarse casi la mitad. Cuando la clase positiva es rara, hay que buscar ejemplos a propósito.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Separan los dos tipos de error.
+- No se dejan inflar por la clase mayoritaria.
+- Fβ permite decir cuánto cuesta cada error.
+
+**Contras**
+
+- Dependen de qué clase se elija como positiva.
+- No están definidas en algunos casos extremos (0/0).
+- Un solo número (F1) vuelve a esconder qué error domina: da también precision y recall.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Salen de** la [matriz de confusión](/classification/confusion-matrix/).
+- **Se confunden con** la [accuracy](/classification/accuracy/), que sí cuenta los aciertos negativos.
+- **Se generalizan** a varias clases con las medias macro, micro y weighted (ficha próximamente) y a todos los umbrales con ROC-AUC y PR-AUC (ficha próximamente).
+- **Reaparecen** en las métricas RAG: Context Precision y Context Recall son precision y recall sobre los fragmentos recuperados.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Documentación de `scikit-learn`: precision, recall y F-measures](https://scikit-learn.org/stable/modules/model_evaluation.html#precision-recall-and-f-measures).
+- [F-score en Wikipedia](https://en.wikipedia.org/wiki/F-score), con el origen de Fβ en van Rijsbergen (1979).
+
+</details>
