@@ -40,7 +40,9 @@ def hits(ranking: Ranking, grades: Grades, k: int | None = None, *, threshold: i
     return sum(doc in rel for doc in _top(ranking, k))
 
 
-def hit_rate(ranking: Ranking, grades: Grades, k: int | None = None, *, threshold: int = 1) -> float:
+def hit_rate(
+    ranking: Ranking, grades: Grades, k: int | None = None, *, threshold: int = 1
+) -> float:
     """1 si hay al menos un fragmento relevante entre los k primeros; 0 si no.
     Su media sobre las preguntas es la Hit Rate."""
     _check(relevant(grades, threshold))
