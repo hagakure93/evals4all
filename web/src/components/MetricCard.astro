@@ -1,0 +1,139 @@
+---
+// Tarjeta resumen de una ficha (D-062): se entiende en medio minuto, sin ejemplos.
+// Todos los textos salen de metrics/<id>.yaml. Uso en una ficha .mdx:
+//
+//   import MetricCard from '../../../components/MetricCard.astro';
+//   <MetricCard id="bleu" />
+import { getEntry } from 'astro:content';
+
+import families from '../data/families.json';
+
+interface Props {
+	id: string;
+}
+
+const { id } = Astro.props;
+const metric = await getEntry('metrics', id);
+if (!metric) {
+	throw new Error(`No existe metrics/${id}.yaml`);
+}
+const sheet = metric.data;
+const family = families.find((f) => f.id === sheet.family);
+if (!family) {
+	throw new Error(`metrics/${id}.yaml: familia desconocida «${sheet.family}»`);
+}
+
+// Por ahora solo hay textos en español; el inglés y el chino llegan en la fase 2b (D-045).
+const lang = 'es';
+const pick = (text: Record<string, string>) => text[lang] ?? text.es;
+
+const INPUTS: Record<string, string> = {
+	question: '❓ Pregunta',
+	answer: '💬 Respuesta',
+	context: '📄 Contexto',
+	reference: '✅ Referencia',
+	history: '🧵 Historial',
+	tool_calls: '🛠️ Llamadas a herramientas',
+	latency: '⏱️ Latencia',
+	feedback: '👍 Valoración del usuario',
+	labels: 'Etiquetas',
+	predictions: 'Predicciones',
+	scores: 'Puntuaciones',
+};
+const NEEDS: Record<string, string> = {
+	none: 'Nada: solo código',
+	llm: 'Un LLM juez',
+	embeddings: 'Un modelo de embeddings',
+	nli: 'Un modelo NLI',
+};
+const UNDERLYING: Record<string, string> = {
+	precision: 'precisión (precision)',
+	recall: 'exhaustividad (recall)',
+	f1: 'F1',
+	accuracy: 'exactitud (accuracy)',
+};
+
+const number = new Intl.NumberFormat(lang);
+const [low, high] = sheet.range;
+const range = `${low === null ? '−∞' : number.format(low)} a ${high === null ? '∞' : number.format(high)}`;
+
+const facts = [
+	['Entradas', sheet.inputs.map((input) => INPUTS[input] ?? input).join(' · ')],
+	['Rango', `${range}, ${sheet.higher_is_better ? 'más alto es mejor' : 'más bajo es mejor'}`],
+	['Necesita', sheet.needs.map((need) => NEEDS[need] ?? need).join(' · ')],
+	['¿Necesita referencia?', sheet.reference_free ? 'No' : 'Sí'],
+];
+if (sheet.underlying) {
+	facts.push(['En el fondo es…', UNDERLYING[sheet.underlying] ?? sheet.underlying]);
+}
+---
+
+<section class="e4a-card not-content" aria-label="Tarjeta resumen">
+	<p class="e4a-card__family"><a href={`/${family.slug}/`}>{family.label.es}</a></p>
+	<p class="e4a-card__tagline">{pick(sheet.tagline)}</p>
+	<dl class="e4a-card__main">
+		<dt>Qué mide</dt>
+		<dd>{pick(sheet.summary)}</dd>
+		<dt>Cómo se calcula</dt>
+		<dd class="e4a-card__formula">{pick(sheet.formula)}</dd>
+	</dl>
+	<dl class="e4a-card__facts">
+		{
+			facts.map(([label, value]) => (
+				<div>
+					<dt>{label}</dt>
+					<dd>{value}</dd>
+				</div>
+			))
+		}
+	</dl>
+</section>
+
+<style>
+	.e4a-card {
+		border: 1px solid var(--sl-color-gray-5);
+		border-top: 4px solid var(--sl-color-accent);
+		border-radius: 0.5rem;
+		background: var(--sl-color-bg-nav);
+		padding: 1rem 1.25rem;
+		margin-block: 1rem 2rem;
+	}
+	.e4a-card__family {
+		font-variant-caps: all-small-caps;
+		letter-spacing: 0.05em;
+		font-weight: 600;
+		margin: 0;
+	}
+	.e4a-card__family a {
+		color: var(--sl-color-accent-high);
+		text-decoration: none;
+	}
+	.e4a-card__tagline {
+		font-size: var(--sl-text-xl);
+		font-weight: 600;
+		color: var(--sl-color-white);
+		margin: 0.25rem 0 1rem;
+	}
+	dt {
+		font-weight: 600;
+		color: var(--sl-color-white);
+	}
+	dd {
+		margin: 0 0 0.75rem;
+	}
+	.e4a-card__formula {
+		font-style: italic;
+	}
+	.e4a-card__facts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		gap: 0.75rem 1.5rem;
+		border-top: 1px solid var(--sl-color-gray-5);
+		padding-top: 0.75rem;
+		margin: 0;
+		font-size: var(--sl-text-sm);
+	}
+	.e4a-card__facts dd {
+		margin: 0;
+	}
+</style>
