@@ -27,6 +27,7 @@ tracing = [
     "openinference-instrumentation-openai>=0.1.80",
 ]
 lexical = [
+    "jiwer==4.0.0",
     "rouge-score==0.1.2",
     "sacrebleu==2.6.0",
 ]

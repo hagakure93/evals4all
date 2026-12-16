@@ -1,0 +1,36 @@
+# Ficha de metadatos de la distancia de edición, WER y CER (esquema en evals4all/metric_sheet.py).
+id: edit_distance
+family: 02_lexicas
+name:
+  es: Distancia de edición, WER y CER
+  en: Edit distance, WER and CER
+tagline:
+  es: ¿Cuántos cambios separan la respuesta de la referencia?
+summary:
+  es: >-
+    La distancia de Levenshtein cuenta el mínimo de sustituciones, borrados e
+    inserciones para convertir un texto en otro. Dividida entre la longitud de la
+    referencia da la WER (en palabras) y la CER (en caracteres), las métricas clásicas
+    de la transcripción de voz y del OCR.
+formula:
+  es: >-
+    WER = (sustituciones + borrados + inserciones) / palabras de la referencia · CER = lo
+    mismo con caracteres · similitud = 1 − distancia / longitud del texto más largo
+inputs: [answer, reference]
+needs: [none]
+range: [0, null]
+higher_is_better: false
+reference_free: false
+detects:
+  es: Cuánto difiere un texto que debería ser literalmente igual, como una transcripción.
+misses:
+  es: >-
+    Qué ediciones importan: una tilde y una cifra cuentan lo mismo, y una paráfrasis
+    correcta parece llena de errores.
+tools: [jiwer, ragas]
+relations:
+  complements: [exact_match]
+notebook: notebooks/02_lexicas/edit_distance.ipynb
+references:
+  - https://jitsi.github.io/jiwer/
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/traditional/
