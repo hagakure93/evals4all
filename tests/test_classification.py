@@ -1,5 +1,6 @@
 """Matriz de confusión desde cero frente a scikit-learn (extra «classification»)."""
 
+import math
 import random
 
 import pytest
@@ -8,10 +9,12 @@ from evals4all import data
 from evals4all.metrics.classification import (
     ConfusionMatrix,
     accuracy,
+    averaged,
     balanced_accuracy,
     confusion_matrix,
     f1,
     fbeta,
+    multiclass_confusion,
     precision,
     recall,
 )
@@ -147,3 +150,55 @@ def test_precision_recall_fbeta_same_as_sklearn(sklearn_confusion_matrix):
         for beta in (0.5, 2.0):
             expected = metrics.fbeta_score(truth, predicted, beta=beta, zero_division=0.0)
             assert fbeta(m, beta, zero_division=0.0) == pytest.approx(expected)
+
+
+# ─── Varias clases ─────────────────────────────────────────────────────────
+
+ACTIONS = ["answer", "dont_know", "out_of_scope", "refuse"]
+
+
+def actions(version: str) -> tuple[list[str], list[str]]:
+    runs = data.runs(version)
+    return [data.question(r.id).expected_action for r in runs], [r.action for r in runs]
+
+
+def test_multiclass_matrix_and_one_vs_rest():
+    m = multiclass_confusion(*actions("v2"), labels=ACTIONS)
+    assert m.count("answer", "refuse") == 2  # q08 y q21
+    assert m.support("refuse") == 0  # nunca hay que rechazar
+    assert m.one_vs_rest("answer") == ConfusionMatrix(tp=22, fp=0, fn=2, tn=6)
+    with pytest.raises(ValueError, match="no están en labels"):
+        multiclass_confusion(["a"], ["b"], labels=["a"])
+
+
+def test_micro_equals_accuracy_and_macro_shows_small_classes():
+    truth, predicted = actions("v1")
+    m = multiclass_confusion(truth, predicted, labels=ACTIONS[:3])
+    hits = sum(t == p for t, p in zip(truth, predicted, strict=True)) / len(truth)
+    assert averaged(m, "recall", "micro") == pytest.approx(hits)
+    assert averaged(m, "recall", "weighted") == pytest.approx(hits)
+    assert averaged(m, "recall", "macro") == pytest.approx((1 + 1 / 3 + 2 / 3) / 3)
+
+
+def test_undefined_classes_need_zero_division():
+    m = multiclass_confusion(*actions("v2"), labels=ACTIONS)
+    with pytest.raises(ValueError, match="ningún caso positivo"):
+        averaged(m, "recall", "macro")
+    with pytest.raises(ValueError, match="Media desconocida"):
+        averaged(m, "recall", "media")
+
+
+@pytest.mark.parametrize("version", ["v1", "v2"])
+@pytest.mark.parametrize("average", ["macro", "micro", "weighted"])
+def test_averages_same_as_sklearn(version, average):
+    metrics = pytest.importorskip("sklearn.metrics")
+    truth, predicted = actions(version)
+    m = multiclass_confusion(truth, predicted, labels=ACTIONS)
+    for zero in (0.0, math.nan):
+        expected = metrics.precision_recall_fscore_support(
+            truth, predicted, labels=ACTIONS, average=average, zero_division=zero
+        )
+        ours = [averaged(m, k, average, zero_division=zero) for k in ("precision", "recall", "f1")]
+        assert ours == pytest.approx(list(expected[:3]))
+    sk_matrix = metrics.confusion_matrix(truth, predicted, labels=ACTIONS)
+    assert [list(row) for row in m.counts] == sk_matrix.tolist()

@@ -11,6 +11,7 @@ Accuracy, precision, recall y F1 se calculan a partir de estas cuatro cifras.
 Reproduce sklearn.metrics.confusion_matrix; los tests lo comprueban.
 """
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -115,3 +116,95 @@ def fbeta(matrix: ConfusionMatrix, beta: float, *, zero_division: float | None =
 def f1(matrix: ConfusionMatrix, *, zero_division: float | None = None) -> float:
     """Media armónica de precision y recall: 2 · P · R / (P + R)."""
     return fbeta(matrix, 1.0, zero_division=zero_division)
+
+
+# ─── Varias clases ─────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class MulticlassMatrix:
+    """Matriz de confusión con varias clases: filas = verdad, columnas = predicción."""
+
+    labels: tuple[str, ...]
+    counts: tuple[tuple[int, ...], ...]
+
+    def count(self, truth: str, predicted: str) -> int:
+        return self.counts[self.labels.index(truth)][self.labels.index(predicted)]
+
+    def support(self, label: str) -> int:
+        """Cuántos casos son de verdad de esa clase."""
+        return sum(self.counts[self.labels.index(label)])
+
+    def one_vs_rest(self, label: str) -> ConfusionMatrix:
+        """La matriz binaria de una clase frente a todas las demás."""
+        i = self.labels.index(label)
+        tp = self.counts[i][i]
+        fn = sum(self.counts[i]) - tp
+        fp = sum(row[i] for row in self.counts) - tp
+        total = sum(map(sum, self.counts))
+        return ConfusionMatrix(tp=tp, fp=fp, fn=fn, tn=total - tp - fp - fn)
+
+
+def multiclass_confusion(
+    truth: Sequence[str], predicted: Sequence[str], labels: Sequence[str] | None = None
+) -> MulticlassMatrix:
+    """Cuenta, para cada clase real, en qué clase la puso el clasificador.
+
+    Sin `labels`, usa las clases que aparecen en la verdad o en la predicción, en orden
+    alfabético (como scikit-learn).
+    """
+    if len(truth) != len(predicted):
+        raise ValueError(f"Hay {len(truth)} verdades y {len(predicted)} predicciones")
+    labels = tuple(labels) if labels is not None else tuple(sorted(set(truth) | set(predicted)))
+    unknown = (set(truth) | set(predicted)) - set(labels)
+    if unknown:
+        raise ValueError(f"Clases que no están en labels: {sorted(unknown)}")
+    counts = [[0] * len(labels) for _ in labels]
+    for t, p in zip(truth, predicted, strict=True):
+        counts[labels.index(t)][labels.index(p)] += 1
+    return MulticlassMatrix(labels, tuple(tuple(row) for row in counts))
+
+
+AVERAGES = ("macro", "micro", "weighted")
+_METRICS = {"precision": precision, "recall": recall, "f1": f1}
+
+
+def averaged(
+    matrix: MulticlassMatrix,
+    metric: str,
+    average: str,
+    *,
+    zero_division: float | None = None,
+) -> float:
+    """Precision, recall o F1 de varias clases, con una de las tres medias.
+
+    - macro: la media simple de cada clase; todas pesan lo mismo.
+    - micro: suma VP, FP y FN de todas las clases y calcula una sola vez. Si cada caso
+      tiene una sola clase, coincide con la accuracy.
+    - weighted: la media de cada clase, ponderada por su número de casos reales.
+
+    Si una clase no está definida (por ejemplo, el recall de una clase sin casos reales),
+    lanza ValueError salvo que pases `zero_division`. Con `zero_division=math.nan`, esa
+    clase queda fuera de la media, como en scikit-learn.
+    """
+    if metric not in _METRICS:
+        raise ValueError(f"Métrica desconocida: {metric!r}. Hay: {', '.join(_METRICS)}")
+    if average not in AVERAGES:
+        raise ValueError(f"Media desconocida: {average!r}. Hay: {', '.join(AVERAGES)}")
+    per_class = [matrix.one_vs_rest(label) for label in matrix.labels]
+    if average == "micro":
+        pooled = ConfusionMatrix(
+            tp=sum(m.tp for m in per_class),
+            fp=sum(m.fp for m in per_class),
+            fn=sum(m.fn for m in per_class),
+            tn=0,  # no interviene en precision, recall ni F1
+        )
+        return _METRICS[metric](pooled, zero_division=zero_division)
+    scores = [_METRICS[metric](m, zero_division=zero_division) for m in per_class]
+    supports = [matrix.support(label) for label in matrix.labels]
+    kept = [(s, w) for s, w in zip(scores, supports, strict=True) if not math.isnan(s)]
+    if not kept:
+        return math.nan
+    if average == "macro":
+        return sum(s for s, _ in kept) / len(kept)
+    return sum(s * w for s, w in kept) / sum(w for _, w in kept)

@@ -1,0 +1,164 @@
+---
+title: "Varias clases: macro, micro y weighted"
+description: ¿Cómo se resume un clasificador con más de dos respuestas?
+sidebar:
+  order: 4
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="multiclass" {...props} />;
+
+<MetricCard id="multiclass" />
+
+## La idea
+
+Precision y recall miran una clase positiva. Cuando el clasificador elige entre más de dos respuestas, cada clase tiene las suyas: se calcula cada clase **contra todas las demás** y luego hay que resumir varias cifras en una.
+
+Piensa en un profesor con una clase de 30 alumnos: 24 de un grupo y 3 de cada uno de otros dos. Para dar «la nota de la clase» puede hacer la media de los 30 alumnos, la media de cada grupo ponderada por su tamaño o la media de los tres grupos, cada uno con el mismo voto. Las dos primeras casi no ven a los grupos pequeños; la tercera los pone a la altura del grande.
+
+{/* TODO animación (fase 2): la tabla por clase se colapsa en las tres medias; los pesos de cada clase se ven como barras de distinto grosor. */}
+
+## Cómo se calcula
+
+**1. Una clase contra todas.** Para cada clase se monta una [matriz de confusión](/classification/confusion-matrix/) binaria: esa clase es la positiva y todas las demás, la negativa. De ahí salen su [precision, recall y F1](/classification/precision-recall-f1/).
+
+**2. Se resumen** con una de tres medias:
+
+```
+macro     =  media simple de las clases               cada clase pesa lo mismo
+weighted  =  media ponderada por los casos reales      cada clase pesa lo que sus casos
+micro     =  la métrica sobre la suma de VP, FP y FN   cada caso pesa lo mismo
+```
+
+Si cada caso tiene una sola clase, cada error es a la vez un FP (de la clase que dijo) y un FN (de la que era). Por eso micro precision, micro recall y micro F1 coinciden, y son la [accuracy](/classification/accuracy/).
+
+Decisiones que cambian el número:
+
+- **Qué media.** Con clases desequilibradas, micro y weighted las domina la clase mayoritaria; macro da a las pequeñas el mismo voto.
+- **Qué lista de clases.** `scikit-learn`, si no le das `labels`, usa solo las clases que aparecen en la verdad o en la predicción. Dos versiones pueden acabar medidas sobre listas distintas.
+- **Qué hacer con una clase no definida.** Una clase sin casos reales no tiene recall. Puede quedar fuera de la media (`zero_division=nan`) o contar 0 (`zero_division=0`), y cada opción da otro resultado.
+
+## Ejemplo
+
+**El caso.** En las fichas anteriores, la decisión del asistente de Banco Pycoin era binaria: abstenerse o no. En realidad elige entre cuatro acciones: **responder**, decir **«no lo sé»**, decir que la pregunta está **fuera de ámbito** o **rechazarla**. De las <R key="total" digits={0} /> preguntas, <R key="support.answer" digits={0} /> piden responder, <R key="support.dont_know" digits={0} /> piden «no lo sé», <R key="support.out_of_scope" digits={0} /> piden «fuera de ámbito» y **ninguna** pide rechazar.
+
+v1 responde <R key="v1.dont_know_as_answer" digits={0} /> preguntas que pedían «no lo sé» y <R key="v1.out_of_scope_as_answer" digits={0} /> que estaba fuera de ámbito. v2 acierta todas esas, pero rechaza <R key="v2.answer_as_refuse" digits={0} /> preguntas que podía responder.
+
+**F1 de cada acción**
+
+| | Responder | «No lo sé» | Fuera de ámbito | Rechazar |
+|---|---|---|---|---|
+| Casos reales | <R key="support.answer" digits={0} /> | <R key="support.dont_know" digits={0} /> | <R key="support.out_of_scope" digits={0} /> | <R key="support.refuse" digits={0} /> |
+| v1 | <R key="v1.answer.f1" /> | **<R key="v1.dont_know.f1" />** | <R key="v1.out_of_scope.f1" /> | no definida |
+| v2 | <R key="v2.answer.f1" /> | <R key="v2.dont_know.f1" /> | <R key="v2.out_of_scope.f1" /> | **<R key="v2.refuse.f1" />** |
+
+En v1 nadie debía rechazar y nadie rechazó: no hay nada que medir. En v2, los <R key="v2.answer_as_refuse" digits={0} /> rechazos son todos errores, y la F1 de esa clase es <R key="v2.refuse.f1" />.
+
+**Las tres medias** (las clases no definidas, fuera)
+
+| | Micro F1 | Weighted F1 | Macro recall | Macro F1 |
+|---|---|---|---|---|
+| v1 | <R key="v1.micro.f1" /> | <R key="v1.weighted.f1" /> | **<R key="v1.macro.recall" />** | <R key="v1.macro.f1" /> |
+| v2 | <R key="v2.micro.f1" /> | <R key="v2.weighted.f1" /> | <R key="v2.macro.recall" /> | <R key="v2.macro.f1" /> |
+
+**Paso a paso.**
+
+- **Micro** es la accuracy: <R key="v1.micro.f1" /> y <R key="v2.micro.f1" />, la misma ventaja pequeña de la [ficha de accuracy](/classification/accuracy/).
+- **Weighted** está dominada por «responder», que tiene <R key="support.answer" digits={0} /> de los <R key="total" digits={0} /> casos.
+- **Macro recall** da a cada tipo de abstención el mismo voto que a responder, y destapa el fallo de v1: su recall de «no lo sé» es <R key="v1.dont_know.recall" />. Aquí v2 gana por mucho.
+- **Macro F1** deja a las dos casi empatadas (<R key="v1.macro.f1" /> contra <R key="v2.macro.f1" />). Los <R key="v2.answer_as_refuse" digits={0} /> rechazos de v2 forman una clase propia con F1 <R key="v2.refuse.f1" />, que pesa lo mismo que «responder», y además ya restan en el recall de «responder»: **cuentan dos veces**.
+
+**La lista de clases cambia el ganador.** Si «rechazar» cuenta 0 cuando no está definida, la macro F1 de v1 cae a <R key="v1.macro.f1.zero" /> por no rechazar nada, que es justo lo correcto. Si se mide solo sobre las tres clases que tienen casos, la de v2 sube a <R key="v2.macro.f1.three" />. Ninguna opción es «la buena»: hay que elegirla antes de ver los resultados y decirla junto a la cifra.
+
+### Lo que nos enseña
+
+- **Aciertan** cuando se da la tabla por clase y la media que encaja con la pregunta: macro, si importan las clases pequeñas; micro o weighted, si importa cada caso.
+- **Engañan** cuando se da una sola media sin decir cuál, o sin decir qué clases entran: aquí, según la elección, gana una versión u otra.
+
+**Úsalas cuando** el clasificador tiene más de dos respuestas. **No te fíes** de una media macro sin mirar cuántos casos tiene cada clase (ver el desplegable «Fiabilidad»).
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/classification.py`):
+
+```python
+import math
+
+from evals4all.metrics.classification import averaged, multiclass_confusion
+
+labels = ["answer", "dont_know", "out_of_scope", "refuse"]
+m = multiclass_confusion(truth, predicted, labels=labels)
+m.one_vs_rest("dont_know")  # la matriz binaria de una clase
+averaged(m, "f1", "macro", zero_division=math.nan)
+```
+
+Con `scikit-learn`:
+
+```python
+from sklearn.metrics import classification_report, f1_score
+
+print(classification_report(truth, predicted, labels=labels, zero_division=math.nan))
+f1_score(truth, predicted, labels=labels, average="macro", zero_division=math.nan)
+```
+
+El laboratorio dibuja las dos matrices de 4×4, compara las tres maneras de tratar la clase vacía y mide una regla que siempre responde: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/01_clasificacion/multiclass.ipynb).
+
+</details>
+
+<details>
+<summary>La regla que siempre responde</summary>
+
+Una regla que responde todas las preguntas acierta <R key="support.answer" digits={0} /> de <R key="total" digits={0} />. Su micro F1 es <R key="always_answer.micro.f1" /> y su weighted F1, <R key="always_answer.weighted.f1" />: las dos la aprueban. Su macro F1 es <R key="always_answer.macro.f1" />, porque las dos clases de abstención tienen casos reales y no detecta ninguno.
+
+Es la misma trampa de la [accuracy](/classification/accuracy/), y micro la hereda entera.
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Macro da a cada clase el mismo voto, pero no la misma fiabilidad. El recall de «responder» se calcula sobre <R key="support.answer" digits={0} /> casos; el de «no lo sé», sobre <R key="support.dont_know" digits={0} />.
+
+En v1, el recall de «no lo sé» es <R key="v1.dont_know.recall" />, y su intervalo exacto (Clopper-Pearson) al 95 % va de <R key="v1.dont_know.recall.ci_low" /> a <R key="v1.dont_know.recall.ci_high" />: casi cualquier valor. La media macro mezcla ese número, con el mismo peso, con otros mucho más estables.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- La tabla por clase dice qué clase falla y cómo.
+- Macro no deja que la clase mayoritaria tape a las pequeñas.
+- Las tres medias se calculan con los mismos recuentos: es barato darlas todas.
+
+**Contras**
+
+- Hay que elegir media, lista de clases y qué hacer con las no definidas, y cada elección cambia el número.
+- Micro y weighted heredan la trampa de la accuracy.
+- Macro amplifica las clases con pocos casos, y con ellas su incertidumbre.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Generalizan** [precision, recall y F1](/classification/precision-recall-f1/) a más de dos clases.
+- **Micro coincide** con la [accuracy](/classification/accuracy/) cuando cada caso tiene una sola clase.
+- **Salen de** la [matriz de confusión](/classification/confusion-matrix/) de varias clases.
+- **Reaparecen** al medir un juez con una escala de notas (de 1 a 5, por ejemplo): cada nota es una clase.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Documentación de `scikit-learn`: clasificación multiclase](https://scikit-learn.org/stable/modules/model_evaluation.html#multiclass-and-multilabel-classification).
+- [`classification_report` en `scikit-learn`](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.classification_report.html).
+
+</details>

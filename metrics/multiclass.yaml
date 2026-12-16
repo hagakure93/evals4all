@@ -1,0 +1,37 @@
+# Ficha de metadatos de las medias macro, micro y weighted (esquema en evals4all/metric_sheet.py).
+id: multiclass
+family: 01_clasificacion
+name:
+  es: "Varias clases: macro, micro y weighted"
+  en: "Multiclass averaging: macro, micro and weighted"
+tagline:
+  es: ¿Cómo se resume un clasificador con más de dos respuestas?
+summary:
+  es: >-
+    Con más de dos clases, precision, recall y F1 se calculan para cada clase frente a
+    todas las demás y luego se resumen en un número. La media macro da a cada clase el
+    mismo peso; la weighted, el de sus casos; la micro cuenta cada caso por igual y
+    coincide con la accuracy.
+formula:
+  es: >-
+    macro = media de las clases · weighted = media ponderada por los casos de cada clase ·
+    micro = la métrica sobre la suma de VP, FP y FN de todas las clases
+inputs: [labels, predictions]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: Qué clases fallan, también las pequeñas, si se mira la tabla por clase y la media macro.
+misses:
+  es: >-
+    Con micro o weighted, los fallos en las clases pequeñas; con macro, cuánta
+    incertidumbre arrastra una clase con pocos casos.
+tools: [scikit-learn]
+relations:
+  confused_with: [accuracy]
+  complements: [precision_recall_f1, confusion_matrix]
+notebook: notebooks/01_clasificacion/multiclass.ipynb
+references:
+  - https://scikit-learn.org/stable/modules/model_evaluation.html#multiclass-and-multilabel-classification
+  - https://scikit-learn.org/stable/modules/generated/sklearn.metrics.classification_report.html
