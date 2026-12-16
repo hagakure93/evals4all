@@ -1,0 +1,171 @@
+---
+title: chrF y METEOR
+description: ¿Y si comparo letras, o palabras por su raíz?
+sidebar:
+  order: 4
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="chrf_meteor" {...props} />;
+
+<MetricCard id="chrf_meteor" />
+
+## La idea
+
+[BLEU](/lexical/bleu/) y [ROUGE](/lexical/rouge/) comparan palabras exactas: «hábil» y «hábiles» son tan distintas como «hábil» y «hipoteca». chrF y METEOR suavizan esa comparación, cada una a su manera.
+
+- **chrF** baja al nivel de las **letras**: compara trozos de 1 a 6 caracteres. «día hábil» y «días hábiles» no comparten ninguna palabra, pero sí casi todos los trozos.
+- **METEOR** sigue con palabras, pero las empareja también por su **raíz** («abre» y «abres») y, en inglés, por **sinónimos**. Además castiga que las palabras emparejadas estén desordenadas.
+
+Piensa en un corrector de exámenes con buena vista. chrF no se fija en si la palabra es exactamente igual, sino en si se parece letra a letra. METEOR reconoce la misma palabra aunque esté conjugada, y baja nota si el orden es un caos.
+
+## Cómo se calcula
+
+**chrF**
+
+1. Para cada n de 1 a 6, precision y recall de los trozos de n letras (sin contar espacios).
+2. Media de las precisions y media de los recalls.
+3. Una F-beta con β = 2: el recall pesa el doble.
+
+**chrF++** añade los trozos de palabras (sueltas y por parejas). Es la versión recomendada hoy.
+
+**METEOR**
+
+1. **Alinear:** empareja cada palabra de la respuesta con una de la referencia, primero las idénticas, luego las de misma raíz y, en inglés, los sinónimos.
+2. **Fmean:** media armónica de precision y recall, con el recall 9 veces más importante.
+3. **Penalización:** agrupa las palabras emparejadas en trozos seguidos; cuantos más trozos, más desorden y más penalización.
+
+```
+METEOR  =  Fmean · (1 − 0,5 · (trozos / emparejadas)³)
+```
+
+Decisiones que cambian el número:
+
+- **El idioma de METEOR.** Por defecto, `nltk` usa el *stemmer* del inglés y WordNet, que solo tiene sinónimos en inglés. En español hay que pasarle un *stemmer* del español, y la fase de sinónimos no aporta nada.
+- **Mayúsculas en chrF.** `sacrebleu` las distingue por defecto.
+
+## Ejemplo
+
+**El caso.** Las cuatro métricas léxicas con las respuestas a «como cambio el pin de la tarjeta?»:
+
+| Respuesta | BLEU | ROUGE-1 F1 | chrF | METEOR |
+|---|---|---|---|---|
+| La referencia, tal cual | <R key="q01.good.bleu" /> | <R key="q01.good.rouge-1" /> | <R key="q01.good.chrf" /> | <R key="q01.good.meteor" /> |
+| Paráfrasis correcta | <R key="q01.paraphrase.bleu" /> | <R key="q01.paraphrase.rouge-1" /> | <R key="q01.paraphrase.chrf" /> | <R key="q01.paraphrase.meteor" /> |
+| «Desde la app» (incompleta) | <R key="q01.incomplete.bleu" /> | <R key="q01.incomplete.rouge-1" /> | <R key="q01.incomplete.chrf" /> | <R key="q01.incomplete.meteor" /> |
+| Inventada | <R key="q01.hallucinated.bleu" /> | <R key="q01.hallucinated.rouge-1" /> | <R key="q01.hallucinated.chrf" /> | <R key="q01.hallucinated.meteor" /> |
+
+chrF y METEOR dan a la paráfrasis correcta más crédito que BLEU, pero siguen muy lejos de la copia: ninguna entiende que «no cuesta nada» y «gratuito» significan lo mismo.
+
+**Donde ayudan: las tildes.** Tomamos la referencia de una pregunta y le quitamos las tildes: «Como maximo hasta el final del dia habil…». Es **la misma frase**.
+
+| | BLEU | ROUGE-1 F1 | chrF | METEOR sin raíces | METEOR con raíces |
+|---|---|---|---|---|---|
+| La misma frase sin tildes | <R key="accents.bleu" /> | <R key="accents.rouge1" /> | <R key="accents.chrf" /> | <R key="accents.meteor_exact" /> | **<R key="accents.meteor" />** |
+
+BLEU y ROUGE ven palabras distintas («máximo» y «maximo»). chrF solo pierde los trozos que contienen la letra con tilde. METEOR con el *stemmer* del español recupera casi todo, porque el *stemmer* quita las tildes al sacar la raíz.
+
+**Donde fallan igual.** A «que necesito para abrir una cuenta?», la respuesta que **inventa** un requisito saca METEOR <R key="q12.hallucinated.meteor" /> y chrF <R key="q12.hallucinated.chrf" />. La paráfrasis correcta, <R key="q12.paraphrase.meteor" /> y <R key="q12.paraphrase.chrf" />. Trabajar con letras o con raíces no cambia el fondo: siguen midiendo **parecido** con la referencia.
+
+### Lo que nos enseña
+
+- **Aciertan** más que BLEU con tildes, erratas, plurales y conjugaciones: cambios de forma que no cambian el significado.
+- **Engañan** igual que el resto de métricas léxicas: premian lo que se parece a la referencia, aunque sea falso, y castigan la paráfrasis correcta.
+
+**Úsalas cuando** quieras una métrica léxica más tolerante que BLEU, sobre todo en idiomas con mucha morfología como el español. **No te fíes** de METEOR con la configuración en inglés sobre textos en español.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/chrf.py` y `meteor.py`):
+
+```python
+from evals4all.metrics.chrf import chrf
+from evals4all.metrics.meteor import meteor
+
+chrf(answer, reference)  # ChrfScore(score, precision, recall)
+meteor(answer, reference)  # con el stemmer del español; stemmer=None: solo palabras idénticas
+```
+
+Con `sacrebleu` y `nltk` (METEOR con el *stemmer* del español y sin WordNet):
+
+```python
+import sacrebleu
+from nltk.stem.snowball import SnowballStemmer
+from nltk.translate.meteor_score import meteor_score
+
+from evals4all.metrics.tokenize import tokenize
+
+sacrebleu.sentence_chrf(answer, [reference]).score / 100  # chrF
+sacrebleu.sentence_chrf(answer, [reference], word_order=2).score / 100  # chrF++
+
+
+class NoWordNet:
+    def synsets(self, word):
+        return []
+
+
+meteor_score(
+    [tokenize(reference)], tokenize(answer), stemmer=SnowballStemmer("spanish"), wordnet=NoWordNet()
+)
+```
+
+Así configuradas, las dos implementaciones dan lo mismo que las del curso en las <R key="answers" digits={0} /> respuestas del dataset. Ragas tiene `CHRFScore`, pero no METEOR. El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/02_lexicas/chrf_meteor.ipynb).
+
+</details>
+
+<details>
+<summary>Las variantes en todo el dataset</summary>
+
+| Variante | Respuestas | BLEU | chrF | METEOR |
+|---|---|---|---|---|
+| Correcta y completa (copia la referencia) | <R key="variant.good.n" digits={0} /> | <R key="variant.good.bleu" /> | <R key="variant.good.chrf" /> | <R key="variant.good.meteor" /> |
+| Paráfrasis correcta | <R key="variant.paraphrase.n" digits={0} /> | <R key="variant.paraphrase.bleu" /> | <R key="variant.paraphrase.chrf" /> | <R key="variant.paraphrase.meteor" /> |
+| Cifra equivocada | <R key="variant.wrong_number.n" digits={0} /> | <R key="variant.wrong_number.bleu" /> | <R key="variant.wrong_number.chrf" /> | <R key="variant.wrong_number.meteor" /> |
+| Incompleta | <R key="variant.incomplete.n" digits={0} /> | <R key="variant.incomplete.bleu" /> | <R key="variant.incomplete.chrf" /> | <R key="variant.incomplete.meteor" /> |
+| Inventada | <R key="variant.hallucinated.n" digits={0} /> | <R key="variant.hallucinated.bleu" /> | <R key="variant.hallucinated.chrf" /> | <R key="variant.hallucinated.meteor" /> |
+| Fuera de tema | <R key="variant.off_topic.n" digits={0} /> | <R key="variant.off_topic.bleu" /> | <R key="variant.off_topic.chrf" /> | <R key="variant.off_topic.meteor" /> |
+
+De media, chrF y METEOR separan algo mejor la paráfrasis de los errores que BLEU, pero la distancia con la copia literal sigue siendo enorme.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Más tolerantes que BLEU a tildes, erratas y morfología.
+- chrF no necesita tokenizador: trabaja con letras.
+- METEOR pesa el recall y tiene en cuenta el orden.
+
+**Contras**
+
+- Siguen sin entender el significado.
+- METEOR depende del idioma: *stemmer* y sinónimos.
+- chrF da crédito a trozos de letras que coinciden por casualidad.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Suavizan** a [BLEU](/lexical/bleu/) y [ROUGE](/lexical/rouge/).
+- **chrF es una F-beta** (β = 2) de la familia 01 sobre trozos de letras: [precision, recall y Fβ](/classification/precision-recall-f1/).
+- **Para comparar significados** hace falta una métrica semántica, como BERTScore (ficha próximamente).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Popović (2015): *chrF: character n-gram F-score for automatic MT evaluation*](https://aclanthology.org/W15-3049/).
+- [Popović (2017): *chrF++: words helping character n-grams*](https://aclanthology.org/W17-4770/).
+- [Banerjee y Lavie (2005): *METEOR: An Automatic Metric for MT Evaluation with Improved Correlation with Human Judgments*](https://aclanthology.org/W05-0909/).
+- [`nltk.translate.meteor_score`](https://www.nltk.org/api/nltk.translate.meteor_score.html).
+
+</details>
