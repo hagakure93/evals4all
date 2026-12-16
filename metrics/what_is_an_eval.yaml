@@ -1,0 +1,19 @@
+# Ficha de metadatos de «Qué es un eval» (esquema en evals4all/metric_sheet.py). Ficha conceptual.
+id: what_is_an_eval
+kind: concept
+family: 00_fundamentos
+name:
+  es: Qué es un eval y por qué es difícil
+  en: What an eval is and why it is hard
+tagline:
+  es: ¿Cómo sé si mi sistema con LLM funciona?
+summary:
+  es: >-
+    Un eval es una prueba repetible que dice si un sistema hace lo que debe en un conjunto
+    de casos. Con LLM es más difícil que con software clásico: la salida es texto abierto,
+    cambia entre ejecuciones, sale de varias piezas encadenadas y a menudo no hay una
+    respuesta correcta única con la que compararla.
+relations:
+  complements: [eval_types, eval_pyramid]
+references:
+  - https://hamel.dev/blog/posts/evals/

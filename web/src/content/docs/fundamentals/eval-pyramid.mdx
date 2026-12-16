@@ -1,0 +1,96 @@
+---
+title: La pirámide de evals y el ciclo de desarrollo
+description: ¿Por qué evaluador empiezo, y cuándo lo ejecuto?
+sidebar:
+  order: 3
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+
+<MetricCard id="eval_pyramid" />
+
+## La idea
+
+No todos los evaluadores cuestan lo mismo. Una aserción de código tarda microsegundos y es gratis; un juez LLM tarda segundos y cuesta dinero; una persona tarda minutos y cuesta mucho más. Por eso se ordenan como una **pirámide**: muchos baratos en la base, pocos caros arriba.
+
+Es la misma idea que la pirámide de tests del software clásico: muchos tests unitarios, menos de integración y pocos de extremo a extremo.
+
+## Los niveles
+
+| Nivel | Qué es | Coste | Cuándo se ejecuta |
+|---|---|---|---|
+| 1. Aserciones | Reglas de código: contiene la cifra correcta, es JSON válido, no menciona a la competencia | Casi nada | En cada cambio, como los tests |
+| 2. Métricas con modelos | Similitud con embeddings, un LLM como juez, métricas RAG | Segundos y algo de dinero por caso | Con cada versión candidata |
+| 3. Personas | Revisión humana de una muestra; A/B tests con usuarios | Minutos y mucho dinero por caso | De vez en cuando, y para calibrar los niveles inferiores |
+
+Dos reglas prácticas:
+
+- **Baja todo lo que puedas.** Si un fallo se puede detectar con una regla, no uses un juez LLM.
+- **Los niveles altos calibran a los bajos.** Las personas dicen si el juez LLM acierta; el juez cubre lo que las reglas no ven.
+
+## El ciclo de desarrollo
+
+Los evals no se escriben una vez al final: guían el desarrollo, igual que los tests guían el código.
+
+1. **Analiza fallos.** Lee trazas y agrúpalas en causas ([error analysis](/fundamentals/error-analysis/)).
+2. **Convierte cada causa en un evaluador**, en el nivel más bajo posible de la pirámide.
+3. **Cambia el sistema** (el prompt, la búsqueda, el modelo).
+4. **Vuelve a medir** con el mismo dataset y compara con la versión anterior.
+5. **Vuelve a leer:** cada cambio arregla unos fallos y puede crear otros.
+
+## Ejemplo
+
+**El caso.** El error analysis de v1 encontró que el asistente de Banco Pycoin recupera a veces el folleto de tarifas caducado de 2025. En «cuanto me cuesta la cuenta al mes si no tengo nomina?» responde 3,00 € en lugar de los 4,00 € vigentes.
+
+**Nivel 1, una aserción:** «la respuesta contiene 4,00 €».
+
+| Respuesta | ¿Contiene «4,00 €»? | ¿Es correcta? |
+|---|---|---|
+| v1: «3,00 € al mes, salvo que tu saldo medio mensual sea de al menos 3.000 €» | No | No |
+| v2: «4,00 € al mes, salvo que tu saldo medio mensual sea de al menos 3.000 €: entonces es gratis» | Sí | Sí |
+| Variante incompleta: «4,00 € al mes» | Sí | No: olvida que con saldo es gratis |
+
+**Paso a paso.** La aserción atrapa la cifra caducada gratis y en cada cambio. Pero aprueba la respuesta incompleta: no sabe que falta la excepción. Para eso hace falta subir un nivel (un juez que compare con la referencia, o una métrica de afirmaciones como Factual Correctness). Y para saber si ese juez acierta, hay que subir otro: una persona revisa una muestra.
+
+### Lo que nos enseña
+
+- **La base de la pirámide** atrapa los fallos conocidos y concretos, gratis y en cada cambio.
+- **Los niveles altos** ven lo que las reglas no pueden ver, pero cuestan más y también fallan.
+
+**Empieza** por aserciones para cada causa conocida. **No te fíes** de que una aserción que pasa signifique que la respuesta es buena: solo dice que cumple esa regla.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Una aserción como test de `pytest`, que se ejecuta en cada cambio:
+
+```python
+from evals4all import data
+
+
+def test_mantenimiento_usa_la_tarifa_vigente():
+    answer = data.answer("q13.v2")
+    assert "4,00 €" in answer
+    assert "3,00 €" not in answer  # la cifra del folleto caducado
+```
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **El nivel 1** son los evaluadores deterministas (familia 05).
+- **El nivel 2** son las métricas léxicas, semánticas, de juez LLM y RAG (familias 02, 03, 06 y 08).
+- **El nivel 3** es la revisión humana y el acuerdo entre anotadores (familia 12).
+- **El ciclo** empieza en el [error analysis](/fundamentals/error-analysis/).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Hamel Husain: *Your AI Product Needs Evals*](https://hamel.dev/blog/posts/evals/), con los tres niveles y su frecuencia.
+
+</details>

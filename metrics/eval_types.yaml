@@ -1,0 +1,17 @@
+# Ficha de metadatos de «Tipos de evaluación» (esquema en evals4all/metric_sheet.py). Ficha conceptual.
+id: eval_types
+kind: concept
+family: 00_fundamentos
+name:
+  es: Tipos de evaluación
+  en: Types of evaluation
+tagline:
+  es: ¿Con qué comparo la respuesta?
+summary:
+  es: >-
+    Un mapa de las formas de evaluar: antes de publicar o en producción, con referencia o
+    sin ella, por componente o de extremo a extremo, y con código, con un modelo o con
+    personas. Cada combinación responde a una pregunta distinta.
+inputs: [question, answer, context, reference]
+relations:
+  complements: [what_is_an_eval, eval_pyramid, rag_anatomy]

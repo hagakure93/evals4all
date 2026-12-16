@@ -1,0 +1,102 @@
+---
+title: Qué es un eval y por qué es difícil
+description: ¿Cómo sé si mi sistema con LLM funciona?
+sidebar:
+  order: 1
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+
+<MetricCard id="what_is_an_eval" />
+
+## La idea
+
+En software clásico, un test dice: «con esta entrada, la salida debe ser exactamente esta». Un **eval** hace lo mismo con un sistema que usa un LLM: lo pone a prueba con un conjunto de casos y dice, de forma **repetible**, si hace lo que debe.
+
+La diferencia es que «lo que debe» ya no es una cadena exacta. Es como corregir redacciones en lugar de sumas: hay muchas respuestas buenas, unas malas de muchas formas distintas, y dos correctores pueden no estar de acuerdo.
+
+Un eval tiene siempre tres piezas:
+
+1. **Casos:** las entradas con las que se prueba el sistema (el [dataset](/fundamentals/dataset-design/)).
+2. **Un evaluador:** el código, el modelo o la persona que decide si cada salida es buena.
+3. **Una forma de resumir:** cuántos casos pasan, en qué categorías falla, si una versión mejora a otra.
+
+## Por qué es difícil
+
+- **La salida es abierta.** Una misma respuesta correcta se puede escribir de muchas maneras. Comparar palabras con una referencia castiga lo que está bien dicho de otra forma.
+- **No es determinista.** El mismo sistema, con la misma pregunta, puede responder distinto en dos ejecuciones. Una sola ejecución no basta para decir que algo funciona (o que falla).
+- **Es un sistema compuesto.** Un asistente con RAG busca, elige contexto y genera. Una respuesta mala puede nacer en cualquier pieza, y medir solo el final no dice cuál arreglar.
+- **A menudo no hay referencia.** En producción nadie ha escrito la respuesta correcta de cada pregunta. Muchas métricas tienen que juzgar sin ella, comparando con el contexto o con criterios.
+
+## Ejemplo
+
+**El caso.** Un cliente de Banco Pycoin pregunta «como cambio el pin de la tarjeta?». La referencia dice: «Desde la app, en Tarjetas → Cambiar PIN. El cambio es inmediato y gratuito».
+
+**La salida es abierta.** Estas dos respuestas son correctas:
+
+- v1: «Desde la app, en Tarjetas → Cambiar PIN. El cambio es inmediato y gratuito».
+- v2: «Puedes hacerlo tú mismo en la sección de tarjetas de la app; no cuesta nada y se aplica al momento».
+
+Un test clásico (`respuesta == referencia`) aprobaría la primera y suspendería la segunda. Y estas tres están mal, cada una de una forma:
+
+- «Desde la app». Incompleta.
+- «Tienes que ir a un cajero y cambiarlo allí con tu PIN actual». Inventada.
+- «Puedes bloquear la tarjeta en Tarjetas → Bloquear tarjeta». Responde a otra cosa.
+
+**Es un sistema compuesto.** A la pregunta «cuanto me cuesta la cuenta al mes si no tengo nomina?», v1 responde «3,00 € al mes». La cuota vigente es de 4,00 €. El LLM no se ha inventado nada: el buscador le dio primero el folleto de tarifas de **2025**, ya caducado, y copió bien una cifra que ya no vale. El fallo nace en la búsqueda, no en la generación.
+
+### Lo que nos enseña
+
+- **Un eval útil** dice no solo si falla, sino cómo y dónde. Por eso hay muchos tipos de evaluador y muchas métricas.
+- **Ninguna métrica sirve para todo:** cada una mira una parte del problema. El resto del curso las recorre una a una.
+
+**Empieza** por leer fallos ([error analysis](/fundamentals/error-analysis/)) antes de elegir métricas. **No te fíes** de una sola ejecución ni de una sola cifra global.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Un eval mínimo, sin librerías: casos, un evaluador y un resumen.
+
+```python
+from evals4all import data
+
+
+def evaluator(answer: str, reference: str) -> bool:
+    return answer.strip() == reference.strip()  # demasiado estricto: ver el ejemplo
+
+
+results = [evaluator(data.answer(f"{q.id}.v2"), q.reference) for q in data.golden()]
+print(f"{sum(results)} de {len(results)} pasan")
+```
+
+El resto del curso cambia el evaluador: reglas, métricas léxicas y semánticas, jueces LLM y personas.
+
+</details>
+
+<details>
+<summary>Eval, test, benchmark y métrica</summary>
+
+- **Métrica:** una fórmula que da un número (BLEU, recall, Faithfulness).
+- **Evaluador:** lo que aplica una métrica o un criterio a una salida: código, un modelo o una persona.
+- **Eval:** un evaluador más unos casos más un resumen, que se puede repetir.
+- **Test:** un eval que se ejecuta automáticamente con cada cambio, con un umbral de aprobado.
+- **Benchmark:** un eval público y fijo para comparar modelos (ver [Benchmarks públicos](/fundamentals/benchmarks/)).
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Continúa** en [Tipos de evaluación](/fundamentals/eval-types/) y en [La pirámide de evals](/fundamentals/eval-pyramid/).
+- **Los ejemplos** salen de [Banco Pycoin](/fundamentals/banco-pycoin/).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Hamel Husain: *Your AI Product Needs Evals*](https://hamel.dev/blog/posts/evals/).
+
+</details>
