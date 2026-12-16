@@ -1,0 +1,33 @@
+# Ficha de metadatos de error analysis (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: un método de trabajo, no una puntuación.
+id: error_analysis
+kind: concept
+family: 00_fundamentos
+name:
+  es: Error analysis
+  en: Error analysis
+tagline:
+  es: ¿Por qué falla mi sistema, y no solo cuánto?
+summary:
+  es: >-
+    Leer los fallos uno a uno, ponerles nombre y agruparlos en causas antes de elegir
+    métricas. Cada causa frecuente sugiere su propio evaluador, y muchas veces uno barato.
+formula:
+  es: >-
+    muestrear trazas → anotar qué falla en cada una (open coding) → agrupar las notas en
+    causas (axial coding) → un evaluador por causa frecuente
+inputs: [question, answer, context, reference]
+needs: [none]
+detects:
+  es: Qué causas hay detrás de los fallos y en qué pieza del sistema nace cada una.
+misses:
+  es: >-
+    Cuánto pesa cada causa con precisión: con pocos casos por causa, el análisis sirve
+    para descubrirlas, no para medirlas.
+relations:
+  complements: [confusion_matrix, rag_bridge]
+notebook: notebooks/00_fundamentos/error_analysis.ipynb
+references:
+  - https://hamel.dev/blog/posts/evals-faq/
+  - https://hamel.dev/blog/posts/field-guide/
+  - https://www.sh-reya.com/blog/ai-engineering-flywheel/
