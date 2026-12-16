@@ -1,0 +1,40 @@
+# Ficha de metadatos de chrF y METEOR (esquema en evals4all/metric_sheet.py).
+id: chrf_meteor
+family: 02_lexicas
+name:
+  es: chrF y METEOR
+  en: chrF and METEOR
+tagline:
+  es: ¿Y si comparo letras, o palabras por su raíz?
+summary:
+  es: >-
+    Dos métricas léxicas que suavizan la comparación palabra a palabra. chrF compara
+    trozos de 1 a 6 letras, así que tolera tildes, erratas y plurales. METEOR alinea
+    palabras idénticas, con la misma raíz o (en inglés) sinónimas, pesa mucho el recall
+    y castiga el desorden.
+formula:
+  es: >-
+    chrF = F-beta (β = 2) de la precision y el recall medios de los n-gramas de 1 a 6
+    caracteres · METEOR = Fmean (α = 0,9) × (1 − 0,5 · (trozos / palabras emparejadas)³)
+inputs: [answer, reference]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+underlying: f1
+detects:
+  es: Cuánto se parece la respuesta a la referencia, perdonando tildes, erratas y cambios de forma.
+misses:
+  es: >-
+    Si la respuesta es correcta con otras palabras, o si cambia una cifra o añade algo
+    falso conservando el resto.
+tools: [sacrebleu, nltk, ragas]
+relations:
+  confused_with: [bleu, rouge]
+  complements: [exact_match]
+notebook: notebooks/02_lexicas/chrf_meteor.ipynb
+references:
+  - https://aclanthology.org/W15-3049/
+  - https://aclanthology.org/W17-4770/
+  - https://aclanthology.org/W05-0909/
+  - https://www.nltk.org/api/nltk.translate.meteor_score.html
