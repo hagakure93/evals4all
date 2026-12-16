@@ -1,0 +1,18 @@
+# Ficha de metadatos del dataset del curso (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: describe el dataset de data/, no una métrica.
+id: banco_pycoin
+kind: concept
+family: 00_fundamentos
+name:
+  es: Conoce Banco Pycoin
+  en: Meet Banco Pycoin
+tagline:
+  es: El dataset del curso, pieza a pieza
+summary:
+  es: >-
+    El banco ficticio con el que se calculan todos los ejemplos del curso. Su documentación,
+    30 preguntas estratificadas con su referencia, varias respuestas por pregunta, buenas o con defectos conocidos,
+    dos versiones del sistema y los juicios de dos anotadoras.
+relations:
+  complements: [dataset_design, error_analysis]
+notebook: notebooks/00_fundamentos/banco_pycoin.ipynb

@@ -1,0 +1,26 @@
+# Ficha de metadatos de cómo diseñar un dataset de evaluación (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual. Comparte laboratorio con «Conoce Banco Pycoin».
+id: dataset_design
+kind: concept
+family: 00_fundamentos
+name:
+  es: Diseñar un dataset de evaluación
+  en: Designing an evaluation dataset
+tagline:
+  es: ¿Con qué casos pongo a prueba mi sistema?
+summary:
+  es: >-
+    Un dataset de evaluación es una muestra pequeña y pensada de casos, cada uno con lo que
+    se espera del sistema. Se estratifica para cubrir los fallos que importan, se versiona
+    y se separa en desarrollo y test para no hacer trampas sin querer.
+detects:
+  es: Categorías enteras que fallan y que la media global no deja ver.
+misses:
+  es: >-
+    Diferencias pequeñas entre versiones: con unas decenas de casos, el margen de error
+    es grande.
+relations:
+  complements: [banco_pycoin, error_analysis]
+notebook: notebooks/00_fundamentos/banco_pycoin.ipynb
+references:
+  - https://hamel.dev/blog/posts/evals-faq/
