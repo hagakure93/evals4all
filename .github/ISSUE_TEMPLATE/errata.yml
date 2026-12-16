@@ -1,0 +1,35 @@
+# Única plantilla de issues: errores en el contenido. La abre el enlace «¿Has visto un error?»
+# del pie de cada página de la web, con la URL de la página ya rellena en el campo «pagina».
+name: Error en el contenido · Content error
+description: Una cifra, una fórmula, una explicación o un enlace que está mal · Something on the website or in a lab is wrong
+title: "[Errata] "
+labels: [errata]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias por avisar! Este formulario es solo para **errores en el contenido** de la web o de los laboratorios: cifras, fórmulas, explicaciones, erratas o enlaces rotos. No se aceptan pull requests externos.
+
+        *Thanks for reporting! This form is only for **content errors** on the website or in the labs. You can write in English.*
+  - type: input
+    id: pagina
+    attributes:
+      label: Página · Page
+      description: Dirección de la ficha o nombre del laboratorio · URL of the page or name of the lab
+      placeholder: https://evals4all.com/lexical/bleu/
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: ¿Qué está mal? · What is wrong?
+      description: Copia la frase o la cifra si puedes · Quote the sentence or number if you can
+    validations:
+      required: true
+  - type: textarea
+    id: correccion
+    attributes:
+      label: ¿Cómo debería ser? · What should it say?
+      description: Opcional. Si tienes una fuente (paper, documentación), enlázala · Optional. Link a source if you have one
+    validations:
+      required: false

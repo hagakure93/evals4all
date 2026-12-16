@@ -3,6 +3,7 @@
 // - Español en la raíz; inglés y chino con prefijo, aún sin contenido (D-045).
 // - Rutas con identificadores en inglés: /lexical/bleu (D-045).
 // - Se servirá en la raíz de evals4all.com (base '/'), sin desplegar hasta el lanzamiento (D-049).
+// - Al pie de cada página, «¿Has visto un error?» abre la plantilla de erratas (D-042).
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 
@@ -41,6 +42,8 @@ export default defineConfig({
 				},
 			],
 			sidebar,
+			// Enlace «¿Has visto un error?» en lugar de «Editar página» (D-042).
+			components: { EditLink: './src/components/ErrataLink.astro' },
 		}),
 	],
 });
