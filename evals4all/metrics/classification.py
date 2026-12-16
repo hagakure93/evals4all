@@ -40,3 +40,26 @@ def confusion_matrix(truth: Sequence[bool], predicted: Sequence[bool]) -> Confus
         fn=sum(t and not p for t, p in pairs),
         tn=sum(not t and not p for t, p in pairs),
     )
+
+
+def accuracy(matrix: ConfusionMatrix) -> float:
+    """Proporción de aciertos: (VP + VN) / total.
+
+    Cuenta igual los dos tipos de acierto, así que la clase mayoritaria manda: si
+    el 80 % de los casos son negativos, decir siempre «no» ya da un 0,80.
+    """
+    if matrix.total == 0:
+        raise ValueError("La matriz está vacía: no hay casos que acertar")
+    return (matrix.tp + matrix.tn) / matrix.total
+
+
+def balanced_accuracy(matrix: ConfusionMatrix) -> float:
+    """Media de los aciertos de cada clase: (VP / positivos + VN / negativos) / 2.
+
+    Da el mismo peso a las dos clases, sea cual sea su tamaño: decir siempre lo
+    mismo da 0,5.
+    """
+    positives, negatives = matrix.tp + matrix.fn, matrix.tn + matrix.fp
+    if positives == 0 or negatives == 0:
+        raise ValueError("Hace falta al menos un caso de cada clase")
+    return (matrix.tp / positives + matrix.tn / negatives) / 2
