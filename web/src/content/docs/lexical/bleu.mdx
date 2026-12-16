@@ -1,0 +1,208 @@
+---
+title: BLEU
+description: ¿Cuántos trozos de la respuesta aparecen tal cual en la referencia?
+sidebar:
+  order: 1
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+import ngramGif from '../../../../../assets/gifs/bleu_ngramas.gif';
+
+<MetricCard id="bleu" />
+
+## 💡 La idea
+
+BLEU (*Bilingual Evaluation Understudy*) nació en 2002 para la traducción automática. Hacía falta comparar miles de traducciones con las de personas sin pagar a nadie por leerlas. La intuición es sencilla: **una buena respuesta comparte muchos trozos de texto con la referencia**.
+
+Es como corregir un dictado con la hoja de soluciones delante. Vamos subrayando los trozos que coinciden y no nos preguntamos si lo que escribió el alumno tiene sentido.
+
+BLEU combina dos piezas:
+
+- **Precisión de n-gramas.** Un *n-grama* es una secuencia de *n* palabras seguidas. Para cada tamaño, de 1 a 4 palabras, contamos qué parte de los n-gramas de la respuesta está en la referencia. Las palabras sueltas miden el vocabulario y las secuencias largas miden el orden.
+- **Penalización por brevedad.** La precisión sola premia callarse: una respuesta de dos palabras que estén en la referencia tendría precisión perfecta. Por eso se castigan las respuestas más cortas que la referencia.
+
+Fíjate en lo que **no** mira: el significado. Para BLEU, «gratuito» y «no cuesta nada» no se parecen en nada.
+
+## 🧮 Cómo se calcula
+
+**1. Tokenizar.** Partimos los dos textos en palabras. Esta decisión cambia el número: si se distinguen mayúsculas, si la puntuación cuenta como palabra, qué se hace con las tildes…
+
+**2. Precisión recortada de cada tamaño *n*.** Cada n-grama de la respuesta cuenta, como mucho, tantas veces como aparece en la referencia. Sin ese recorte, «el el el el» tendría precisión perfecta contra «el gato duerme».
+
+```
+p_n  =  n-gramas de la respuesta que están en la referencia (recortados)
+        / n-gramas de la respuesta
+```
+
+**3. Penalización por brevedad (BP).** Con *c* la longitud de la respuesta y *r* la de la referencia:
+
+```
+BP  =  1                si c > r
+       exp(1 − r / c)   si c ≤ r
+```
+
+**4. Todo junto.** La media geométrica de las cuatro precisiones, multiplicada por la penalización:
+
+```
+BLEU  =  BP × (p₁ · p₂ · p₃ · p₄)^(1/4)
+```
+
+La media geométrica es exigente: si una precisión es baja, hunde el resultado aunque las demás sean altas.
+
+Otras decisiones que cambian el número:
+
+- **Suavizado.** Si un tamaño tiene 0 coincidencias, la media geométrica da 0. Con respuestas de una frase pasa a menudo, así que se sustituye ese 0 por un valor pequeño. El suavizado «exp» (el de `sacrebleu`) usa 1/(2·total) para el primer cero, 1/(4·total) para el segundo…
+- **Orden efectivo.** Una respuesta de 3 palabras no tiene secuencias de 4. Se promedian solo los tamaños que existen.
+- **Frase o corpus.** El BLEU de un corpus suma las coincidencias de todas las frases antes de dividir. No es la media de los BLEU de cada frase.
+- **Varias referencias.** Si hay varias, un n-grama cuenta si está en cualquiera de ellas, y *r* es la longitud de la referencia más cercana a la respuesta.
+
+## 🧪 Ejemplo
+
+**El caso.** En Banco Pycoin, un cliente pregunta al asistente: *«como cambio el pin de la tarjeta?»*. La referencia, escrita por el equipo, dice:
+
+> Desde la app, en Tarjetas → Cambiar PIN. El cambio es inmediato y gratuito.
+
+Queremos saber si BLEU distingue las respuestas buenas de las malas. Le damos cuatro variantes:
+
+| Variante | Respuesta | ¿Es correcta? | BLEU |
+|---|---|---|---|
+| Igual que la referencia | Desde la app, en Tarjetas → Cambiar PIN. El cambio es inmediato y gratuito. | ✅ | <Result metric="bleu" key="q01.good" /> |
+| Paráfrasis | Puedes hacerlo tú mismo en la sección de tarjetas de la app; no cuesta nada y se aplica al momento. | ✅ | <Result metric="bleu" key="q01.paraphrase" /> |
+| Fuera de tema | Puedes bloquear la tarjeta en Tarjetas → Bloquear tarjeta. | ❌ | <Result metric="bleu" key="q01.off_topic" /> |
+| Incompleta | Desde la app. | ❌ | <Result metric="bleu" key="q01.incomplete" /> |
+
+Tokenizamos en minúsculas y sin puntuación, así que la referencia tiene <Result metric="bleu" key="q01.paraphrase.reference_length" digits={0} /> palabras.
+
+**Paso a paso: la paráfrasis.** Para cada tamaño contamos cuántos n-gramas de la respuesta están en la referencia:
+
+| *n* | Coincidencias / total | Precisión |
+|---|---|---|
+| 1 | <Result metric="bleu" key="q01.paraphrase.matches_1" digits={0} /> / <Result metric="bleu" key="q01.paraphrase.totals_1" digits={0} /> | <Result metric="bleu" key="q01.paraphrase.precision_1" digits={3} /> |
+| 2 | <Result metric="bleu" key="q01.paraphrase.matches_2" digits={0} /> / <Result metric="bleu" key="q01.paraphrase.totals_2" digits={0} /> | <Result metric="bleu" key="q01.paraphrase.precision_2" digits={3} /> |
+| 3 | <Result metric="bleu" key="q01.paraphrase.matches_3" digits={0} /> / <Result metric="bleu" key="q01.paraphrase.totals_3" digits={0} /> | <Result metric="bleu" key="q01.paraphrase.precision_3" digits={3} /> (suavizada: 1/(2·<Result metric="bleu" key="q01.paraphrase.totals_3" digits={0} />)) |
+| 4 | <Result metric="bleu" key="q01.paraphrase.matches_4" digits={0} /> / <Result metric="bleu" key="q01.paraphrase.totals_4" digits={0} /> | <Result metric="bleu" key="q01.paraphrase.precision_4" digits={3} /> (suavizada: 1/(4·<Result metric="bleu" key="q01.paraphrase.totals_4" digits={0} />)) |
+
+- **El recorte en acción.** «la» aparece dos veces en la respuesta y una en la referencia: cuenta una sola vez.
+- **Sin penalización.** La respuesta tiene <Result metric="bleu" key="q01.paraphrase.candidate_length" digits={0} /> palabras, más que la referencia, así que BP = <Result metric="bleu" key="q01.paraphrase.brevity_penalty" />.
+- **Resultado.** BLEU = <Result metric="bleu" key="q01.paraphrase.brevity_penalty" /> × (<Result metric="bleu" key="q01.paraphrase.precision_1" digits={3} /> · <Result metric="bleu" key="q01.paraphrase.precision_2" digits={3} /> · <Result metric="bleu" key="q01.paraphrase.precision_3" digits={3} /> · <Result metric="bleu" key="q01.paraphrase.precision_4" digits={3} />)^(1/4) = **<Result metric="bleu" key="q01.paraphrase" />**.
+
+Una respuesta correcta saca casi un cero porque usa otras palabras.
+
+**Paso a paso: la incompleta.** «Desde la app.» tiene <Result metric="bleu" key="q01.incomplete.candidate_length" digits={0} /> palabras y todas sus secuencias están en la referencia: las precisiones de 1, 2 y 3 palabras son perfectas, y no hay secuencias de 4 (orden efectivo). Toda la nota la decide la penalización: exp(1 − <Result metric="bleu" key="q01.incomplete.reference_length" digits={0} />/<Result metric="bleu" key="q01.incomplete.candidate_length" digits={0} />) = **<Result metric="bleu" key="q01.incomplete.brevity_penalty" />**.
+
+**¿Por qué gana la respuesta fuera de tema?** La animación recorre sus bigramas (pares de palabras) y marca en verde los que están en la referencia. Solo coincide «en tarjetas», pero la respuesta es corta, así que esa coincidencia pesa mucho más que la única de la paráfrasis («la app») entre sus <Result metric="bleu" key="q01.paraphrase.totals_2" digits={0} /> bigramas.
+
+<img src={ngramGif.src} width={ngramGif.width} height={ngramGif.height} alt="Animación: una ventana de dos palabras recorre la respuesta fuera de tema; solo «en tarjetas» está en la referencia." />
+
+**Una cifra equivocada.** En otra pregunta, sobre la comisión mensual de la cuenta, la referencia dice «4,00 € al mes» y una respuesta copia la tarifa antigua, «3,00 € al mes», con el resto de la frase casi igual. Es falsa y saca un BLEU de **<Result metric="bleu" key="q13.wrong_number" />**. Para BLEU, «3,00» y «4,00» son solo dos tokens distintos.
+
+### Lo que nos enseña
+
+- **Acierta** con las copias: la respuesta idéntica saca 1 y la incompleta queda castigada por corta.
+- **Engaña** con la paráfrasis correcta, que puntúa por debajo de la respuesta fuera de tema (esta repite «en tarjetas»), y con la cifra equivocada, que apenas baja la nota.
+
+**Úsala cuando** la respuesta deba reproducir un texto fijo (plantillas, avisos legales) o como alarma barata de que algo cambió. **No te fíes cuando** hay muchas formas correctas de decir lo mismo, o cuando lo importante es una cifra o una negación.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>🐍 Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/bleu.py`):
+
+```python
+from evals4all.metrics.bleu import sentence_bleu
+
+result = sentence_bleu("Desde la app.", "Desde la app, en Tarjetas → Cambiar PIN. El cambio es inmediato y gratuito.")
+result.score, result.precisions, result.brevity_penalty
+```
+
+Con `sacrebleu`, la implementación de referencia (escala de 0 a 100):
+
+```python
+import sacrebleu
+
+sacrebleu.sentence_bleu("Desde la app.", ["Desde la app, en Tarjetas → Cambiar PIN. ..."]).score / 100
+```
+
+El laboratorio lo construye todo paso a paso y lo compara con `sacrebleu`: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/02_lexicas/bleu.ipynb).
+
+</details>
+
+<details>
+<summary>⚔️ Un nombre, varias implementaciones</summary>
+
+La fórmula es la misma en todas partes, pero el número cambia con la tokenización y el suavizado:
+
+| Variante | Nuestra tokenización | `sacrebleu` de serie |
+|---|---|---|
+| Paráfrasis | <Result metric="bleu" key="q01.paraphrase" /> | <Result metric="bleu" key="sacrebleu.q01.paraphrase" /> |
+| Fuera de tema | <Result metric="bleu" key="q01.off_topic" /> | <Result metric="bleu" key="sacrebleu.q01.off_topic" /> |
+| Incompleta | <Result metric="bleu" key="q01.incomplete" /> | <Result metric="bleu" key="sacrebleu.q01.incomplete" /> |
+| Cifra equivocada | <Result metric="bleu" key="q13.wrong_number" /> | <Result metric="bleu" key="sacrebleu.q13.wrong_number" /> |
+
+- **`sacrebleu`** tokeniza por defecto con `13a`: distingue mayúsculas y cuenta los signos de puntuación como palabras. Con los mismos tokens que usamos nosotros, da exactamente lo mismo. Por eso imprime una **firma** con su configuración, y un BLEU sin firma no se puede comparar con otro.
+- **NLTK** (`nltk.translate.bleu_score.sentence_bleu`) no suaviza por defecto: si un tamaño no tiene coincidencias, devuelve prácticamente 0 y un aviso. Con `SmoothingFunction().method3` aplica el mismo suavizado que `sacrebleu`.
+
+</details>
+
+<details>
+<summary>📊 Fiabilidad</summary>
+
+En el laboratorio medimos las 30 preguntas del dataset con las respuestas de dos versiones del asistente:
+
+| Versión | BLEU medio | IC 95 % (bootstrap) |
+|---|---|---|
+| v1 | <Result metric="bleu" key="v1.mean" /> | <Result metric="bleu" key="v1.ci_low" /> – <Result metric="bleu" key="v1.ci_high" /> |
+| v2 | <Result metric="bleu" key="v2.mean" /> | <Result metric="bleu" key="v2.ci_low" /> – <Result metric="bleu" key="v2.ci_high" /> |
+
+La diferencia emparejada (v2 − v1, pregunta a pregunta) es <Result metric="bleu" key="diff.mean" />, con un intervalo de <Result metric="bleu" key="diff.ci_low" /> a <Result metric="bleu" key="diff.ci_high" />. **El intervalo incluye el 0**: con 30 preguntas, BLEU no basta para afirmar que v2 es mejor.
+
+Además, en una sola frase BLEU es muy inestable: cambiar una palabra mueve varios n-gramas a la vez. Fue diseñada para corpus de miles de frases, no para puntuar respuestas sueltas.
+
+</details>
+
+<details>
+<summary>📜 El paper</summary>
+
+Papineni, Roukos, Ward y Zhu (IBM) presentaron BLEU en el congreso de la ACL de 2002. Proponían una métrica automática, rápida y barata para comparar sistemas de traducción. En sus experimentos se calculaba sobre corpus completos y con varias traducciones de referencia por frase, y su orden se parecía al de los evaluadores humanos.
+
+Las limitaciones se conocen desde entonces: no entiende sinónimos ni paráfrasis, es poco fiable en frases sueltas y el número depende de detalles de implementación. En 2018, Matt Post mostró que los BLEU publicados no eran comparables entre artículos por culpa de la tokenización, y creó `sacrebleu` con su firma.
+
+</details>
+
+<details>
+<summary>⚖️ Pros y contras</summary>
+
+**Pros**
+
+- Rápida, determinista y gratis: no necesita modelos.
+- Fácil de explicar y de reproducir (si se publica la firma).
+- Sirve como alarma de regresiones cuando la salida debería ser estable.
+
+**Contras**
+
+- Castiga las paráfrasis correctas.
+- Apenas nota los errores pequeños que cambian el sentido (una cifra, una negación).
+- Inestable en frases sueltas.
+- El número depende de la tokenización y del suavizado.
+
+</details>
+
+<details>
+<summary>🔗 Relaciones</summary>
+
+- **Se confunde con ROUGE** (ficha próximamente). También cuenta n-gramas, pero mira el otro lado: qué parte de la referencia aparece en la respuesta. BLEU es, en el fondo, una precisión, y ROUGE, un recall.
+- **Se complementa con BERTScore** (ficha próximamente), que compara significados con embeddings y no castiga la paráfrasis.
+
+</details>
+
+<details>
+<summary>📚 Referencias</summary>
+
+- Papineni et al. (2002). [BLEU: a Method for Automatic Evaluation of Machine Translation](https://aclanthology.org/P02-1040/). ACL.
+- Post (2018). [A Call for Clarity in Reporting BLEU Scores](https://aclanthology.org/W18-6319/). WMT.
+- [`sacrebleu`](https://github.com/mjpost/sacrebleu), la implementación de referencia.
+
+</details>

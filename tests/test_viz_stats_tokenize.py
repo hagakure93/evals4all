@@ -110,3 +110,31 @@ def test_bootstrap_rejects_bad_input(values, level):
 )
 def test_tokenize(text, options, expected):
     assert tokenize(text, **options) == expected
+
+
+# ─── Animación de n-gramas ─────────────────────────────────────────────────
+
+
+def test_ngram_matches_respects_clipping():
+    from evals4all.viz.ngrams import ngram_matches
+
+    # «la la la» frente a «la casa»: solo el primer «la» cuenta
+    assert ngram_matches(["la", "la", "la"], ["la", "casa"], 1) == [True, False, False]
+    assert ngram_matches(["en", "tarjetas", "bloquear"], ["en", "tarjetas", "cambiar"], 2) == [
+        True,
+        False,
+    ]
+
+
+def test_ngram_animation_saves_a_gif(tmp_path):
+    from evals4all.viz.ngrams import ngram_window_animation
+
+    fig, update, frames = ngram_window_animation(
+        ["puedes", "bloquear", "la", "tarjeta"], ["la", "tarjeta", "se", "bloquea"], 2
+    )
+    assert frames == 3
+    path = viz.save_gif(fig, update, frames, tmp_path / "ngramas.gif")
+    plt.close(fig)
+    assert path.read_bytes()[:6] == b"GIF89a"
+    with pytest.raises(ValueError):
+        ngram_window_animation(["una"], ["una"], 2)

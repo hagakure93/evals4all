@@ -6,7 +6,7 @@ import re
 from conftest import ROOT
 from test_runs import CORE_FAMILIES
 
-from evals4all.metric_sheet import FAMILIES
+from evals4all.metric_sheet import FAMILIES, all_metric_ids, load_metric
 
 WEB = ROOT / "web"
 FAMILIES_JSON = json.loads((WEB / "src/data/families.json").read_text(encoding="utf-8"))
@@ -38,3 +38,17 @@ def test_spanish_is_the_root_locale():
     config = (WEB / "astro.config.mjs").read_text(encoding="utf-8")
     assert "root: { label: 'Español', lang: 'es' }" in config
     assert "base: '/'" in config
+
+
+def test_every_metric_sheet_has_a_page_and_results():
+    """Cada metrics/<id>.yaml tiene su ficha en la web y los resultados de su laboratorio."""
+    slugs = {f["id"]: f["slug"] for f in FAMILIES_JSON}
+    for metric_id in all_metric_ids():
+        sheet = load_metric(metric_id)
+        page = WEB / "src/content/docs" / slugs[sheet["family"]] / f"{metric_id}.mdx"
+        assert page.is_file(), f"falta la ficha {page.relative_to(ROOT)}"
+        assert f'<MetricCard id="{metric_id}" />' in page.read_text(encoding="utf-8")
+        if "notebook" in sheet:
+            assert (ROOT / sheet["notebook"]).is_file(), sheet["notebook"]
+            results = WEB / "src/data/results" / f"{metric_id}.json"
+            assert results.is_file(), f"ejecuta {sheet['notebook']} para generar {results.name}"

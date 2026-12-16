@@ -55,6 +55,16 @@ jobs:
       - name: Tests con Python 3.13 (el de Colab)
         run: uv run --python 3.13 --locked --extra llm --extra lexical pytest
 
+      # Ejecuta cada laboratorio de principio a fin, como lo haría un lector (sin guardar salidas).
+      # Con los extras explícitos: el paso de 3.13 rehace el entorno y uv run los quitaría.
+      - name: Laboratorios (notebooks)
+        run: uv run --locked --extra llm --extra lexical pytest --nbmake notebooks/
+
+      # D-048: los laboratorios reescriben web/src/data/results/. Si cambia algo, alguien olvidó
+      # volver a ejecutar un laboratorio y la ficha mostraría cifras desfasadas.
+      - name: Resultados de los laboratorios al día
+        run: git diff --exit-code -- web/src/data/results/
+
       # ─── Web (D-049): solo se comprueba que compila; no se despliega hasta el lanzamiento ───
       - name: Instalar Node (versión de web/.nvmrc)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

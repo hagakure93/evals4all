@@ -7,10 +7,11 @@ authors = [{ name = "Hagakure" }]
 license = "PolyForm-Noncommercial-1.0.0"
 license-files = ["LICENSE", "LICENSE-CONTENT"]
 requires-python = ">=3.12"  # 3.13 es la de Google Colab desde 2026.10
-# Mínimos holgados: Colab ya trae las tres y no conviene obligarle a actualizarlas.
+# Mínimos holgados: Colab ya trae las cuatro y no conviene obligarle a actualizarlas.
 dependencies = [
     "matplotlib>=3.8",
     "numpy>=1.26",
+    "pandas>=2.0",
     "pyyaml>=6.0",
 ]
 
@@ -52,6 +53,7 @@ addopts = "-ra -p no:deepeval"
 
 [dependency-groups]
 dev = [
+    "nbmake>=1.5.5",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
