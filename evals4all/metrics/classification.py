@@ -63,3 +63,55 @@ def balanced_accuracy(matrix: ConfusionMatrix) -> float:
     if positives == 0 or negatives == 0:
         raise ValueError("Hace falta al menos un caso de cada clase")
     return (matrix.tp / positives + matrix.tn / negatives) / 2
+
+
+_UNDEFINED = {
+    "La precision": "el clasificador no dijo «sí» ninguna vez (VP + FP = 0)",
+    "El recall": "no hay ningún caso positivo (VP + FN = 0)",
+}
+
+
+def _ratio(numerator: int, denominator: int, zero_division: float | None, what: str) -> float:
+    if denominator == 0:
+        if zero_division is None:
+            raise ValueError(f"{what} no está definida: {_UNDEFINED[what]}")
+        return zero_division
+    return numerator / denominator
+
+
+def precision(matrix: ConfusionMatrix, *, zero_division: float | None = None) -> float:
+    """De lo que marcó como positivo, ¿cuánto lo era? VP / (VP + FP).
+
+    Si nunca dijo «sí», no está definida: lanza ValueError, salvo que se pase
+    `zero_division` (scikit-learn devuelve 0 con un aviso).
+    """
+    return _ratio(matrix.tp, matrix.tp + matrix.fp, zero_division, "La precision")
+
+
+def recall(matrix: ConfusionMatrix, *, zero_division: float | None = None) -> float:
+    """De lo que era positivo, ¿cuánto detectó? VP / (VP + FN)."""
+    return _ratio(matrix.tp, matrix.tp + matrix.fn, zero_division, "El recall")
+
+
+def fbeta(matrix: ConfusionMatrix, beta: float, *, zero_division: float | None = None) -> float:
+    """Media armónica ponderada de precision y recall.
+
+    Fβ = (1 + β²) · P · R / (β² · P + R). Con β > 1 pesa más el recall (los FN
+    cuestan más); con β < 1, la precision (los FP cuestan más). β = 1 es F1.
+    Escrita con recuentos para que esté definida aunque P o R sean 0:
+    Fβ = (1 + β²) · VP / ((1 + β²) · VP + β² · FN + FP).
+    """
+    if beta <= 0:
+        raise ValueError("β debe ser positivo")
+    b2 = beta**2
+    denominator = (1 + b2) * matrix.tp + b2 * matrix.fn + matrix.fp
+    if denominator == 0:
+        if zero_division is None:
+            raise ValueError("Fβ no está definida: no hay positivos ni predicciones positivas")
+        return zero_division
+    return (1 + b2) * matrix.tp / denominator
+
+
+def f1(matrix: ConfusionMatrix, *, zero_division: float | None = None) -> float:
+    """Media armónica de precision y recall: 2 · P · R / (P + R)."""
+    return fbeta(matrix, 1.0, zero_division=zero_division)

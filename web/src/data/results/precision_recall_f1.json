@@ -1,0 +1,23 @@
+{
+  "metric": "precision_recall_f1",
+  "notebook": "notebooks/01_clasificacion/precision_recall_f1.ipynb",
+  "values": {
+    "judge_b.v1.recall": 0.875,
+    "judge_b.v2.recall": 0.0,
+    "v1.f0.5": 0.8333,
+    "v1.f1": 0.6667,
+    "v1.f2": 0.5556,
+    "v1.precision": 1.0,
+    "v1.recall": 0.5,
+    "v1.recall.ci_high": 0.8333,
+    "v1.recall.ci_low": 0.1667,
+    "v2.f0.5": 0.7895,
+    "v2.f1": 0.8571,
+    "v2.f2": 0.9375,
+    "v2.precision": 0.75,
+    "v2.recall": 1.0,
+    "v2.recall.ci_high": 1.0,
+    "v2.recall.ci_low": 1.0,
+    "v2.recall.exact_low": 0.5407
+  }
+}

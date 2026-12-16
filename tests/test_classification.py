@@ -10,6 +10,10 @@ from evals4all.metrics.classification import (
     accuracy,
     balanced_accuracy,
     confusion_matrix,
+    f1,
+    fbeta,
+    precision,
+    recall,
 )
 
 
@@ -97,3 +101,49 @@ def test_accuracy_same_as_sklearn_on_random_labels():
         assert accuracy(m) == pytest.approx(metrics.accuracy_score(truth, predicted))
         expected = metrics.balanced_accuracy_score(truth, predicted)
         assert balanced_accuracy(m) == pytest.approx(expected)
+
+
+# ─── Precision, recall, F1 y Fβ ────────────────────────────────────────────
+
+
+def test_precision_recall_f1_on_the_dataset():
+    """v1 no rechaza de más pero se deja la mitad; v2 lo detecta todo y rechaza de más."""
+    v1, v2 = (confusion_matrix(*abstention(v)) for v in ("v1", "v2"))
+    assert (precision(v1), recall(v1)) == (1.0, 0.5)
+    assert (precision(v2), recall(v2)) == (0.75, 1.0)
+    assert f1(v1) == pytest.approx(2 / 3)
+    assert f1(v2) == pytest.approx(6 / 7)
+    # β cambia el ganador: F2 (pesa el recall) prefiere v2; F0,5 (pesa la precision), v1
+    assert fbeta(v2, 2) > fbeta(v1, 2)
+    assert fbeta(v1, 0.5) > fbeta(v2, 0.5)
+
+
+def test_undefined_values_are_explicit():
+    never = ConfusionMatrix(tp=0, fp=0, fn=6, tn=24)
+    with pytest.raises(ValueError, match="no dijo «sí» ninguna vez"):
+        precision(never)
+    assert precision(never, zero_division=0.0) == 0.0
+    assert recall(never) == 0.0
+    with pytest.raises(ValueError, match="ningún caso positivo"):
+        recall(ConfusionMatrix(tp=0, fp=2, fn=0, tn=5))
+    with pytest.raises(ValueError, match="β debe ser positivo"):
+        fbeta(never, 0)
+
+
+def test_precision_recall_fbeta_same_as_sklearn(sklearn_confusion_matrix):
+    metrics = pytest.importorskip("sklearn.metrics")
+    rng = random.Random(2)
+    for _ in range(100):
+        n = rng.randint(2, 40)
+        truth = [rng.random() < 0.3 for _ in range(n)]
+        predicted = [rng.random() < 0.4 for _ in range(n)]
+        m = confusion_matrix(truth, predicted)
+        for ours, theirs in (
+            (precision(m, zero_division=0.0), metrics.precision_score),
+            (recall(m, zero_division=0.0), metrics.recall_score),
+            (f1(m, zero_division=0.0), metrics.f1_score),
+        ):
+            assert ours == pytest.approx(theirs(truth, predicted, zero_division=0.0))
+        for beta in (0.5, 2.0):
+            expected = metrics.fbeta_score(truth, predicted, beta=beta, zero_division=0.0)
+            assert fbeta(m, beta, zero_division=0.0) == pytest.approx(expected)

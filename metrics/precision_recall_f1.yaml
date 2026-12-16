@@ -1,0 +1,33 @@
+# Ficha de metadatos de precision, recall, F1 y Fβ (esquema en evals4all/metric_sheet.py).
+id: precision_recall_f1
+family: 01_clasificacion
+name:
+  es: Precision, recall, F1 y Fβ
+  en: Precision, recall, F1 and Fβ
+tagline:
+  es: ¿Lo que detecta es verdad, y detecta todo lo que debería?
+summary:
+  es: >-
+    La precision mide cuánto de lo que el clasificador marca como positivo lo es de verdad;
+    el recall, cuánto de lo positivo llega a detectar. F1 y Fβ los combinan en un solo
+    número, con el peso que elijas para cada tipo de error.
+formula:
+  es: >-
+    precision = VP / (VP + FP) · recall = VP / (VP + FN) · F1 = media armónica de las dos
+inputs: [labels, predictions]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: Si el clasificador se deja casos positivos (recall) o da falsas alarmas (precision).
+misses:
+  es: Los aciertos en la clase negativa, que no cuentan para ninguna de las tres.
+tools: [scikit-learn]
+relations:
+  confused_with: [accuracy]
+  complements: [confusion_matrix, roc_auc]
+notebook: notebooks/01_clasificacion/precision_recall_f1.ipynb
+references:
+  - https://scikit-learn.org/stable/modules/model_evaluation.html#precision-recall-and-f-measures
+  - https://en.wikipedia.org/wiki/F-score
