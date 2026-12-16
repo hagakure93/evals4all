@@ -42,6 +42,8 @@ export default defineConfig({
 				},
 			],
 			sidebar,
+			// Fichas sin emojis: la jerarquía se marca con tipografía (D-068).
+			customCss: ['./src/styles/fichas.css'],
 			// Enlace «¿Has visto un error?» en lugar de «Editar página» (D-042).
 			components: { EditLink: './src/components/ErrataLink.astro' },
 		}),
