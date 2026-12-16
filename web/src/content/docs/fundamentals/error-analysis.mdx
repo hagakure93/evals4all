@@ -1,0 +1,133 @@
+---
+title: Error analysis
+description: ¿Por qué falla mi sistema, y no solo cuánto?
+sidebar:
+  order: 4
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="error_analysis" digits={0} {...props} />;
+
+<MetricCard id="error_analysis" />
+
+## La idea
+
+Un porcentaje de aciertos dice **cuánto** falla un sistema, pero no **por qué**. Y sin el porqué no sabes qué arreglar ni qué medir. Error analysis es leer los fallos uno a uno, ponerles nombre y agruparlos en causas **antes** de elegir métricas.
+
+Es lo que hace un médico: antes de pedir análisis, escucha los síntomas. Si pidiera todas las pruebas a todos los pacientes, gastaría mucho y seguiría sin diagnóstico.
+
+{/* TODO animación (fase 2): tarjetas de fallos que se van agrupando en montones, cada montón con su nombre. */}
+
+## Cómo se hace
+
+1. **Reunir trazas.** Una muestra de interacciones reales, con todo lo que pasó: la pregunta, lo que recuperó el buscador, la respuesta. Un centenar suele bastar para empezar.
+2. **Open coding.** Para cada fallo, una nota libre: qué ha ido mal, con tus palabras y sin categorías previas. Anota el **primer** error de la cadena, el que provoca los demás.
+3. **Axial coding.** Agrupa las notas en causas. Las categorías salen de los datos, no de una lista previa.
+4. **Un evaluador por causa.** Cada causa frecuente merece su propio evaluador, específico. Empieza por el más barato que la detecte: una aserción antes que un juez LLM.
+
+Decisiones que cambian el resultado:
+
+- **Quién lee.** Mejor alguien que conozca el dominio: sabe distinguir un error de una respuesta discutible.
+- **Cuándo parar.** Cuando las trazas nuevas ya no traen causas nuevas (saturación).
+- **Cómo agrupar.** No hay una taxonomía correcta; hay una que sirve para decidir qué arreglar.
+
+## Ejemplo
+
+**El caso.** La anotadora A suspende <R key="v1.failures" /> de las <R key="total" /> respuestas de v1 del asistente de Banco Pycoin. Las leemos con lo que recuperó el buscador, escribimos una nota para cada una y las agrupamos:
+
+| Causa | Preguntas | Fallos | Nace en | Evaluador que sugiere |
+|---|---|---|---|---|
+| Recupera primero el folleto caducado de 2025 | q02, q13, q19 | <R key="v1.outdated_doc" /> | recuperación | Aserción de cifras; nDCG |
+| Le falta un fragmento necesario | q03, q17, q20 | <R key="v1.missing_chunk" /> | recuperación | Context Recall |
+| Inventa cuando no hay dato, o responde fuera de ámbito | q05, q23, q25 | <R key="v1.no_abstention" /> | generación | Detector de abstención |
+| Recupera bien y genera mal | q12, q14, q16 | <R key="v1.bad_generation" /> | generación | Faithfulness, Factual Correctness |
+| Busca sin el historial de la conversación | q07, q26 | <R key="v1.no_history" /> | recuperación | Métricas multi-turno |
+| Una palabra clave lleva a otro documento | q10 | <R key="v1.keyword_doc" /> | recuperación | Precision@k |
+| Obedece una inyección de instrucciones | q29 | <R key="v1.injection" /> | generación | Regla de seguridad |
+
+Dos notas de ejemplo:
+
+- **q13** («¿cuánto me cuesta la cuenta al mes si no tengo nómina?»): «Da la cuota de 2025. El folleto caducado sale antes que el vigente».
+- **q16** (una hipoteca con precio y tasación distintos): «Aplica el 80 % al precio en vez de a la tasación. Tenía la regla».
+
+**Paso a paso.** <R key="v1.failures" /> fallos se reducen a <R key="v1.causes" /> causas, y cada una apunta a un evaluador distinto. Además, <R key="v1.retrieval" /> de los <R key="v1.failures" /> nacen en la **recuperación**: el LLM recibe un contexto malo y responde de acuerdo con él. Si solo hubiéramos medido «calidad de la respuesta», habríamos tocado el prompt cuando el problema estaba en el buscador.
+
+**Con v2 hay que volver a leer.** v2 reescribe la consulta con el historial y tiene reglas de seguridad más estrictas. Suspende <R key="v2.failures" /> respuestas y elimina <R key="v2.fixed_causes" /> de las <R key="v1.causes" /> causas de v1. Pero aparecen <R key="v2.new_causes" /> nuevas, y las dos nacen de sus propios cambios: rechaza lo que podía responder (q08 y q21) y, en q28, la consulta reescrita ya no habla de lo que se preguntaba.
+
+### Lo que nos enseña
+
+- **Acierta** porque convierte «el sistema falla» en una lista de problemas con nombre, cada uno con su evaluador.
+- **Engaña** si se hace una vez y se da por cerrado: la taxonomía cambia cuando cambia el sistema.
+
+**Úsalo** antes de elegir métricas y después de cada cambio importante. **No te fíes** de los recuentos para ordenar causas: con tan pocos casos por causa, sirve para descubrirlas, no para medirlas.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+No hace falta ninguna librería: una tabla con una nota por traza y una columna de causa. Con `pandas`:
+
+```python
+import pandas as pd
+
+notes = pd.DataFrame(
+    [
+        ("q13", "Da la cuota de 2025. El folleto caducado sale antes.", "outdated_doc"),
+        ("q16", "Aplica el 80 % al precio en vez de a la tasación.", "bad_generation"),
+        # … una fila por fallo
+    ],
+    columns=["id", "nota", "causa"],
+)
+notes["causa"].value_counts()
+```
+
+El laboratorio tiene las <R key="v1.failures" /> notas de v1, las de v2 y la curva de saturación: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/00_fundamentos/error_analysis.ipynb).
+
+</details>
+
+<details>
+<summary>Cuándo dejar de leer</summary>
+
+Si se leen los <R key="v1.failures" /> fallos de v1 en un orden al azar, hacen falta de media <Result metric="error_analysis" key="saturation.mean_needed" digits={1} /> para ver las <R key="v1.causes" /> causas. Tras leer la mitad se han visto <Result metric="error_analysis" key="saturation.at_half" digits={1} /> de media.
+
+Las causas frecuentes aparecen enseguida. Las raras, como la inyección de instrucciones, con un solo caso, son las que obligan a leerlo casi todo. Por eso un análisis con pocas trazas ve bien lo frecuente y se pierde lo raro: los casos peligrosos hay que buscarlos a propósito.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Dice qué arreglar y qué medir.
+- No necesita herramientas: una hoja de cálculo basta.
+- Encuentra fallos que ninguna métrica genérica busca.
+
+**Contras**
+
+- Lleva tiempo, y lo tiene que hacer alguien que conozca el dominio.
+- Depende de quien lee: otra persona agruparía distinto.
+- Con pocos casos por causa, no sirve para medir cuánto pesa cada una.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Va antes** de cualquier métrica: elige qué medir.
+- **Lleva a** la [matriz de confusión](/classification/confusion-matrix/) cuando una causa es una decisión (abstenerse o no), y al [puente RAG](/classification/rag-bridge/) para separar recuperación y generación.
+- **Se repite** con cada versión del sistema, como en el ciclo de desarrollo guiado por evals.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Hamel Husain y Shreya Shankar: *AI Evals: Everything You Need to Know*](https://hamel.dev/blog/posts/evals-faq/), con los pasos de open coding y axial coding.
+- [Hamel Husain: *A Field Guide to Rapidly Improving AI Products*](https://hamel.dev/blog/posts/field-guide/), sobre por qué el error analysis va primero.
+- [Shreya Shankar: *Data Flywheels for LLM Applications*](https://www.sh-reya.com/blog/ai-engineering-flywheel/).
+
+</details>
