@@ -56,8 +56,9 @@ jobs:
         run: uv run --python 3.13 --locked --extra llm --extra lexical pytest
 
       # Ejecuta cada laboratorio de principio a fin, como lo haría un lector (sin guardar salidas).
+      # Con los extras explícitos: el paso de 3.13 rehace el entorno y uv run los quitaría.
       - name: Laboratorios (notebooks)
-        run: uv run pytest --nbmake notebooks/
+        run: uv run --locked --extra llm --extra lexical pytest --nbmake notebooks/
 
       # D-048: los laboratorios reescriben web/src/data/results/. Si cambia algo, alguien olvidó
       # volver a ejecutar un laboratorio y la ficha mostraría cifras desfasadas.
