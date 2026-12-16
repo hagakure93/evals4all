@@ -1,0 +1,39 @@
+# Ficha de metadatos de Hit Rate, Precision@k y Recall@k (esquema en evals4all/metric_sheet.py).
+id: precision_recall_at_k
+family: 04_recuperacion
+name:
+  es: Hit Rate, Precision@k y Recall@k
+  en: Hit Rate, Precision@k and Recall@k
+tagline:
+  es: ¿Están los fragmentos que hacían falta entre los k primeros?
+summary:
+  es: >-
+    Miran solo los k primeros fragmentos que devuelve el buscador. La Hit Rate dice si
+    hay al menos uno relevante; la Precision@k, qué parte de los k lo es; y el
+    Recall@k, qué parte de los relevantes ha llegado. Ninguna se fija en el orden
+    dentro de esos k.
+formula:
+  es: >-
+    Hit@k = 1 si hay algún relevante entre los k primeros · Precision@k = relevantes
+    entre los k / k · Recall@k = relevantes entre los k / total de relevantes
+inputs: [context, labels]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+underlying: precision y recall
+detects:
+  es: Si el buscador deja fuera fragmentos necesarios (recall) o mete ruido (precision).
+misses:
+  es: >-
+    El orden: un fragmento clave en la posición 1 o en la 5 puntúa igual. Tampoco
+    distingue un fragmento imprescindible de uno de apoyo.
+tools: [ranx, ragas]
+relations:
+  confused_with: [precision_recall_f1]
+  complements: [mrr, map, ndcg]
+notebook: notebooks/04_recuperacion/precision_recall_at_k.ipynb
+references:
+  - https://amenra.github.io/ranx/metrics/
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/
