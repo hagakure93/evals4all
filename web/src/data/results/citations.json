@@ -1,0 +1,16 @@
+{
+  "metric": "citations",
+  "notebook": "notebooks/05_deterministas/citations.ipynb",
+  "values": {
+    "answers.flagged": 6,
+    "claims": 17,
+    "claims.flagged": 7,
+    "quotes.verbatim": 2,
+    "ragas.angle_quotes_ones": 4,
+    "ragas.straight_agree": 4,
+    "threshold.0.3": 6,
+    "threshold.0.5": 7,
+    "threshold.0.7": 10,
+    "wrong_but_verifiable": 2
+  }
+}
