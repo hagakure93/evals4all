@@ -9,11 +9,18 @@ Coincidencias y patrones:
 - `contains`: ¿aparece un texto dentro de la respuesta?
 - `matches`: ¿la respuesta cumple una expresión regular?
 - `forbidden`: qué palabras prohibidas aparecen (como palabras completas o como trozos).
+
+Cifras:
+- `figures`: las cifras de un texto en formato español («4,00 €», «3.000 €», «1,5 %»),
+  con su valor numérico, para comparar «4 €» con «4,00 €».
+- `unsupported_figures`: las cifras de la respuesta que no aparecen en ninguna fuente.
 """
 
 import re
 import unicodedata
 from collections.abc import Iterable
+from dataclasses import dataclass
+from decimal import Decimal
 
 
 def fold(text: str) -> str:
@@ -48,3 +55,44 @@ def forbidden(text: str, words: Iterable[str], *, whole_words: bool = True) -> l
         if re.search(pattern, folded):
             found.append(word)
     return found
+
+
+# Un número en formato español: miles con punto («3.000», «11.585») y decimales con coma
+# («4,00», «1,5»), seguido opcionalmente de «%», «€» o «euros». Los ordinales («3.ª») cuentan
+# como su número y los años («2026»), como cualquier otro.
+_FIGURE = re.compile(r"(?<![\w,.])(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(?:\s*(%|€|euros?\b))?")
+
+
+@dataclass(frozen=True)
+class Figure:
+    """Una cifra de un texto: su valor, su unidad («€», «%» o ninguna) y cómo estaba escrita."""
+
+    value: Decimal
+    unit: str
+    text: str
+
+    def matches(self, other: "Figure") -> bool:
+        """Mismo valor y, si las dos tienen unidad, la misma («4 €» casa con «4,00 €»)."""
+        return self.value == other.value and (
+            not self.unit or not other.unit or self.unit == other.unit
+        )
+
+
+def figures(text: str) -> list[Figure]:
+    """Las cifras de `text`, en orden."""
+    found = []
+    for m in _FIGURE.finditer(text):
+        integer, decimals, unit = m.group(1).replace(".", ""), m.group(2), m.group(3) or ""
+        value = Decimal(integer + ("." + decimals if decimals else "")).normalize()
+        found.append(Figure(value, "€" if unit.startswith("euro") else unit, m.group(0).strip()))
+    return found
+
+
+def unsupported_figures(
+    answer: str, sources: Iterable[str], *, allowed: Iterable[str] = ()
+) -> list[Figure]:
+    """Las cifras de `answer` que no aparecen en ninguna de las `sources`.
+    `allowed` son textos cuyas cifras se aceptan siempre (por ejemplo, la propia pregunta:
+    si el cliente dice «250.000 euros», la respuesta puede repetirlo)."""
+    known = [f for text in [*sources, *allowed] for f in figures(text)]
+    return [f for f in figures(answer) if not any(f.matches(k) for k in known)]

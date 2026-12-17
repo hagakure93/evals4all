@@ -1,0 +1,30 @@
+{
+  "metric": "figure_check",
+  "notebook": "notebooks/05_deterministas/figure_check.ipynb",
+  "values": {
+    "context.fn": 9,
+    "context.fp": 3,
+    "context.precision": 0.5714,
+    "context.recall": 0.3077,
+    "context.tn": 44,
+    "context.tp": 4,
+    "flagged.context": 7,
+    "flagged.good": 13,
+    "good.accuracy": 0.8667,
+    "good.accuracy.high": 0.95,
+    "good.accuracy.low": 0.7667,
+    "good.fn": 4,
+    "good.fp": 4,
+    "good.precision": 0.6923,
+    "good.recall": 0.6923,
+    "good.tn": 43,
+    "good.tp": 9,
+    "missed.examples.flagged": 0,
+    "q05.v1.unsupported": 1,
+    "q13.v1.context": 0,
+    "q13.v1.good": 1,
+    "variants.contains": 1,
+    "variants.figures": 3,
+    "wrong.total": 13
+  }
+}
