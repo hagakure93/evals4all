@@ -1,0 +1,153 @@
+---
+title: nDCG (Normalized Discounted Cumulative Gain)
+description: ¿Está lo más útil lo más arriba?
+sidebar:
+  order: 4
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="ndcg" {...props} />;
+
+<MetricCard id="ndcg" />
+
+## La idea
+
+[Recall@k](/retrieval/precision-recall-at-k/), [MRR](/retrieval/mrr/) y [MAP](/retrieval/map/) reducen la relevancia a **sí o no**. Pero no todos los fragmentos sirven igual: uno trae la respuesta y otro solo da contexto. El nDCG usa la nota de cada fragmento, de 0 a 3, y premia que **lo más útil esté lo más arriba**.
+
+Piensa en una lista de recomendaciones de restaurantes. No basta con que todos sean buenos: el mejor debería salir el primero. Una lista con el mejor en el tercer puesto es peor que la misma lista con el mejor arriba, aunque contenga lo mismo.
+
+## Cómo se calcula
+
+1. **Ganancia:** cada fragmento aporta su nota.
+2. **Descuento:** cuanto más abajo está, menos aporta. Se divide entre log₂(posición + 1).
+3. **DCG@k:** la suma de las ganancias descontadas de los k primeros.
+4. **nDCG@k:** el DCG@k dividido entre el del **ranking ideal**, el que ordena los fragmentos de mayor a menor nota. Queda entre 0 y 1.
+
+| Posición | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Descuento: 1 / log₂(posición + 1) | 1 | 0,63 | 0,5 | 0,43 | 0,39 |
+
+```
+DCG@k   =  suma de  ganancia / log2(posición + 1)  en los k primeros
+nDCG@k  =  DCG@k / DCG@k del ranking ideal
+```
+
+Decisiones que cambian el número:
+
+- **La ganancia.** **Lineal**: la ganancia es la nota, y un 3 vale el triple que un 1. **Exponencial**: la ganancia es 2^nota − 1, y un 3 vale siete veces más que un 1. La exponencial premia mucho más tener arriba lo **muy** relevante.
+- **Las notas.** El ranking ideal sale de ellas: cambiar una nota cambia el nDCG de la pregunta.
+- **La k.**
+
+## Ejemplo
+
+**El caso.** «en cuanto tiempo me contestais a una reclamacion?» (q11) tiene un fragmento imprescindible (nota 3) y uno de apoyo (nota 1). Las dos versiones recuperan los dos en las dos primeras posiciones, **en distinto orden**:
+
+| Posición | v1 | Nota | v2 | Nota |
+|---|---|---|---|---|
+| 1 | `atencion_reclamaciones#1` | 1 | `atencion_reclamaciones#2` | 3 |
+| 2 | `atencion_reclamaciones#2` | 3 | `atencion_reclamaciones#1` | 1 |
+
+| | AP | nDCG@5 |
+|---|---|---|
+| v1 | <R key="q11.v1.ap" /> | **<R key="q11.v1.ndcg" />** |
+| v2 | <R key="q11.v2.ap" /> | <R key="q11.v2.ndcg" /> |
+
+Para el MAP, las dos son perfectas: los dos relevantes están arriba. El nDCG ve que v1 pone el de **apoyo** delante del **imprescindible**. En v1 pasa en <R key="v1.ap_perfect_ndcg_not" digits={0} /> preguntas.
+
+**Lo que perdona.** En q01 (cambiar el PIN), el fragmento con la respuesta está el primero y uno de apoyo llega en la posición 3. La AP baja a <R key="q01.v1.ap" />, como si faltara algo importante. El nDCG se queda en <R key="q01.v1.ndcg" />: lo que llega tarde pesa poco.
+
+**Lineal o exponencial.** En q28, v2 pone el fragmento imprescindible en la posición 4, detrás de dos de apoyo. Con ganancia lineal, nDCG@5 = <R key="q28.v2.ndcg_linear" />; con exponencial, <R key="q28.v2.ndcg_exponential" />. La AP, que no distingue notas, se queda en <R key="q28.v2.ap" />.
+
+**En todo el dataset:**
+
+| | MAP | nDCG@5 lineal | nDCG@5 exponencial |
+|---|---|---|---|
+| v1 | <R key="mean.v1.map" /> | <R key="mean.v1.ndcg" /> | <R key="mean.v1.ndcg_exp" /> |
+| v2 | <R key="mean.v2.map" /> | <R key="mean.v2.ndcg" /> | <R key="mean.v2.ndcg_exp" /> |
+
+### Lo que nos enseña
+
+- **Acierta** donde importan las notas: un fragmento de apoyo delante de uno imprescindible, o uno de apoyo que llega tarde y apenas importa.
+- **Engaña** si las notas no son fiables: todo el cálculo depende de ellas.
+
+**Úsalo cuando** tengas notas de relevancia graduadas y te importe el orden. Es la métrica más completa de la familia, pero también la que más trabajo de anotación pide. **Escribe siempre** la k y el tipo de ganancia junto a la cifra.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/retrieval.py`):
+
+```python
+from evals4all.metrics.retrieval import ndcg
+
+ndcg(ranking, grades, k=5)  # ranking: lista de IDs · grades: {ID: nota de 0 a 3}
+ndcg(ranking, grades, k=5, gain="exponential")  # 2^nota − 1
+```
+
+Con `scikit-learn`, que recibe la nota real y una puntuación por documento:
+
+```python
+from sklearn.metrics import ndcg_score
+
+docs = list(dict.fromkeys(ranking + list(grades)))  # recuperados y juzgados
+y_true = [[grades.get(d, 0) for d in docs]]
+y_score = [[len(ranking) - ranking.index(d) if d in ranking else 0 for d in docs]]
+ndcg_score(y_true, y_score, k=5)  # ganancia lineal
+```
+
+Da lo mismo que la implementación del curso en las <R key="questions" digits={0} /> preguntas puntuables. Ragas no tiene un nDCG sin LLM. El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/04_recuperacion/ndcg.ipynb).
+
+</details>
+
+<details>
+<summary>nDCG y MAP, pregunta a pregunta</summary>
+
+En v1, el nDCG queda por encima de la AP en <R key="v1.ndcg_above_ap" digits={0} /> de las <R key="questions" digits={0} /> preguntas. No es solo por las notas: su descuento es más suave. En la posición 2, la Precision@k que usa la AP vale 1/2; el descuento del nDCG conserva el 63 %. Por eso no tiene sentido comparar sus valores entre sí: compara sistemas con la misma métrica.
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Con <R key="questions" digits={0} /> preguntas, el nDCG@5 de v1 tiene un intervalo de confianza del 95 % de <R key="ci.v1.ndcg.low" /> a <R key="ci.v1.ndcg.high" />. La diferencia entre v2 y v1, emparejando cada pregunta consigo misma, va de <R key="ci.diff.low" /> a <R key="ci.diff.high" />.
+
+Las notas son un juicio humano: ¿el fragmento de apoyo es un 1 o un 2? Antes de comparar sistemas, comprueba que son coherentes, por ejemplo con dos personas que anoten por separado.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Usa la relevancia graduada: distingue lo imprescindible de lo accesorio.
+- Tiene en cuenta el orden de todos los fragmentos, no solo del primero.
+- Normalizado entre 0 y 1: comparable entre preguntas.
+
+**Contras**
+
+- Necesita notas graduadas, que cuestan más de anotar que un sí o un no.
+- Más difícil de explicar que el Recall@k o el MRR.
+- Depende de decisiones (k, ganancia) que hay que escribir junto a la cifra.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Completa el [MAP](/retrieval/map/):** los dos miran todo el ranking, pero el MAP reduce la relevancia a sí o no.
+- **Se apoya en las notas de relevancia**, igual que [Precision@k y Recall@k](/retrieval/precision-recall-at-k/) y el [MRR](/retrieval/mrr/) cuando usan un umbral.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [*Discounted cumulative gain*, en Wikipedia](https://en.wikipedia.org/wiki/Discounted_cumulative_gain).
+- [`sklearn.metrics.ndcg_score`](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.ndcg_score.html).
+
+</details>

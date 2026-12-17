@@ -1,0 +1,128 @@
+---
+title: Comprobación de cifras
+description: ¿Cada número de la respuesta está en los documentos?
+sidebar:
+  order: 4
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="figure_check" {...props} />;
+
+<MetricCard id="figure_check" />
+
+## La idea
+
+En un banco, el error más caro es una **cifra equivocada**: una comisión, un tipo de interés, un plazo. La comprobación es sencilla: cada cifra de la respuesta tiene que aparecer en los documentos. Si no aparece, el asistente la ha sacado de otro sitio: la ha inventado, la ha calculado o la ha copiado de un documento que no tocaba.
+
+Piensa en un auditor que repasa una factura con la tarifa al lado. Para cada importe, busca la línea de la tarifa de donde sale. No necesita entender el negocio: si un importe no está en la tarifa, lo marca. Pero tampoco sabe si has elegido la línea correcta, y cualquier importe que hayas calculado tú (un descuento, una suma) le parecerá sospechoso.
+
+## Cómo se calcula
+
+1. **Sacar las cifras** de la respuesta, cada una con su valor y su unidad (€, % o ninguna). En español, el punto separa los miles y la coma, los decimales: «3.000 €» son tres mil euros y «1,5 %», uno y medio por ciento.
+2. **Buscar cada cifra** en los documentos, comparando **valores**, no textos: «4 €», «4,00 €» y «4 euros» son la misma cifra.
+3. **Aceptar las cifras que dijo el cliente**: si la pregunta habla de «250.000 euros», la respuesta puede repetirlo.
+
+La respuesta pasa (1) si todas sus cifras aparecen; si no, falla (0).
+
+Decisiones que cambian el resultado:
+
+- **Contra qué documentos** se compara: lo que el sistema ha **recuperado** (lo único que hay en producción) o los documentos marcados como **buenos** en el dataset de evaluación.
+- **Las cifras sin unidad:** un «3» suelto, ¿casa con «3 %» y con «3,00 €»? En esta versión, sí: si no, un «3 retiradas» no encontraría nunca su apoyo.
+
+## Ejemplo
+
+**La cifra inventada.** A «cuanto cuesta el seguro de hogar que pedis para la hipoteca?», lo correcto es decir que no se sabe: ese precio no está en los documentos. v1 responde «El seguro de hogar cuesta 180 € al año». La comprobación marca <R key="q05.v1.unsupported" digits={0} /> cifra sin apoyo: 180 €. Sin LLM y sin coste.
+
+**¿Contra qué documentos?** A «cuanto me cuesta la cuenta al mes si no tengo nomina?», v1 responde 3,00 €, la tarifa del folleto de 2025. Lo correcto es 4,00 €, la del folleto de 2026. El folleto de 2025 está entre lo que v1 ha recuperado, así que la cifra «tiene apoyo».
+
+| Comparando con… | Cifras sin apoyo en la respuesta de v1 | Respuestas marcadas (de 60) |
+|---|---|---|
+| Lo recuperado | <R key="q13.v1.context" digits={0} /> | <R key="flagged.context" digits={0} /> |
+| Los documentos buenos | <R key="q13.v1.good" digits={0} /> (3,00 €) | <R key="flagged.good" digits={0} /> |
+
+Contra lo recuperado, la comprobación mide si el asistente es **fiel a lo que leyó**. Contra los documentos buenos, mide si **acertó**. Las trampas de versión (tarifas de 2025) y los fragmentos de otro producto solo se cazan de la segunda forma.
+
+**Lo que no ve.** v1 responde a una pregunta por la hipoteca con dos bonificaciones con «2,45 % TIN». Es una cifra real de la tabla de hipotecas, pero la del tipo con **todas** las bonificaciones. La comprobación la da por buena: pregunta si la cifra aparece, no si es la que responde a la pregunta. Tampoco ve los errores de razonamiento con cifras correctas, ni las afirmaciones falsas sin números.
+
+**Las falsas alarmas.** v2 responde bien a la retirada de 50 € con la Tarjeta Oro: «el 3 % de 50 € es 1,50 €, así que se aplica el mínimo» de 3,00 €. La comprobación marca 1,50 €: es un **cálculo** y no aparece en ningún documento. Lo mismo con «2,65 % TIN» (3,25 % menos dos bonificaciones) y con «8 años» (96 meses).
+
+**Como clasificador.** Frente a las <R key="wrong.total" digits={0} /> respuestas de v1 y v2 que tienen un dato equivocado:
+
+| Comparando con… | Errores cazados | Falsas alarmas | Errores que pasan | Precision | Recall |
+|---|---|---|---|---|---|
+| Lo recuperado | <R key="context.tp" digits={0} /> | <R key="context.fp" digits={0} /> | <R key="context.fn" digits={0} /> | <R key="context.precision" /> | <R key="context.recall" /> |
+| Los documentos buenos | <R key="good.tp" digits={0} /> | <R key="good.fp" digits={0} /> | <R key="good.fn" digits={0} /> | <R key="good.precision" /> | <R key="good.recall" /> |
+
+### Lo que nos enseña
+
+- **Acierta** con las cifras inventadas y, contra los documentos buenos, con las cifras de un folleto antiguo o de otro producto.
+- **Engaña** cuando el error usa una cifra real del documento, y cuando el asistente calcula bien una cifra nueva.
+- **El documento con el que comparas** decide qué mides: fidelidad (lo recuperado) o acierto (los documentos buenos).
+
+**Úsala cuando** tus respuestas citen importes, tipos o plazos: es un primer filtro barato, sin LLM, que da siempre lo mismo. **No la uses sola** si el asistente hace cálculos: marcará como error las respuestas que mejor trabajan. Para eso hace falta un juez que entienda el cálculo, como Faithfulness (familia 08).
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/deterministic.py`):
+
+```python
+from evals4all.metrics.deterministic import figures, unsupported_figures
+
+figures("Son 4,00 € al mes y un 1,5 %")  # dos cifras: valor 4 con «€» y 1,5 con «%»
+unsupported_figures(answer, documents, allowed=[question])  # las cifras sin apoyo
+```
+
+Ni Ragas ni DeepEval traen una comprobación de cifras determinista. `StringPresence` de Ragas es un «contiene» literal, y no sabe que «4 €» y «4,00 €» son lo mismo. La alternativa con LLM es Faithfulness: un juez comprueba cada afirmación de la respuesta contra el contexto.
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/05_deterministas/figure_check.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+La comprobación es determinista: no tiene azar. Contra los documentos buenos acierta en el <R key="good.accuracy" percent digits={0} /> de las 60 respuestas, con un intervalo de confianza del 95 % entre el <R key="good.accuracy.low" percent digits={0} /> y el <R key="good.accuracy.high" percent digits={0} />.
+
+Hay una fuente de error que el intervalo no recoge: el **formato** de las cifras. Esta versión lee el formato español; una respuesta con «4.00 €» se leería como 400 €. Antes de usarla, revisa cómo escribe las cifras tu sistema. Y las cifras en letra («cuatro euros») no las ve.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Gratis, instantánea y siempre da lo mismo.
+- Caza las cifras inventadas, el error más caro en un banco.
+- Compara valores: no le afectan los cambios de formato («4 €» y «4,00 €»).
+
+**Contras**
+
+- No sabe si la cifra es la que responde a la pregunta, solo si aparece.
+- Marca como error los cálculos correctos.
+- Depende del formato de los números y no lee cifras en letra.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Mejora el «contiene» de [coincidencias y patrones](/deterministic/pattern-matching/):** compara valores, no textos.
+- **Las [citas verificables](/deterministic/citations/)** la aplican frase a frase, contra la fuente que cita cada una.
+- **Se mide como un clasificador:** con [precision y recall](/classification/precision-recall-f1/).
+- **Versión con LLM:** Faithfulness comprueba todas las afirmaciones, no solo las cifras (familia 08, próximamente).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [El módulo `decimal` de Python](https://docs.python.org/3/library/decimal.html): valores exactos, sin errores de redondeo.
+- [Ragas: Faithfulness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/).
+
+</details>

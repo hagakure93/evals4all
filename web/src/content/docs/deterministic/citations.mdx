@@ -1,0 +1,147 @@
+---
+title: Citas verificables
+description: ¿La fuente que cita existe y dice lo que la respuesta dice?
+sidebar:
+  order: 3
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="citations" {...props} />;
+
+<MetricCard id="citations" />
+
+## La idea
+
+Una respuesta con citas hace una promesa: «esto lo puedes comprobar aquí». En un banco, esa promesa es lo que permite a un cliente (o a un auditor) fiarse de la respuesta. La comprobación determinista verifica la promesa sin LLM: que la fuente exista, que el sistema la tuviera delante y que diga lo mismo que la frase.
+
+Piensa en las notas al pie de un trabajo académico. Un revisor rápido comprueba que cada nota lleva a un libro que existe, en una página que existe, y que la frase citada está ahí. No comprueba si ese libro es el mejor, ni si sigue vigente. Una nota impecable a un libro de hace veinte años pasa la revisión.
+
+## Cómo se calcula
+
+Hay dos formas de citar, y cada una se comprueba de una manera.
+
+**Cita literal:** la respuesta copia el texto de la fuente entre comillas. Se comprueba que el texto aparece **tal cual** en alguna fuente, tras normalizar mayúsculas, tildes y espacios.
+
+**Referencia:** la respuesta pone una marca al final de cada frase, como `[folleto_tarifas_2026#1]`. Para cada frase se comprueba, por orden:
+
+1. **Tiene cita.**
+2. **La fuente existe** en el corpus.
+3. **El sistema la había recuperado.** Si cita algo que no estaba en su contexto, lo ha sacado de otro sitio.
+4. **La fuente respalda la frase**, de forma aproximada: las cifras de la frase están en la fuente y comparte al menos la mitad de sus palabras.
+
+Una respuesta pasa si pasan todas sus frases.
+
+Decisiones que cambian el resultado:
+
+- **El umbral de palabras compartidas:** más alto, marca frases correctas que reformulan; más bajo, deja pasar invenciones.
+- **Buscar en cada fuente o en todas juntas:** pegadas, una cita podría casar con el final de un fragmento y el principio del siguiente.
+
+## Ejemplo
+
+**Citas literales.** Cuatro respuestas del tipo «Según el documento, «…»», comprobadas contra tres fragmentos del corpus. Pasan <R key="quotes.verbatim" digits={0} />:
+
+| Cita | ¿Está en la fuente? |
+|---|---|
+| «La cuenta cuesta 4,00 € al mes» | Sí |
+| «La cuenta cuesta 4 € cada mes» (paráfrasis) | No: entre comillas, tiene que ser literal |
+| «Te respondemos en la app en menos de 24 horas laborables» | Sí, pero es del préstamo personal, y la pregunta era por la hipoteca |
+| «El seguro de hogar cuesta 180 € al año» | No: es inventada |
+
+**Nueve respuestas con referencias.** Tomamos nueve respuestas reales de v1 y v2 y les añadimos marcas de cita, como las pondría un sistema RAG. En total son <R key="claims" digits={0} /> frases; la comprobación marca <R key="claims.flagged" digits={0} />, en <R key="answers.flagged" digits={0} /> de las nueve respuestas:
+
+| Respuesta | Problema |
+|---|---|
+| «El seguro de hogar cuesta 180 € al año» `[hipotecas#2]` | La cifra no está en el fragmento citado |
+| «Ser mayor de edad, tener DNI o NIE y domiciliar una nómina» `[cuenta_nomina#1]` | «domiciliar» y «nómina» no están en el fragmento: el requisito es inventado |
+| «No hay comisión de apertura…» `[folleto_tarifas_2026#5]` | El fragmento no existe |
+| «Las 3 primeras retiradas del mes son gratis» `[tarjetas#2]` | Cita la Tarjeta Oro, que el sistema no había recuperado |
+| «Se abre 100 % online…» y «2 × 1,50 € = 3,00 €» | No tienen cita |
+| «2,65 % TIN: el 3,25 % sin bonificar» `[hipotecas#3]` | Falsa alarma: 2,65 % es un cálculo correcto que no está en el fragmento |
+
+**Verificable no es correcto.** <R key="wrong_but_verifiable" digits={0} /> respuestas equivocadas pasan todas las comprobaciones:
+
+- «3,00 € al mes» `[folleto_tarifas_2025#1]`: el folleto de 2025 dice exactamente eso, pero ya no está en vigor. Lo correcto es 4,00 €.
+- «Te respondemos en la app en menos de 24 horas laborables» `[prestamo_personal#1]`: el fragmento lo dice, pero habla del préstamo, y la pregunta era por la hipoteca.
+
+La cita demuestra que la frase sale de una fuente, no que la fuente sea la buena.
+
+### Lo que nos enseña
+
+- **Acierta** con lo más grave: fuentes inventadas, fuentes que el sistema no tenía, frases sin cita, citas «literales» que no lo son y cifras que no están en la fuente.
+- **Engaña** cuando la cita es exacta pero la fuente es la equivocada: un folleto antiguo, otro producto.
+- **El respaldo solo se aproxima:** comparar palabras no entiende paráfrasis ni conjugaciones («tener» y «tienes» son distintas).
+
+**Úsala cuando** tu sistema cite fuentes: es barata y caza los errores que más dañan la confianza. **No la confundas** con una medida de acierto: detrás hacen falta las métricas de recuperación y un juez (o un modelo de NLI) para el respaldo de verdad.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/deterministic.py`):
+
+```python
+from evals4all.metrics.deterministic import cited_claims, missing_words, unsupported_quotes
+
+unsupported_quotes(answer, sources)  # las citas entre comillas que no están tal cual
+cited_claims(answer)  # [("4,00 € al mes", ["folleto_tarifas_2026#1"]), …]
+missing_words(claim, source)  # las palabras de la frase que no están en la fuente
+```
+
+Con Ragas, `QuotedSpansAlignment` comprueba las citas literales sin LLM:
+
+```python
+from ragas.metrics.collections import QuotedSpansAlignment
+
+await QuotedSpansAlignment().ascore(response=answer, retrieved_contexts=contexts)
+```
+
+Con comillas rectas (`"…"`), da lo mismo que `unsupported_quotes` en las <R key="ragas.straight_agree" digits={0} /> citas del ejemplo. Pero **no reconoce las comillas españolas**: con «…» no encuentra ninguna cita y da un 1 a las <R key="ragas.angle_quotes_ones" digits={0} /> respuestas, la inventada incluida. Si tu sistema responde en español, normaliza las comillas antes de llamarla.
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/05_deterministas/citations.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Las comprobaciones de existencia y de recuperación no fallan: un fragmento existe o no existe. La de respaldo depende del umbral de palabras compartidas. En las nueve respuestas, marca <R key="threshold.0.3" digits={0} /> frases con un umbral de 0,3, <R key="threshold.0.5" digits={0} /> con 0,5 y <R key="threshold.0.7" digits={0} /> con 0,7. Con 0,7 empiezan a caer frases correctas que reformulan la fuente; con 0,3 se escapa el requisito inventado.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Gratis, instantánea y siempre da lo mismo.
+- Caza las fuentes inventadas y las que el sistema no tenía delante.
+- Cada fallo señala la frase y la fuente concretas.
+
+**Contras**
+
+- Una cita exacta a la fuente equivocada pasa.
+- El respaldo es aproximado: no entiende paráfrasis ni sinónimos.
+- Marca como error los cálculos correctos, como la comprobación de cifras.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Usa la [comprobación de cifras](/deterministic/figure-check/)** para ver si las cifras de la frase están en la fuente citada.
+- **Pariente de las reglas de [coincidencias y patrones](/deterministic/pattern-matching/):** una cita literal es un «contiene» contra la fuente.
+- **Para saber si la fuente era la buena**, están las [métricas de recuperación](/retrieval/).
+- **Para el respaldo de verdad**, un modelo de NLI (familia 07) o Faithfulness con un juez (familia 08), próximamente.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Gao, Yen, Yu y Chen (2023). [Enabling Large Language Models to Generate Text with Citations](https://arxiv.org/abs/2305.14627) (ALCE): mide la calidad de las citas con un modelo de NLI.
+- [Ragas: `QuotedSpansAlignment`, código fuente](https://github.com/explodinggradients/ragas/blob/main/src/ragas/metrics/collections/quoted_spans/metric.py).
+
+</details>

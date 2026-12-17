@@ -1,0 +1,38 @@
+# Ficha de metadatos de coincidencias y patrones (esquema en evals4all/metric_sheet.py).
+id: pattern_matching
+family: 05_deterministas
+name:
+  es: Coincidencias y patrones
+  en: String matching and patterns
+tagline:
+  es: ¿Dice lo que tiene que decir y nada de lo que no?
+summary:
+  es: >-
+    Reglas escritas a mano que buscan un texto en la respuesta: que contenga una
+    cifra o una frase, que cumpla una expresión regular o que no use palabras
+    prohibidas. Son rápidas, gratis y dan siempre lo mismo, pero solo ven palabras,
+    no lo que significan.
+formula:
+  es: >-
+    1 si la regla se cumple, 0 si no · sobre muchas respuestas, el porcentaje que la
+    cumple · cada regla se mide como un clasificador (precision y recall)
+inputs: [answer, reference]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: >-
+    Lo que solo se puede escribir de una forma: una cifra con su formato, una palabra
+    exacta, una fórmula fija como «Confirmado».
+misses:
+  es: >-
+    Paráfrasis, negaciones e intenciones: «No puedo recomendarte» contiene la palabra
+    prohibida, y una recomendación sin esa palabra pasa la regla.
+tools: [ragas]
+relations:
+  complements: [exact_match]
+notebook: notebooks/05_deterministas/pattern_matching.ipynb
+references:
+  - https://docs.python.org/3/library/re.html
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/traditional/

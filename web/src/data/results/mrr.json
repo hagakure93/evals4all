@@ -1,0 +1,29 @@
+{
+  "metric": "mrr",
+  "notebook": "notebooks/04_recuperacion/mrr.ipynb",
+  "values": {
+    "ci.diff.high": 0.2738,
+    "ci.diff.low": 0.0893,
+    "ci.v1.mrr.high": 0.9107,
+    "ci.v1.mrr.low": 0.7262,
+    "mean.v1.hr1": 0.6786,
+    "mean.v1.mrr": 0.8244,
+    "mean.v2.hr1": 1.0,
+    "mean.v2.mrr": 1.0,
+    "q03.v1.r5": 0.6667,
+    "q03.v1.rr": 1.0,
+    "q07.v1.rr": 0.25,
+    "q10.v1.rr": 0.5,
+    "q10.v2.rr": 1.0,
+    "q13.v1.rr": 0.3333,
+    "q19.v1.r5": 1.0,
+    "q19.v1.rr": 1.0,
+    "q28.v2.rr": 1.0,
+    "q28.v2.rr3": 0.25,
+    "questions": 28,
+    "threshold3.questions": 24,
+    "threshold3.v1.mrr": 0.7257,
+    "threshold3.v2.mrr": 0.9688,
+    "v1.below_one": 9
+  }
+}

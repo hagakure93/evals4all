@@ -1,0 +1,32 @@
+{
+  "metric": "map",
+  "notebook": "notebooks/04_recuperacion/map.ipynb",
+  "values": {
+    "ci.diff.high": 0.3213,
+    "ci.diff.low": 0.145,
+    "ci.v1.map.high": 0.84,
+    "ci.v1.map.low": 0.6686,
+    "mean.v1.map": 0.7575,
+    "mean.v1.mrr": 0.8244,
+    "mean.v2.map": 0.9883,
+    "mean.v2.mrr": 1.0,
+    "q01.v1.ap": 0.8333,
+    "q01.v1.ap3": 1.0,
+    "q03.relevant": 3,
+    "q03.v1.ap": 0.5556,
+    "q03.v1.rr": 1.0,
+    "q10.v1.ap": 0.5833,
+    "q10.v1.rr": 0.5,
+    "q19.v1.ap": 0.7,
+    "q19.v1.rr": 1.0,
+    "q19.v2.ap": 1.0,
+    "q19.v2.rr": 1.0,
+    "questions": 28,
+    "threshold3.v1.map": 0.6382,
+    "threshold3.v2.map": 0.9688,
+    "v1.ap_below_one": 17,
+    "v1.rr_below_one": 9,
+    "v2.ap_below_one": 3,
+    "v2.rr_below_one": 0
+  }
+}

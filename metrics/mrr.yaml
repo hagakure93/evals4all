@@ -1,0 +1,37 @@
+# Ficha de metadatos del MRR (esquema en evals4all/metric_sheet.py).
+id: mrr
+family: 04_recuperacion
+name:
+  es: MRR (Mean Reciprocal Rank)
+  en: MRR (Mean Reciprocal Rank)
+tagline:
+  es: ¿A qué altura aparece el primer fragmento que sirve?
+summary:
+  es: >-
+    Para cada pregunta, busca el primer fragmento relevante del ranking y toma 1 / su
+    posición: 1 si es el primero, 0,5 si es el segundo… El MRR es la media sobre todas
+    las preguntas. Lo que venga después del primer relevante no cuenta.
+formula:
+  es: >-
+    RR = 1 / posición del primer fragmento relevante (0 si no hay ninguno) · MRR = media
+    del RR sobre las preguntas
+inputs: [context, labels]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+underlying: precision
+detects:
+  es: >-
+    Que el buscador ponga delante un fragmento equivocado: un documento desactualizado o
+    uno que solo comparte palabras con la pregunta.
+misses:
+  es: >-
+    Todo lo que hay después del primer relevante: el segundo fragmento imprescindible, o
+    el que falta.
+relations:
+  confused_with: [map]
+  complements: [precision_recall_at_k, ndcg]
+notebook: notebooks/04_recuperacion/mrr.ipynb
+references:
+  - https://en.wikipedia.org/wiki/Mean_reciprocal_rank

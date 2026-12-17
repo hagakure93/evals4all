@@ -1,0 +1,28 @@
+{
+  "metric": "ndcg",
+  "notebook": "notebooks/04_recuperacion/ndcg.ipynb",
+  "values": {
+    "ci.diff.high": 0.2487,
+    "ci.diff.low": 0.1038,
+    "ci.v1.ndcg.high": 0.8733,
+    "ci.v1.ndcg.low": 0.7449,
+    "mean.v1.map": 0.7575,
+    "mean.v1.ndcg": 0.812,
+    "mean.v1.ndcg_exp": 0.7979,
+    "mean.v2.map": 0.9883,
+    "mean.v2.ndcg": 0.9877,
+    "mean.v2.ndcg_exp": 0.9838,
+    "q01.v1.ap": 0.8333,
+    "q01.v1.ndcg": 0.9639,
+    "q11.v1.ap": 1.0,
+    "q11.v1.ndcg": 0.7967,
+    "q11.v2.ap": 1.0,
+    "q11.v2.ndcg": 1.0,
+    "q28.v2.ap": 0.8056,
+    "q28.v2.ndcg_exponential": 0.5553,
+    "q28.v2.ndcg_linear": 0.6759,
+    "questions": 28,
+    "v1.ap_perfect_ndcg_not": 4,
+    "v1.ndcg_above_ap": 17
+  }
+}

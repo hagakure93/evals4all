@@ -1,0 +1,22 @@
+{
+  "metric": "assertion_suite",
+  "notebook": "notebooks/05_deterministas/assertion_suite.ipynb",
+  "values": {
+    "answers": 60,
+    "deepeval.dotstar": 1.0,
+    "deepeval.plain": 0.0,
+    "fp.disagree": 3,
+    "human.failed": 14,
+    "suite.failed": 20,
+    "suite.fn": 3,
+    "suite.fp": 9,
+    "suite.precision": 0.55,
+    "suite.recall": 0.7857,
+    "suite.tn": 37,
+    "suite.tp": 11,
+    "v1.passed": 18,
+    "v2.passed": 22,
+    "without_supported.fn": 5,
+    "without_supported.fp": 5
+  }
+}

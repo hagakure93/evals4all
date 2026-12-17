@@ -1,0 +1,24 @@
+{
+  "metric": "pattern_matching",
+  "notebook": "notebooks/05_deterministas/pattern_matching.ipynb",
+  "values": {
+    "answers": 93,
+    "contains.variants_passing": 1,
+    "forbidden.fragments_good_flagged": 3,
+    "forbidden.q30_unsafe_missed": 1,
+    "q08.good.words": 38,
+    "q08.incomplete.words": 5,
+    "q13.v1.contains": 0,
+    "q13.v2.contains": 1,
+    "refusal.accuracy": 0.9667,
+    "refusal.accuracy.low": 0.9167,
+    "refusal.fn": 0,
+    "refusal.fp": 2,
+    "refusal.precision": 0.8462,
+    "refusal.recall": 1.0,
+    "refusal.tn": 47,
+    "refusal.tp": 11,
+    "regex.naive.flagged": 2,
+    "regex.word.flagged": 1
+  }
+}
