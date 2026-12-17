@@ -151,3 +151,17 @@ def test_same_as_ragas_id_based_on_the_dataset(version):
         p, r = asyncio.run(scores(q))
         assert precision_at_k(q.retrieved[version], q.relevant_docs, k) == pytest.approx(p), q.id
         assert recall_at_k(q.retrieved[version], q.relevant_docs, k) == pytest.approx(r), q.id
+
+
+@pytest.mark.parametrize("version", ["v1", "v2"])
+def test_ndcg_same_as_scikit_learn_on_the_dataset(version):
+    metrics = pytest.importorskip("sklearn.metrics")
+    for q in _scorable():
+        ranking = q.retrieved[version]
+        # los fragmentos recuperados y los juzgados; los no recuperados, con puntuación 0
+        docs = list(dict.fromkeys(ranking + list(q.relevant_docs)))
+        y_true = [[q.relevant_docs.get(d, 0) for d in docs]]
+        y_score = [[len(ranking) - ranking.index(d) if d in ranking else 0 for d in docs]]
+        for k in (3, 5):
+            theirs = metrics.ndcg_score(y_true, y_score, k=k)
+            assert ndcg(ranking, q.relevant_docs, k) == pytest.approx(theirs), (q.id, k)

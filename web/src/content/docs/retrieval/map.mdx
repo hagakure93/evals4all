@@ -67,7 +67,7 @@ v2 es perfecta según el MRR, pero el MAP encuentra tres preguntas en las que al
 - **Acierta** donde el MRR se queda corto: preguntas que necesitan varios fragmentos.
 - **Engaña** cuando los relevantes no valen lo mismo: un fragmento de apoyo mal colocado baja la nota tanto como uno imprescindible.
 
-**Úsalo cuando** las preguntas combinen varios fragmentos y todos importen parecido. **Si unos importan más que otros**, usa el nDCG.
+**Úsalo cuando** las preguntas combinen varios fragmentos y todos importen parecido. **Si unos importan más que otros**, usa el [nDCG](/retrieval/ndcg/).
 
 *Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
 
@@ -133,7 +133,7 @@ Un aviso: la AP depende de cuántos relevantes tiene la pregunta. Con uno solo, 
 - **Generaliza el [MRR](/retrieval/mrr/):** si una pregunta tiene un solo relevante, su AP es su RR.
 - **Está hecho de [Precision@k](/retrieval/precision-recall-at-k/):** una en la posición de cada relevante.
 - **No confundir** con la Context Precision de Ragas con LLM, que es una variante con otro denominador: la vimos en el [puente RAG](/classification/rag-bridge/).
-- **Lo completa el nDCG**, que usa las notas de relevancia en lugar de un sí o un no (ficha próximamente).
+- **Lo completa el [nDCG](/retrieval/ndcg/)**, que usa las notas de relevancia en lugar de un sí o un no.
 
 </details>
 

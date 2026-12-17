@@ -1,0 +1,38 @@
+# Ficha de metadatos del nDCG (esquema en evals4all/metric_sheet.py).
+id: ndcg
+family: 04_recuperacion
+name:
+  es: nDCG (Normalized Discounted Cumulative Gain)
+  en: nDCG (Normalized Discounted Cumulative Gain)
+tagline:
+  es: ¿Está lo más útil lo más arriba?
+summary:
+  es: >-
+    Suma la nota de relevancia de cada fragmento (de 0 a 3), descontada según lo abajo
+    que esté, y la divide entre la del mejor orden posible. Es la única métrica de la
+    familia que distingue un fragmento imprescindible de uno de apoyo.
+formula:
+  es: >-
+    DCG@k = suma de ganancia / log2(posición + 1) en los k primeros · nDCG@k = DCG@k / DCG@k
+    del ranking ideal · ganancia = la nota (lineal) o 2^nota − 1 (exponencial)
+inputs: [context, labels]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: >-
+    Que un fragmento poco relevante vaya delante de uno imprescindible, aunque todos estén
+    arriba.
+misses:
+  es: >-
+    Si las notas son buenas: depende por completo de ellas, y cambiar una nota cambia el
+    ranking ideal.
+tools: [scikit-learn]
+relations:
+  confused_with: [map]
+  complements: [precision_recall_at_k, mrr]
+notebook: notebooks/04_recuperacion/ndcg.ipynb
+references:
+  - https://en.wikipedia.org/wiki/Discounted_cumulative_gain
+  - https://scikit-learn.org/stable/modules/generated/sklearn.metrics.ndcg_score.html
