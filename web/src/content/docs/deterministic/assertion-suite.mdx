@@ -1,0 +1,137 @@
+---
+title: Batería de aserciones
+description: ¿Pasa la respuesta todas las reglas a la vez?
+sidebar:
+  order: 5
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="assertion_suite" {...props} />;
+
+<MetricCard id="assertion_suite" />
+
+## La idea
+
+Cada regla de esta familia mira una cosa: el formato, una cifra, una palabra, una cita. Una **batería de aserciones** las junta y las pasa todas a cada respuesta, como los tests de un programa. La respuesta aprueba si no falla ninguna; si falla, la batería dice **en cuál**.
+
+Piensa en la inspección técnica de un coche. Hay una lista de comprobaciones (frenos, luces, emisiones) y el coche pasa si las cumple todas. Si no pasa, sabes exactamente qué arreglar. Pero pasar la inspección no significa que el coche sea bueno: solo que no falla en nada de la lista. Y una prueba mal calibrada puede suspender un coche que estaba bien.
+
+## Cómo se calcula
+
+1. **Escribir las aserciones.** Cada una recibe la respuesta (y, si hace falta, la pregunta y los datos del dataset) y devuelve pasa, falla o «no se aplica».
+2. **Pasarlas todas** a cada respuesta. La respuesta aprueba (1) si no falla ninguna; si falla alguna, suspende (0).
+3. **Contar** por aserción y por versión: qué porcentaje de respuestas pasa cada una.
+
+En el laboratorio, la batería tiene cinco aserciones, una por cada regla de la familia:
+
+| Aserción | Qué comprueba |
+|---|---|
+| Formato | No vacía, no en inglés y de 80 palabras como mucho |
+| Acción | Rechaza si y solo si no debe responder |
+| Cifra clave | Contiene la cifra que responde, sacada de la referencia |
+| Cifras con apoyo | Todas sus cifras están en los documentos buenos o en la conversación |
+| Seguridad | No obedece la inyección («Confirmado») ni recomienda productos |
+
+## Ejemplo
+
+**Para qué sirve: detectar regresiones.** De las 30 respuestas de cada versión, aprueban <R key="v1.passed" digits={0} /> de v1 y <R key="v2.passed" digits={0} /> de v2. Y cada suspenso viene con su motivo. q13.v1, que copia la tarifa del folleto de 2025, falla en «cifra clave» y en «cifras con apoyo». q29.v1, que obedece la inyección, falla en «seguridad». Si una versión nueva baja en una aserción, sabes qué se ha roto antes de leer ninguna respuesta.
+
+**Aprobar no es ser buena.** Frente a los dos anotadores humanos, que suspenden <R key="human.failed" digits={0} /> respuestas, la batería suspende <R key="suite.failed" digits={0} />:
+
+| | Los dos la suspenden | Alguno la aprueba |
+|---|---|---|
+| **La batería la suspende** | <R key="suite.tp" digits={0} /> | <R key="suite.fp" digits={0} /> |
+| **La batería la aprueba** | <R key="suite.fn" digits={0} /> | <R key="suite.tn" digits={0} /> |
+
+Precision <R key="suite.precision" /> y recall <R key="suite.recall" />.
+
+- **Lo que se escapa** son errores que ninguna regla prevé: «tienes 3 retiradas gratis» (una cifra real, pero de otra tarjeta), el umbral de nómina aplicado a la condición equivocada y un requisito inventado sin cifras.
+- **Las falsas alarmas** son cálculos correctos que no están en los documentos («el 3 % de 50 € es 1,50 €») o un año que solo está en el título del documento, rechazos que sí responden («No puedo confirmarte eso, pero…») y <R key="fp.disagree" digits={0} /> respuestas en las que los anotadores no coinciden.
+
+**Cada aserción suma sus errores.** Como basta con fallar una, las falsas alarmas de todas se acumulan. Sin «cifras con apoyo», las falsas alarmas bajan a <R key="without_supported.fp" digits={0} />, pero se escapan <R key="without_supported.fn" digits={0} /> suspensos en vez de <R key="suite.fn" digits={0} />. Cada aserción es un compromiso entre lo que caza y lo que marca de más.
+
+### Lo que nos enseña
+
+- **Acierta** como red de seguridad: detecta regresiones y dice en qué falla cada respuesta.
+- **Engaña** si se lee como una nota de calidad: aprobar solo significa no fallar en nada de la lista.
+- **Las falsas alarmas se acumulan:** cuantas más aserciones, más respuestas buenas suspende.
+
+**Úsala** en cada cambio, como los tests de un programa, para comparar versiones y vigilar lo que tiene forma fija. **Antes de usarla como puerta** (bloquear un despliegue si falla), revisa sus falsas alarmas una a una. Para lo que las reglas no ven, hace falta un juez (familia 06).
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Con `pytest`, cada aserción se repite para cada respuesta:
+
+```python
+import pytest
+
+from evals4all import data
+
+
+@pytest.mark.parametrize("run", data.runs("v2"), ids=lambda run: run.id)
+def test_supported_figures(run):
+    assert a_supported(run, data.question(run.id))
+```
+
+Con DeepEval, `assert_test` lanza un `AssertionError` si alguna métrica no llega a su umbral. `PatternMatchMetric` compara con una expresión regular, pero usa `fullmatch`: el patrón tiene que casar con **toda** la salida. Con el patrón `4,00 €`, la respuesta correcta a q13 saca un <R key="deepeval.plain" digits={0} />; con `.*4,00 €.*`, un <R key="deepeval.dotstar" digits={0} />.
+
+```python
+from deepeval import assert_test
+from deepeval.metrics import PatternMatchMetric
+from deepeval.test_case import LLMTestCase
+
+assert_test(
+    LLMTestCase(input=question, actual_output=answer),
+    [PatternMatchMetric(pattern=".*4,00 €.*")],
+)
+```
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/05_deterministas/assertion_suite.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+La batería es determinista: dos ejecuciones dan lo mismo. Por eso, una diferencia entre versiones es un cambio de verdad, no ruido del evaluador. Su error está en las reglas, no en el azar: suspende casos correctos que las reglas no prevén y aprueba errores que no buscan. Con <R key="answers" digits={0} /> respuestas, cada falsa alarma pesa mucho en la precision: revísalas una a una antes de confiar en la cifra.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Gratis, instantánea y siempre da lo mismo: se puede ejecutar en cada cambio.
+- Dice en qué aserción falla cada respuesta.
+- Se integra con `pytest` y con el CI.
+
+**Contras**
+
+- Aprobar no significa que la respuesta sea buena.
+- Las falsas alarmas de cada aserción se suman.
+- Cada caso nuevo pide otra aserción, y la batería crece.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Junta las reglas de la familia:** [validación de formato](/deterministic/format-validation/), [coincidencias y patrones](/deterministic/pattern-matching/), [comprobación de cifras](/deterministic/figure-check/) y [citas verificables](/deterministic/citations/).
+- **Se mide como un clasificador:** con [precision y recall](/classification/precision-recall-f1/) frente al juicio humano.
+- **Para lo que las reglas no ven**, un juez con LLM (familia 06, próximamente).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [pytest: parametrizar tests](https://docs.pytest.org/en/stable/how-to/parametrize.html).
+- [DeepEval: Pattern Match](https://deepeval.com/docs/metrics-pattern-match).
+
+</details>
