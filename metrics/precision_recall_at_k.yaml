@@ -28,12 +28,11 @@ misses:
   es: >-
     El orden: un fragmento clave en la posición 1 o en la 5 puntúa igual. Tampoco
     distingue un fragmento imprescindible de uno de apoyo.
-tools: [ranx, ragas]
+tools: [ragas]
 relations:
   confused_with: [precision_recall_f1]
   complements: [mrr, map, ndcg]
 notebook: notebooks/04_recuperacion/precision_recall_at_k.ipynb
 references:
-  - https://amenra.github.io/ranx/metrics/
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/

@@ -4,7 +4,8 @@ Todas comparan un **ranking** de fragmentos recuperados con los juicios de relev
 de la pregunta (`relevant_docs`: fragmento → nota de 0 a 3). Un fragmento cuenta como
 relevante si su nota llega a `threshold` (1 por defecto: cualquier nota mayor que 0).
 
-Se comprueban contra `ranx` en `tests/test_retrieval.py`. Igual que en `ranx`:
+Se comprueban en `tests/test_retrieval.py` con casos calculados a mano y con las
+métricas por IDs de Ragas. Convenciones:
 - `k=None` mira todo el ranking;
 - Precision@k divide entre k aunque se hayan recuperado menos fragmentos;
 - una pregunta sin ningún fragmento relevante no se puede puntuar (ValueError):

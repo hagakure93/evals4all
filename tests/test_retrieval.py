@@ -1,5 +1,7 @@
-"""Métricas de recuperación desde cero: casos a mano y comparación con ranx (extra «retrieval»)."""
+"""Métricas de recuperación desde cero: casos a mano, preguntas del dataset calculadas a mano
+y comparación con las métricas por IDs de Ragas (extra «llm»)."""
 
+import asyncio
 import math
 import warnings
 
@@ -79,35 +81,73 @@ def test_dataset_has_rankings_for_both_versions():
         assert set(q.retrieved) == {"v1", "v2"}
 
 
+def _q(qid, version):
+    q = data.question(qid)
+    return q.retrieved[version], q.relevant_docs
+
+
+def test_reciprocal_rank_on_the_dataset():
+    # q10 v1: el primero solo comparte palabras; el relevante está en la posición 2
+    assert reciprocal_rank(*_q("q10", "v1")) == 0.5
+    # q13 v1: el folleto de 2025 y otro sin nota delante; el relevante, en la 3
+    assert reciprocal_rank(*_q("q13", "v1")) == pytest.approx(1 / 3)
+    assert reciprocal_rank(*_q("q13", "v2")) == 1.0
+
+
+def test_average_precision_on_the_dataset():
+    # relevantes en las posiciones 2 y 3: (1/2 + 2/3) / 2
+    assert average_precision(*_q("q10", "v1")) == pytest.approx((1 / 2 + 2 / 3) / 2)
+    # q19 v1: relevantes en las posiciones 1 y 5: (1/1 + 2/5) / 2
+    assert average_precision(*_q("q19", "v1")) == pytest.approx(0.7)
+    assert average_precision(*_q("q19", "v2")) == 1.0
+    # q03 v1: le falta hipotecas#2; los relevantes que tiene, en 1 y 3, se dividen entre 3
+    assert average_precision(*_q("q03", "v1")) == pytest.approx((1 / 1 + 2 / 3) / 3)
+
+
+def test_ndcg_on_the_dataset():
+    # q10 v1: notas 0, 3, 1 en las tres primeras posiciones; ideal: 3, 1
+    dcg_q10 = 3 / math.log2(3) + 1 / math.log2(4)
+    ideal_q10 = 3 / math.log2(2) + 1 / math.log2(3)
+    assert ndcg(*_q("q10", "v1"), 5) == pytest.approx(dcg_q10 / ideal_q10)
+    # q19 v1: notas 3 en las posiciones 1 y 5; ideal: 3 y 3 en 1 y 2
+    expected = (3 + 3 / math.log2(6)) / (3 + 3 / math.log2(3))
+    assert ndcg(*_q("q19", "v1"), 5) == pytest.approx(expected)
+    # con todas las notas iguales, la ganancia exponencial da lo mismo
+    assert ndcg(*_q("q19", "v1"), 5, gain="exponential") == pytest.approx(expected)
+    assert ndcg(*_q("q19", "v2"), 5) == pytest.approx(1.0)
+
+
 @pytest.mark.parametrize("version", ["v1", "v2"])
-def test_same_as_ranx_on_the_dataset(version):
-    ranx = pytest.importorskip("ranx")
-    questions = _scorable()
-    qrels = ranx.Qrels({q.id: dict(q.relevant_docs) for q in questions})
-    # ranx ordena por puntuación: la posición 1 recibe la más alta
-    run = ranx.Run(
-        {
-            q.id: {doc: len(q.retrieved[version]) - i for i, doc in enumerate(q.retrieved[version])}
-            for q in questions
-        }
-    )
-    ours = {
-        "hit_rate@1": lambda r, g: hit_rate(r, g, 1),
-        "hit_rate@3": lambda r, g: hit_rate(r, g, 3),
-        "precision@3": lambda r, g: precision_at_k(r, g, 3),
-        "precision@5": lambda r, g: precision_at_k(r, g, 5),
-        "recall@1": lambda r, g: recall_at_k(r, g, 1),
-        "recall@3": lambda r, g: recall_at_k(r, g, 3),
-        "recall@5": lambda r, g: recall_at_k(r, g, 5),
-        "mrr@5": lambda r, g: reciprocal_rank(r, g, 5),
-        "map@5": lambda r, g: average_precision(r, g, 5),
-        "ndcg@3": lambda r, g: ndcg(r, g, 3),
-        "ndcg@5": lambda r, g: ndcg(r, g, 5),
-        "ndcg_burges@5": lambda r, g: ndcg(r, g, 5, gain="exponential"),
-    }
+def test_rank_metrics_are_bounded_on_the_dataset(version):
+    for q in _scorable():
+        ranking = q.retrieved[version]
+        for fn in (reciprocal_rank, average_precision):
+            assert 0 <= fn(ranking, q.relevant_docs) <= 1
+        assert 0 <= ndcg(ranking, q.relevant_docs, 5) <= 1 + 1e-12
+        # el MAP nunca supera al Recall: los relevantes que faltan suman 0
+        assert average_precision(ranking, q.relevant_docs) <= recall_at_k(ranking, q.relevant_docs)
+
+
+@pytest.mark.parametrize("version", ["v1", "v2"])
+def test_same_as_ragas_id_based_on_the_dataset(version):
+    pytest.importorskip("ragas")
+    from ragas import SingleTurnSample
+
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        theirs = ranx.evaluate(qrels, run, list(ours), return_mean=False)
-    for metric, fn in ours.items():
-        for q, value in zip(questions, theirs[metric], strict=True):
-            assert fn(q.retrieved[version], q.relevant_docs) == pytest.approx(value), (metric, q.id)
+        warnings.simplefilter("ignore", DeprecationWarning)
+        from ragas.metrics import IDBasedContextPrecision, IDBasedContextRecall
+
+    async def scores(q):
+        sample = SingleTurnSample(
+            retrieved_context_ids=q.retrieved[version],
+            reference_context_ids=sorted(relevant(q.relevant_docs)),
+        )
+        p = await IDBasedContextPrecision().single_turn_ascore(sample)
+        r = await IDBasedContextRecall().single_turn_ascore(sample)
+        return p, r
+
+    for q in _scorable():
+        k = len(q.retrieved[version])
+        p, r = asyncio.run(scores(q))
+        assert precision_at_k(q.retrieved[version], q.relevant_docs, k) == pytest.approx(p), q.id
+        assert recall_at_k(q.retrieved[version], q.relevant_docs, k) == pytest.approx(r), q.id

@@ -100,16 +100,6 @@ precision_at_k(ranking, grades, k=5)
 recall_at_k(ranking, grades, k=5, threshold=3)  # solo los imprescindibles
 ```
 
-Con `ranx`, que necesita una puntuación por fragmento (aquí, a partir de la posición):
-
-```python
-from ranx import Qrels, Run, evaluate
-
-qrels = Qrels({"q03": {"hipotecas#2": 3, "hipotecas#3": 3, "hipotecas#1": 1}})
-run = Run({"q03": {doc: 5 - i for i, doc in enumerate(ranking)}})
-evaluate(qrels, run, ["hit_rate@5", "precision@5", "recall@5"])
-```
-
 Con Ragas, sus métricas **por IDs**, sin LLM:
 
 ```python
@@ -120,7 +110,7 @@ sample = SingleTurnSample(retrieved_context_ids=ranking, reference_context_ids=r
 await IDBasedContextPrecision().single_turn_ascore(sample)
 ```
 
-`ranx` da lo mismo que la implementación del curso en todas las preguntas. Las de Ragas son la Precision@k y el Recall@k con k = el número de fragmentos que se le pasan. Ragas las marca como obsoletas, sin equivalente en su nueva API. El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/04_recuperacion/precision_recall_at_k.ipynb).
+Son la Precision@k y el Recall@k con k = el número de fragmentos que se le pasan, y dan lo mismo que la implementación del curso en las <R key="questions" digits={0} /> preguntas puntuables. Ragas las marca como obsoletas, sin equivalente en su nueva API. El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/04_recuperacion/precision_recall_at_k.ipynb).
 
 </details>
 
@@ -167,7 +157,6 @@ Son <R key="questions" digits={0} /> preguntas. La Hit Rate@1 de v1, <R key="mea
 <details>
 <summary>Referencias</summary>
 
-- [Métricas de `ranx`](https://amenra.github.io/ranx/metrics/).
 - [Ragas: Context Precision](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/) y [Context Recall](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/), con sus versiones por IDs.
 
 </details>
