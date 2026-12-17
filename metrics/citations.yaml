@@ -1,0 +1,38 @@
+# Ficha de metadatos de las citas verificables (esquema en evals4all/metric_sheet.py).
+id: citations
+family: 05_deterministas
+name:
+  es: Citas verificables
+  en: Verifiable citations
+tagline:
+  es: ¿La fuente que cita existe y dice lo que la respuesta dice?
+summary:
+  es: >-
+    Comprueba las citas de la respuesta sin LLM: que el texto entre comillas aparezca
+    tal cual en la fuente, y que cada frase cite un fragmento que existe, que el
+    sistema había recuperado y que comparte sus cifras y sus palabras. Caza las
+    fuentes inventadas, pero una cita verificable no garantiza una respuesta correcta.
+formula:
+  es: >-
+    para cada frase: 1 si tiene cita y la cita pasa las comprobaciones, 0 si no · la
+    respuesta pasa si pasan todas sus frases
+inputs: [answer, context]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: true
+detects:
+  es: >-
+    Fuentes inventadas o no recuperadas, frases sin cita, citas literales que no son
+    literales y cifras que no están en la fuente citada.
+misses:
+  es: >-
+    Una cita exacta a la fuente equivocada (un folleto antiguo, otro producto) y el
+    respaldo real de una paráfrasis: solo compara cifras y palabras.
+tools: [ragas]
+relations:
+  complements: [figure_check, pattern_matching]
+notebook: notebooks/05_deterministas/citations.ipynb
+references:
+  - https://arxiv.org/abs/2305.14627
+  - https://github.com/explodinggradients/ragas/blob/main/src/ragas/metrics/collections/quoted_spans/metric.py

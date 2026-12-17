@@ -7,6 +7,7 @@ import pytest
 
 from evals4all import data
 from evals4all.metrics.deterministic import (
+    cited_claims,
     contains,
     extract_json,
     figures,
@@ -14,7 +15,10 @@ from evals4all.metrics.deterministic import (
     forbidden,
     language,
     matches,
+    missing_words,
+    quotes,
     unsupported_figures,
+    unsupported_quotes,
 )
 
 
@@ -119,3 +123,44 @@ def test_language():
     for version in ("v1", "v2"):
         for run in data.runs(version):
             assert language(run.answer) in ("es", None)
+
+
+def test_quotes_in_any_style_and_verbatim_check():
+    text = 'Dice «la cuenta cuesta 4,00 € al mes», “se abre 100 % online” y "Cuenta Pycoin".'
+    assert quotes(text) == ["la cuenta cuesta 4,00 € al mes", "se abre 100 % online"]
+    source = data.chunk("cuenta_nomina#2").as_context()
+    assert unsupported_quotes(text, [source]) == ["se abre 100 % online"]
+    assert unsupported_quotes("«La cuenta cuesta 4 € cada mes»", [source]) == [
+        "La cuenta cuesta 4 € cada mes"
+    ]
+
+
+def test_cited_claims_and_missing_words():
+    text = "4,00 € al mes [folleto_tarifas_2026#1], salvo con saldo [a][b]. Sin cita."
+    assert cited_claims(text) == [
+        ("4,00 € al mes", ["folleto_tarifas_2026#1"]),
+        ("salvo con saldo", ["a", "b"]),
+        ("Sin cita", []),
+    ]
+    source = data.chunk("cuenta_nomina#1").as_context()
+    claim = "Ser mayor de edad, tener DNI o NIE y domiciliar una nómina"
+    assert missing_words(claim, source) == ["domiciliar", "nomina", "tener"]
+
+
+def test_unsupported_quotes_is_ragas_quoted_spans_with_straight_quotes():
+    pytest.importorskip("ragas")
+    from ragas.metrics.collections import QuotedSpansAlignment
+
+    source = data.chunk("prestamo_personal#1").as_context()
+    for quote in ("menos de 24 horas laborables", "en menos de 12 horas"):
+        response = f'Según el documento, "{quote}".'
+        ragas = asyncio.run(
+            QuotedSpansAlignment().ascore(response=response, retrieved_contexts=[source])
+        ).value
+        assert ragas == float(not unsupported_quotes(response, [source]))
+    # con comillas españolas, Ragas no encuentra ninguna cita y da 1
+    response = "Según el documento, «en menos de 12 horas»."
+    ragas = asyncio.run(
+        QuotedSpansAlignment().ascore(response=response, retrieved_contexts=[source])
+    )
+    assert ragas.value == 1.0 and unsupported_quotes(response, [source])

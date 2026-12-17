@@ -19,6 +19,13 @@ Formato:
 - `extract_json`: el objeto JSON de una salida, aunque venga entre ```json o con texto delante.
 - `language`: «es» o «en» según las palabras más frecuentes de cada idioma, o None si no
   hay bastantes pistas (pasa con las respuestas muy cortas).
+
+Citas:
+- `quotes` y `unsupported_quotes`: el texto entre comillas («», “” o "") y el que no aparece
+  literalmente en ninguna fuente.
+- `cited_claims`: la respuesta partida en tramos, cada uno con las fuentes que cita al final
+  («… 4,00 € al mes [folleto_tarifas_2026#1]»).
+- `missing_words`: las palabras de una frase que no están en la fuente citada.
 """
 
 import json
@@ -143,3 +150,49 @@ def language(text: str) -> str | None:
     if ranked[0] == 0 or ranked[0] == ranked[1]:
         return None
     return max(counts, key=counts.get)
+
+
+# Texto entre comillas españolas, tipográficas o rectas.
+_QUOTE = re.compile(r"«([^»]+)»|“([^”]+)”|\"([^\"]+)\"")
+
+
+def quotes(text: str, *, min_words: int = 3) -> list[str]:
+    """Los fragmentos entre comillas de `text` con al menos `min_words` palabras
+    (los más cortos suelen ser nombres, no citas: «Cuenta Pycoin»)."""
+    found = ("".join(m.groups(default="")) for m in _QUOTE.finditer(text))
+    return [q.strip() for q in found if len(q.split()) >= min_words]
+
+
+def unsupported_quotes(text: str, sources: Iterable[str], *, min_words: int = 3) -> list[str]:
+    """Las citas de `text` que no aparecen literalmente (tras normalizar) en ninguna fuente.
+    Cada cita se busca en cada fuente por separado, no en todas pegadas."""
+    folded = [fold(source) for source in sources]
+    return [q for q in quotes(text, min_words=min_words) if not any(fold(q) in s for s in folded)]
+
+
+_CITATION_GROUP = re.compile(r"(?:\s*\[[^\[\]]+\])+")
+
+
+def cited_claims(text: str) -> list[tuple[str, list[str]]]:
+    """Parte `text` por sus marcas de cita: cada tramo va con las fuentes que cita al final.
+    Un tramo final sin marca va con la lista vacía (una frase sin cita)."""
+    claims, start = [], 0
+    for group in _CITATION_GROUP.finditer(text):
+        claim = text[start : group.start()].strip(" .,;:")
+        if claim:
+            claims.append((claim, re.findall(r"\[([^\[\]]+)\]", group.group(0))))
+        start = group.end()
+    rest = text[start:].strip(" .,;:")
+    if rest:
+        claims.append((rest, []))
+    return claims
+
+
+def _content_words(text: str) -> set[str]:
+    return {word for word in re.findall(r"[a-z]+", fold(text)) if len(word) >= 4}
+
+
+def missing_words(claim: str, source: str) -> list[str]:
+    """Las palabras de `claim` (de cuatro letras o más, normalizadas) que no están en `source`.
+    Es una aproximación: no sabe que «tener» y «tienes» son la misma palabra."""
+    return sorted(_content_words(claim) - _content_words(source))
