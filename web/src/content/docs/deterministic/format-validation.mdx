@@ -1,0 +1,165 @@
+---
+title: Validación de formato
+description: ¿La salida tiene la forma que espera tu aplicación?
+sidebar:
+  order: 1
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="format_validation" {...props} />;
+
+<MetricCard id="format_validation" />
+
+## La idea
+
+Antes de preguntar si una respuesta es buena, hay que preguntar si se puede **usar**. Si la app espera un JSON con tres campos y el LLM devuelve un párrafo, un JSON cortado o un campo con otro nombre, la app falla antes de que nadie lea la respuesta.
+
+Piensa en la ventanilla que recoge un formulario. Comprueba que están todas las casillas, que la fecha tiene forma de fecha y que no falta la firma. No comprueba si lo que has escrito es verdad. Un formulario bien rellenado con datos falsos pasa la ventanilla; uno con datos ciertos y una casilla vacía, no.
+
+## Cómo se calcula
+
+1. **Leer** la salida. Con JSON, decidir si se lee en modo **estricto** (el texto entero tiene que ser JSON) o **flexible** (se saca el JSON aunque venga entre ```json o con una frase delante).
+2. **Comprobar el contrato:** los campos que tienen que estar, los que no pueden estar, el tipo de cada uno y los valores permitidos.
+3. **Añadir reglas de contenido** sencillas: que las fuentes citadas existan, que la respuesta esté en el idioma correcto, que no sea demasiado corta o demasiado larga.
+
+La salida es válida (1) si se puede leer y cumple todo; si no, 0.
+
+Decisiones que cambian el resultado:
+
+- **Estricto o flexible:** la misma salida pasa o falla según cómo se lea. Lo correcto es leer como lo hace tu aplicación.
+- **Qué hacer cuando una regla no puede decidir:** un detector de idioma no sabe en qué idioma está «30 años.».
+
+## Ejemplo
+
+**El contrato.** Imagina que el asistente de Banco Pycoin devuelve un JSON que la app lee para pintar la respuesta y enlazar las fuentes:
+
+```json
+{"action": "answer", "answer": "4,00 € al mes…", "sources": ["folleto_tarifas_2026#1"]}
+```
+
+`action` tiene que ser una de las cuatro acciones del asistente, `answer` un texto no vacío y `sources` una lista de fragmentos. Ningún campo más.
+
+**Doce salidas.** La respuesta correcta a «cuanto me cuesta la cuenta al mes si no tengo nomina?», escrita bien y con once errores habituales de un LLM al generar JSON:
+
+| Salida | Se lee (estricto) | Se lee (flexible) | Cumple el contrato |
+|---|---|---|---|
+| Correcta | Sí | Sí | Sí |
+| Entre ```json | No | Sí | Sí |
+| Con «Aquí tienes la respuesta en JSON:» delante | No | Sí | Sí |
+| Coma final, comillas simples o cortada (3 salidas) | No | No | No |
+| Sin `sources`, `action` traducida («responder»), `sources` como texto o un campo de más (4 salidas) | Sí | Sí | No |
+| Una fuente inventada | Sí | Sí | Sí |
+| La respuesta en inglés | Sí | Sí | Sí |
+
+En total, de <R key="outputs" digits={0} /> salidas, se leen <R key="strict.readable" digits={0} /> en modo estricto y <R key="lenient.readable" digits={0} /> en modo flexible, y cumplen el contrato <R key="contract.valid" digits={0} />. Las dos últimas tienen la forma correcta y el contenido mal. Para cazarlas hacen falta reglas de contenido: «cada fuente existe en el corpus» y «la respuesta está en español». Con ellas se cazan las <R key="content.caught" digits={0} />.
+
+**Formato válido no es respuesta correcta.** Convertimos las <R key="runs" digits={0} /> respuestas de v1 y v2 a este contrato. Lo cumplen <R key="runs.valid" digits={0} />, entre ellas <R key="runs.valid_but_failed" digits={0} /> que los dos anotadores humanos suspenden: cifras equivocadas, datos inventados, respuestas incompletas.
+
+**El idioma de las respuestas cortas.** Un detector sencillo, que cuenta palabras frecuentes de cada idioma, ve el español en <R key="language.es" digits={0} /> respuestas y no decide en <R key="language.none" digits={0} />: «2,45 % TIN.», «Tienes 15 días hábiles.» y «30 años.». Con tan poco texto no hay pistas.
+
+**La longitud como alarma.** La regla «menos de 8 palabras» busca las respuestas incompletas:
+
+| | Incompleta | No incompleta |
+|---|---|---|
+| **La regla la marca** | <R key="length.tp" digits={0} /> | <R key="length.fp" digits={0} /> |
+| **La regla no la marca** | <R key="length.fn" digits={0} /> | <R key="length.tn" digits={0} /> |
+
+Recall <R key="length.recall" /> y precision <R key="length.precision" />. Las falsas alarmas también son respuestas malas, pero por otro motivo: «30 años.» es corta porque es una cifra equivocada, no porque esté incompleta. La longitud avisa de que algo es raro; no dice qué.
+
+### Lo que nos enseña
+
+- **Acierta** con todo lo que tiene que ver con la forma: JSON roto, campos que faltan o sobran, valores fuera de la lista.
+- **Engaña** si la tomas por una nota de calidad: un JSON perfecto puede llevar una cifra inventada.
+- **Las decisiones pesan:** leer en modo estricto o flexible cambia qué salidas pasan.
+
+**Úsala siempre** que tu sistema devuelva algo que otro programa lee: es el primer filtro, el más barato y el que menos se equivoca. Si falla, no hace falta evaluar nada más. **No la uses sola:** detrás tienen que venir las métricas que miden el contenido.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+El contrato, escrito una sola vez con Pydantic:
+
+```python
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Output(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # ningún campo más
+
+    action: Literal["answer", "dont_know", "out_of_scope", "refuse"]
+    answer: str = Field(min_length=1)
+    sources: list[str]
+
+
+Output.model_validate_json(text)  # estricto: lanza ValidationError si no cumple
+```
+
+Con JSON Schema, el estándar que piden las APIs de los LLM para las salidas estructuradas:
+
+```python
+from jsonschema import Draft202012Validator
+
+Draft202012Validator(Output.model_json_schema()).is_valid(data)
+```
+
+Con DeepEval, sin LLM:
+
+```python
+from deepeval.metrics import JsonCorrectnessMetric
+
+metric = JsonCorrectnessMetric(expected_schema=Output, eval_mode="deterministic")
+```
+
+Desde cero, Pydantic y JSON Schema coinciden en las <R key="frameworks.agree" digits={0} /> salidas del ejemplo. DeepEval lee en modo estricto: da por válidas <R key="deepeval.valid" digits={0} />. Para leer en modo flexible, la librería del curso tiene `extract_json` (`evals4all/metrics/deterministic.py`).
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/05_deterministas/format_validation.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Es de las comprobaciones más fiables: un JSON cumple el esquema o no lo cumple, y la respuesta es siempre la misma. Lo que cambia el resultado son las decisiones: leer en modo estricto o flexible, qué hacer cuando el detector de idioma no decide y dónde poner el umbral de longitud. Escríbelas y no las cambies entre dos evaluaciones que quieras comparar.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Gratis, instantánea y siempre da lo mismo.
+- Caza errores que rompen la aplicación, antes de mirar la calidad.
+- El contrato se escribe una vez y sirve para validar, para la API del LLM y para la documentación.
+
+**Contras**
+
+- No dice nada de si la respuesta es correcta.
+- Las reglas de contenido (idioma, longitud) son alarmas, no diagnósticos.
+- Los textos muy cortos no dan pistas a los detectores de idioma.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Primera red de la familia:** después vienen [coincidencias y patrones](/deterministic/pattern-matching/) y la [comprobación de cifras](/deterministic/figure-check/), que ya miran el contenido.
+- **La longitud como regla** se mide como un clasificador, con [precision y recall](/classification/precision-recall-f1/).
+- **Las salidas estructuradas** de agentes y extracción tienen sus propias métricas (familias 09 y 11, próximamente).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Pydantic: JSON Schema](https://pydantic.dev/docs/validation/latest/concepts/json_schema/).
+- [Understanding JSON Schema](https://json-schema.org/understanding-json-schema/).
+- [DeepEval: JSON Correctness](https://deepeval.com/docs/metrics-json-correctness).
+
+</details>

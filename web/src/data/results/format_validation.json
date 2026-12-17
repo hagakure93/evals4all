@@ -1,0 +1,24 @@
+{
+  "metric": "format_validation",
+  "notebook": "notebooks/05_deterministas/format_validation.ipynb",
+  "values": {
+    "content.caught": 2,
+    "contract.valid": 5,
+    "deepeval.valid": 3,
+    "frameworks.agree": 12,
+    "language.es": 57,
+    "language.none": 3,
+    "length.fn": 1,
+    "length.fp": 4,
+    "length.precision": 0.5,
+    "length.recall": 0.8,
+    "length.tn": 51,
+    "length.tp": 4,
+    "lenient.readable": 9,
+    "outputs": 12,
+    "runs": 60,
+    "runs.valid": 60,
+    "runs.valid_but_failed": 14,
+    "strict.readable": 7
+  }
+}
