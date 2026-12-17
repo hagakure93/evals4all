@@ -1,0 +1,39 @@
+# Ficha de metadatos de la validación de formato (esquema en evals4all/metric_sheet.py).
+id: format_validation
+family: 05_deterministas
+name:
+  es: Validación de formato
+  en: Format validation
+tagline:
+  es: ¿La salida tiene la forma que espera tu aplicación?
+summary:
+  es: >-
+    Comprueba la forma de la salida, no su calidad: que sea un JSON legible, que
+    cumpla el contrato (campos, tipos, valores permitidos) y reglas sencillas como el
+    idioma o la longitud. Es el filtro más barato y fiable, pero un formato válido no
+    dice nada de si la respuesta es correcta.
+formula:
+  es: >-
+    1 si la salida se puede leer y cumple el contrato, 0 si no · sobre muchas
+    salidas, el porcentaje válido
+inputs: [answer]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: true
+detects:
+  es: >-
+    JSON roto o cortado, campos que faltan o sobran, tipos equivocados, valores fuera
+    de la lista y, con reglas añadidas, fuentes que no existen o el idioma equivocado.
+misses:
+  es: >-
+    Todo lo que tiene la forma correcta: una cifra equivocada o una alucinación dentro
+    de un JSON perfecto pasan la validación.
+tools: [pydantic, jsonschema, deepeval]
+relations:
+  complements: [pattern_matching, figure_check]
+notebook: notebooks/05_deterministas/format_validation.ipynb
+references:
+  - https://pydantic.dev/docs/validation/latest/concepts/json_schema/
+  - https://json-schema.org/understanding-json-schema/
+  - https://deepeval.com/docs/metrics-json-correctness

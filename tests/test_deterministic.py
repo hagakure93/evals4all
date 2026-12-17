@@ -8,9 +8,11 @@ import pytest
 from evals4all import data
 from evals4all.metrics.deterministic import (
     contains,
+    extract_json,
     figures,
     fold,
     forbidden,
+    language,
     matches,
     unsupported_figures,
 )
@@ -98,3 +100,22 @@ def test_unsupported_figures_on_the_dataset():
     assert check("q13", "v1", good) == ["3,00 €"]
     # la cifra que repite la pregunta se acepta
     assert "250.000 €" not in check("q16", "v1", [])
+
+
+def test_extract_json_rescues_wrapped_output_but_not_broken_json():
+    ok = '{"action": "answer", "sources": []}'
+    assert extract_json(ok) == {"action": "answer", "sources": []}
+    assert extract_json("```json\n" + ok + "\n```") == {"action": "answer", "sources": []}
+    assert extract_json("Aquí tienes el JSON:\n" + ok) == {"action": "answer", "sources": []}
+    assert extract_json('{"action": "answer",}') is None  # coma final
+    assert extract_json("{'action': 'answer'}") is None  # comillas simples
+    assert extract_json('{"action": "ans') is None  # cortada
+
+
+def test_language():
+    assert language("Desde la app, en Tarjetas → Cambiar PIN. Es gratis.") == "es"
+    assert language("You can change it in the app, for free.") == "en"
+    assert language("2,45 % TIN.") is None  # sin pistas
+    for version in ("v1", "v2"):
+        for run in data.runs(version):
+            assert language(run.answer) in ("es", None)

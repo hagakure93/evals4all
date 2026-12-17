@@ -14,8 +14,14 @@ Cifras:
 - `figures`: las cifras de un texto en formato español («4,00 €», «3.000 €», «1,5 %»),
   con su valor numérico, para comparar «4 €» con «4,00 €».
 - `unsupported_figures`: las cifras de la respuesta que no aparecen en ninguna fuente.
+
+Formato:
+- `extract_json`: el objeto JSON de una salida, aunque venga entre ```json o con texto delante.
+- `language`: «es» o «en» según las palabras más frecuentes de cada idioma, o None si no
+  hay bastantes pistas (pasa con las respuestas muy cortas).
 """
 
+import json
 import re
 import unicodedata
 from collections.abc import Iterable
@@ -96,3 +102,44 @@ def unsupported_figures(
     si el cliente dice «250.000 euros», la respuesta puede repetirlo)."""
     known = [f for text in [*sources, *allowed] for f in figures(text)]
     return [f for f in figures(answer) if not any(f.matches(k) for k in known)]
+
+
+def extract_json(text: str):
+    """El JSON de `text`, o None si no hay forma de leerlo. Prueba, por orden: el texto
+    entero, lo que hay entre ```json y ```, y lo que va de la primera «{» a la última «}».
+    No arregla JSON roto (comas finales, comillas simples, salidas cortadas)."""
+    candidates = [text]
+    if fence := re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL):
+        candidates.append(fence.group(1))
+    start, end = text.find("{"), text.rfind("}")
+    if start != -1 and end > start:
+        candidates.append(text[start : end + 1])
+    for candidate in candidates:
+        try:
+            return json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+    return None
+
+
+# Palabras muy frecuentes que casi solo existen en un idioma (sin tildes, como las deja `fold`).
+_STOPWORDS = {
+    "es": frozenset(
+        {"de", "la", "el", "que", "y", "en", "los", "las", "un", "una", "es", "por"}
+        | {"con", "se", "del", "al", "para", "tu", "te", "lo", "su", "si", "sin"}
+    ),
+    "en": frozenset(
+        {"the", "and", "is", "of", "to", "in", "you", "your", "it", "for", "with"}
+        | {"on", "not", "can", "are", "be", "this", "that"}
+    ),
+}
+
+
+def language(text: str) -> str | None:
+    """El idioma con más palabras frecuentes en `text`, o None si no hay ninguna o hay empate."""
+    words = re.findall(r"[a-z]+", fold(text))
+    counts = {lang: sum(word in stop for word in words) for lang, stop in _STOPWORDS.items()}
+    ranked = sorted(counts.values(), reverse=True)
+    if ranked[0] == 0 or ranked[0] == ranked[1]:
+        return None
+    return max(counts, key=counts.get)
