@@ -1,0 +1,146 @@
+---
+title: MAP (Mean Average Precision)
+description: ¿Están arriba todos los fragmentos que sirven, no solo el primero?
+sidebar:
+  order: 3
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="map" {...props} />;
+
+<MetricCard id="map" />
+
+## La idea
+
+El [MRR](/retrieval/mrr/) solo mira dónde aparece el **primer** fragmento que sirve. Muchas preguntas necesitan **varios**: comparar dos hipotecas o sumar una comisión y un tipo. Si el segundo fragmento llega tarde o no llega, el MRR no se entera.
+
+El MAP mira **todos** los fragmentos relevantes y pregunta, para cada uno: cuando por fin aparece, ¿cuánto ruido había por delante?
+
+Piensa en un examen con dos preguntas buenas escondidas entre otras. No basta con encontrar la primera rápido: la nota depende de lo que tardes en encontrar las dos.
+
+## Cómo se calcula
+
+1. Recorre el ranking. Cada vez que aparece un fragmento relevante, calcula la [Precision@k](/retrieval/precision-recall-at-k/) en esa posición.
+2. Suma esas precisions y divide entre el **total de relevantes** de la pregunta. Los que no aparecen suman 0. Es la **Average Precision** (AP).
+3. El **MAP** es la media de la AP sobre todas las preguntas.
+
+```
+AP   =  ( suma de la Precision@k en la posición de cada relevante ) / total de relevantes
+MAP  =  media de la AP sobre las preguntas
+```
+
+Así, el MAP castiga a la vez lo que **falta** (como el Recall) y lo que llega **tarde** (como el MRR).
+
+Decisiones que cambian el número:
+
+- **Qué cuenta como relevante.** Todos los relevantes pesan igual: con nota ≥ 1, un fragmento de apoyo cuenta tanto como uno imprescindible.
+- **La k.** Con MAP@k, los relevantes que están más allá de la posición k cuentan como ausentes.
+
+## Ejemplo
+
+**El caso.** «quiero un prestamo de 20.000 euros sin domiciliar la nomina, que tipo me aplicais y cobrais comision de apertura?» (q19). Hacen falta dos fragmentos imprescindibles: el préstamo personal y la tarifa de 2026. v1 pone la tarifa buena la última, detrás del folleto de 2025.
+
+| | Relevantes en las posiciones | Cálculo | AP | RR |
+|---|---|---|---|---|
+| v1 | 1 y 5 | (1/1 + 2/5) / 2 | **<R key="q19.v1.ap" />** | <R key="q19.v1.rr" /> |
+| v2 | 1 y 2 | (1/1 + 2/2) / 2 | <R key="q19.v2.ap" /> | <R key="q19.v2.rr" /> |
+
+El MRR da lo mismo a las dos. El MAP ve que v1 hace leer al LLM la tarifa antigua antes que la buena.
+
+**Los que faltan cuentan.** En q03, a v1 le falta uno de los <R key="q03.relevant" digits={0} /> relevantes. Los dos que tiene están en las posiciones 1 y 3, y la suma se divide entre 3: AP = (1 + 2/3) / 3 = <R key="q03.v1.ap" />. Su RR es <R key="q03.v1.rr" />.
+
+**En todo el dataset:**
+
+| | MAP | MRR | Preguntas con AP < 1 | Preguntas con RR < 1 |
+|---|---|---|---|---|
+| v1 | <R key="mean.v1.map" /> | <R key="mean.v1.mrr" /> | <R key="v1.ap_below_one" digits={0} /> | <R key="v1.rr_below_one" digits={0} /> |
+| v2 | <R key="mean.v2.map" /> | <R key="mean.v2.mrr" /> | <R key="v2.ap_below_one" digits={0} /> | <R key="v2.rr_below_one" digits={0} /> |
+
+v2 es perfecta según el MRR, pero el MAP encuentra tres preguntas en las que algún relevante llega detrás de fragmentos que no lo son.
+
+**Su límite.** En q01 (cambiar el PIN), el fragmento con la respuesta está el primero. Lo que baja la AP de v1 a <R key="q01.v1.ap" /> es un fragmento de **apoyo** (nota 1) en la posición 3. Para el LLM, la pregunta está resuelta.
+
+### Lo que nos enseña
+
+- **Acierta** donde el MRR se queda corto: preguntas que necesitan varios fragmentos.
+- **Engaña** cuando los relevantes no valen lo mismo: un fragmento de apoyo mal colocado baja la nota tanto como uno imprescindible.
+
+**Úsalo cuando** las preguntas combinen varios fragmentos y todos importen parecido. **Si unos importan más que otros**, usa el nDCG.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/retrieval.py`):
+
+```python
+from evals4all.metrics.retrieval import average_precision
+
+average_precision(ranking, grades)  # ranking: lista de IDs · grades: {ID: nota de 0 a 3}
+average_precision(ranking, grades, k=5, threshold=3)  # MAP@5, solo imprescindibles
+```
+
+Ragas no tiene un MAP sin LLM. Su Context Precision **con LLM** es una variante: un LLM decide qué fragmentos son útiles y se promedia la Precision@k en la posición de cada uno, dividiendo entre los útiles **recuperados**, no entre todos los que existen. Con notas hechas a mano, lo calculan librerías como `trec_eval` o `ranx`, que el curso no instala por su peso. El laboratorio tiene todos los ejemplos: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/04_recuperacion/map.ipynb).
+
+</details>
+
+<details>
+<summary>MAP y MRR, pregunta a pregunta</summary>
+
+En media, el MAP es menor que el MRR, pero no siempre pregunta a pregunta. En q10, v1 tiene los relevantes en las posiciones 2 y 3: RR = <R key="q10.v1.rr" /> y AP = (1/2 + 2/3) / 2 = <R key="q10.v1.ap" />. El primero llega tarde, pero el segundo va justo detrás, y eso sube la media.
+
+</details>
+
+<details>
+<summary>Contar solo los imprescindibles</summary>
+
+Con nota 3, la AP de v1 en q01 sube a <R key="q01.v1.ap3" /> y el MAP de v1 baja de <R key="mean.v1.map" /> a <R key="threshold3.v1.map" />. Pero entonces los fragmentos de apoyo dejan de contar del todo. Con un umbral, la relevancia es **sí o no**. Para usar las notas tal cual hace falta el nDCG.
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Con <R key="questions" digits={0} /> preguntas, el MAP de v1 tiene un intervalo de confianza del 95 % de <R key="ci.v1.map.low" /> a <R key="ci.v1.map.high" />. La diferencia entre v2 y v1, emparejando cada pregunta consigo misma, va de <R key="ci.diff.low" /> a <R key="ci.diff.high" />.
+
+Un aviso: la AP depende de cuántos relevantes tiene la pregunta. Con uno solo, solo puede valer 1, 1/2, 1/3…; con cuatro hay muchos más valores intermedios. Al hacer la media, todas las preguntas pesan lo mismo.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Mira todos los fragmentos relevantes, no solo el primero.
+- Castiga a la vez lo que falta y lo que llega tarde.
+- Es la métrica clásica de los buscadores: muy comparable entre trabajos.
+
+**Contras**
+
+- Todos los relevantes pesan igual, aunque unos importen más.
+- Más difícil de explicar que el MRR o el Recall@k.
+- Su valor depende de cuántos relevantes tiene cada pregunta.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Generaliza el [MRR](/retrieval/mrr/):** si una pregunta tiene un solo relevante, su AP es su RR.
+- **Está hecho de [Precision@k](/retrieval/precision-recall-at-k/):** una en la posición de cada relevante.
+- **No confundir** con la Context Precision de Ragas con LLM, que es una variante con otro denominador: la vimos en el [puente RAG](/classification/rag-bridge/).
+- **Lo completa el nDCG**, que usa las notas de relevancia en lugar de un sí o un no (ficha próximamente).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [*Evaluation measures (information retrieval)*: *Mean average precision*, en Wikipedia](https://en.wikipedia.org/wiki/Evaluation_measures_(information_retrieval)#Mean_average_precision).
+- [Ragas: Context Precision](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/).
+
+</details>

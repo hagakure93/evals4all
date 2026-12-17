@@ -1,0 +1,39 @@
+# Ficha de metadatos del MAP (esquema en evals4all/metric_sheet.py).
+id: map
+family: 04_recuperacion
+name:
+  es: MAP (Mean Average Precision)
+  en: MAP (Mean Average Precision)
+tagline:
+  es: ¿Están arriba todos los fragmentos que sirven, no solo el primero?
+summary:
+  es: >-
+    Recorre el ranking y, en la posición de cada fragmento relevante, calcula la
+    Precision@k. La Average Precision suma esas precisions y divide entre el total de
+    relevantes, así que los que faltan cuentan como 0. El MAP es la media sobre las
+    preguntas.
+formula:
+  es: >-
+    AP = suma de la Precision@k en la posición de cada relevante / total de relevantes ·
+    MAP = media de la AP sobre las preguntas
+inputs: [context, labels]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+underlying: precision
+detects:
+  es: >-
+    Que algún fragmento necesario llegue tarde o no llegue, aunque el primero esté bien
+    colocado.
+misses:
+  es: >-
+    La diferencia entre un fragmento imprescindible y uno de apoyo: con un umbral, la
+    relevancia es sí o no.
+relations:
+  confused_with: [mrr]
+  complements: [precision_recall_at_k, ndcg]
+notebook: notebooks/04_recuperacion/map.ipynb
+references:
+  - https://en.wikipedia.org/wiki/Evaluation_measures_(information_retrieval)#Mean_average_precision
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/
