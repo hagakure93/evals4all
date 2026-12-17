@@ -1,0 +1,4 @@
+# css-what < 8.1.0 tiene 3 avisos de seguridad (Dependabot). Llega por astro → svgo → css-select
+# y solo se usa al compilar. Se fuerza la versión corregida hasta que Astro la actualice.
+overrides:
+  css-what: ^8.1.0
