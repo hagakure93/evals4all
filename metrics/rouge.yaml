@@ -1,0 +1,39 @@
+# Ficha de metadatos de ROUGE (esquema en evals4all/metric_sheet.py).
+id: rouge
+family: 02_lexicas
+name:
+  es: ROUGE
+  en: ROUGE
+tagline:
+  es: ¿Cuánto de la referencia aparece en la respuesta?
+summary:
+  es: >-
+    Cuenta las palabras (ROUGE-1), las parejas de palabras (ROUGE-2) o la secuencia en
+    orden más larga (ROUGE-L) que comparten la respuesta y la referencia. Nació para
+    resúmenes y su cifra principal es el recall: cuánto de la referencia ha recogido la
+    respuesta.
+formula:
+  es: >-
+    recall = n-gramas compartidos / n-gramas de la referencia · precision = n-gramas
+    compartidos / n-gramas de la respuesta · F1 = su media armónica
+inputs: [answer, reference]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+underlying: recall
+detects:
+  es: Respuestas incompletas, que dejan fuera parte de la referencia.
+misses:
+  es: >-
+    Lo que la respuesta añade de más, aunque sea falso, y las paráfrasis correctas con
+    otras palabras.
+tools: [rouge-score, ragas]
+relations:
+  confused_with: [bleu]
+  complements: [exact_match]
+notebook: notebooks/02_lexicas/rouge.ipynb
+references:
+  - https://aclanthology.org/W04-1013/
+  - https://github.com/google-research/google-research/tree/master/rouge
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/traditional/

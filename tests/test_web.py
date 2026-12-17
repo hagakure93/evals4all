@@ -1,12 +1,13 @@
-"""Coherencia entre la web (web/) y la librería: familias, rutas y páginas."""
+"""Coherencia entre la web (web/) y el resto del repositorio: familias, páginas y erratas."""
 
 import json
 import re
 
+import yaml
 from conftest import ROOT
 from test_runs import CORE_FAMILIES
 
-from evals4all.metric_sheet import FAMILIES
+from evals4all.metric_sheet import FAMILIES, all_metric_ids, load_metric
 
 WEB = ROOT / "web"
 FAMILIES_JSON = json.loads((WEB / "src/data/families.json").read_text(encoding="utf-8"))
@@ -38,3 +39,58 @@ def test_spanish_is_the_root_locale():
     config = (WEB / "astro.config.mjs").read_text(encoding="utf-8")
     assert "root: { label: 'Español', lang: 'es' }" in config
     assert "base: '/'" in config
+
+
+def test_every_metric_sheet_has_a_page_and_results():
+    """Cada metrics/<id>.yaml tiene su ficha en la web y los resultados de su laboratorio."""
+    slugs = {f["id"]: f["slug"] for f in FAMILIES_JSON}
+    for metric_id in all_metric_ids():
+        sheet = load_metric(metric_id)
+        route = metric_id.replace("_", "-")  # D-045: rutas en inglés y con guiones
+        page = WEB / "src/content/docs" / slugs[sheet["family"]] / f"{route}.mdx"
+        assert page.is_file(), f"falta la ficha {page.relative_to(ROOT)}"
+        assert f'<MetricCard id="{metric_id}" />' in page.read_text(encoding="utf-8")
+        if "notebook" in sheet:
+            assert (ROOT / sheet["notebook"]).is_file(), sheet["notebook"]
+            results = WEB / "src/data/results" / f"{metric_id}.json"
+            assert results.is_file(), f"ejecuta {sheet['notebook']} para generar {results.name}"
+
+
+# ─── Erratas (D-042) ──────────────────────────────────────────────────────────
+ISSUE_TEMPLATES = ROOT / ".github/ISSUE_TEMPLATE"
+ERRATA_LINK = WEB / "src/components/ErrataLink.astro"
+
+
+def test_errata_is_the_only_way_to_open_an_issue():
+    config = yaml.safe_load((ISSUE_TEMPLATES / "config.yml").read_text(encoding="utf-8"))
+    assert config["blank_issues_enabled"] is False
+    templates = sorted(p.name for p in ISSUE_TEMPLATES.glob("*.yml") if p.name != "config.yml")
+    assert templates == ["errata.yml"]
+
+
+def test_errata_link_prefills_the_template():
+    """El enlace del pie abre la plantilla y rellena la página con el «id» de su campo."""
+    template = yaml.safe_load((ISSUE_TEMPLATES / "errata.yml").read_text(encoding="utf-8"))
+    fields = {f["id"]: f for f in template["body"] if "id" in f}
+    assert fields["pagina"]["type"] == "input"
+    assert fields["pagina"]["validations"]["required"] is True
+
+    link = ERRATA_LINK.read_text(encoding="utf-8")
+    assert "const TEMPLATE = 'errata.yml';" in link
+    assert "pagina: page," in link
+
+    config = (WEB / "astro.config.mjs").read_text(encoding="utf-8")
+    assert "EditLink: './src/components/ErrataLink.astro'" in config
+
+
+# ─── Estilo (D-068) ───────────────────────────────────────────────────────────
+EMOJI = re.compile("[\U0001f300-\U0001faff☀-➿]")
+
+
+def test_web_pages_have_no_emojis():
+    """D-068: en la web, la jerarquía se marca con tipografía, no con emojis."""
+    sources = [*(WEB / "src/content/docs").rglob("*.md*"), *(WEB / "src/components").glob("*")]
+    for path in sources:
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            found = EMOJI.findall(line)
+            assert not found, f"{path.relative_to(ROOT)}:{n}: {found}"

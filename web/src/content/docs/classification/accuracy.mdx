@@ -1,0 +1,140 @@
+---
+title: Accuracy (exactitud)
+description: ¿Qué proporción de casos acierta, y por qué ese número engaña?
+sidebar:
+  order: 2
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+<MetricCard id="accuracy" />
+
+## La idea
+
+La accuracy es la métrica más intuitiva: de todos los casos, ¿en cuántos acertó el clasificador? Precisamente por eso es la más traicionera.
+
+Piensa en un detector de incendios que **nunca** suena. En una ciudad donde casi nunca hay fuego, acierta el 99,9 % de los días, y no sirve para nada. La accuracy cuenta igual el acierto de no sonar un martes tranquilo que el de sonar en un incendio. Si un tipo de caso es mucho más frecuente que el otro, ese tipo decide la nota.
+
+{/* TODO animación (fase 2): una barra de accuracy que apenas se mueve mientras se escapan los casos positivos. */}
+
+## Cómo se calcula
+
+A partir de la [matriz de confusión](/classification/confusion-matrix/):
+
+```
+accuracy  =  (VP + VN) / total
+```
+
+Los dos tipos de acierto (VP y VN) suman igual, y los dos tipos de error (FP y FN) restan igual.
+
+**La trampa, en una fórmula.** Una regla que dice siempre «no» tiene VP = 0 y FP = 0, así que su accuracy es VN / total: exactamente la proporción de negativos. No depende del clasificador, sino del dataset.
+
+**El remedio: accuracy equilibrada.** Calcula los aciertos **dentro de cada clase** y hace la media:
+
+```
+accuracy equilibrada  =  ( VP / (VP + FN)  +  VN / (VN + FP) ) / 2
+```
+
+Cada clase pesa lo mismo, sea cual sea su tamaño. Una regla que dice siempre lo mismo saca 0,5, y para pasar de ahí hay que acertar en las dos clases.
+
+## Ejemplo
+
+**El caso.** Usamos el mismo clasificador que en la ficha de la matriz de confusión: la decisión del asistente de Banco Pycoin de **abstenerse** cuando la pregunta no tiene respuesta en la documentación o no es asunto del banco. Solo <Result metric="confusion_matrix" key="positives" digits={0} /> de las <Result metric="confusion_matrix" key="total" digits={0} /> preguntas deberían provocar una abstención.
+
+| Clasificador | Accuracy | Accuracy equilibrada |
+|---|---|---|
+| v1 | <Result metric="accuracy" key="v1.accuracy" /> | <Result metric="accuracy" key="v1.balanced" /> |
+| v2 | <Result metric="accuracy" key="v2.accuracy" /> | <Result metric="accuracy" key="v2.balanced" /> |
+| **Nunca se abstiene** | **<Result metric="accuracy" key="never.accuracy" />** | **<Result metric="accuracy" key="never.balanced" />** |
+
+**Paso a paso, v1.** Acierta <Result metric="confusion_matrix" key="v1.tp" digits={0} /> abstenciones (VP) y <Result metric="confusion_matrix" key="v1.tn" digits={0} /> respuestas (VN) de <Result metric="confusion_matrix" key="total" digits={0} />: (<Result metric="confusion_matrix" key="v1.tp" digits={0} /> + <Result metric="confusion_matrix" key="v1.tn" digits={0} />) / <Result metric="confusion_matrix" key="total" digits={0} /> = <Result metric="accuracy" key="v1.accuracy" />. Pero de las <Result metric="confusion_matrix" key="positives" digits={0} /> preguntas en las que debía abstenerse, solo acierta <Result metric="confusion_matrix" key="v1.tp" digits={0} />, y la accuracy equilibrada lo refleja: (<Result metric="confusion_matrix" key="v1.tp" digits={0} />/<Result metric="confusion_matrix" key="positives" digits={0} /> + <Result metric="confusion_matrix" key="v1.tn" digits={0} />/<Result metric="accuracy" key="negatives" digits={0} />) / 2 = <Result metric="accuracy" key="v1.balanced" />.
+
+**La regla que nunca se abstiene** saca <Result metric="accuracy" key="never.accuracy" /> sin detectar ni una abstención, porque la gran mayoría de las preguntas deben responderse. La accuracy de v1 apenas supera la de no hacer nada, y la de v2 apenas se distingue de la de v1, aunque v2 detecta todas las abstenciones y v1 solo la mitad.
+
+**La misma regla, notas distintas.** Un juez automático que aprueba todas las respuestas, sin leerlas, saca <Result metric="accuracy" key="always_pass.v1" /> con v1 y <Result metric="accuracy" key="always_pass.v2" /> con v2, comparado con la anotadora humana estricta. Es igual de inútil en los dos casos: solo cambia cuántas respuestas merecían aprobar. Cuanto mejor es el sistema evaluado, mejor parece un juez perezoso.
+
+### Lo que nos enseña
+
+- **Acierta** cuando las dos clases tienen un tamaño parecido y los dos errores cuestan lo mismo.
+- **Engaña** cuando una clase domina: la clase grande decide la nota y los errores de la pequeña casi no la mueven.
+
+**Úsala cuando** las clases estén equilibradas, y da siempre la proporción de cada una junto al número. **No te fíes** de ella cuando lo que te importa detectar es raro, como las abstenciones, los fraudes o las alucinaciones: usa la accuracy equilibrada, o precision y recall.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/classification.py`):
+
+```python
+from evals4all.metrics.classification import accuracy, balanced_accuracy, confusion_matrix
+
+m = confusion_matrix(truth, predicted)
+accuracy(m), balanced_accuracy(m)
+```
+
+Con `scikit-learn`:
+
+```python
+from sklearn.metrics import accuracy_score, balanced_accuracy_score
+
+accuracy_score(truth, predicted), balanced_accuracy_score(truth, predicted)
+```
+
+El laboratorio compara v1, v2 y la regla que nunca se abstiene, y mide a la anotadora indulgente como si fuera un juez automático: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/01_clasificacion/accuracy.ipynb).
+
+</details>
+
+<details>
+<summary>Un juez que parece bueno</summary>
+
+La trampa es especialmente peligrosa cuando se evalúa a un **juez automático**. Si tomamos a la anotadora estricta como verdad y a la indulgente como «juez», en v2 la indulgente coincide en el <Result metric="accuracy" key="annotator_b.v2.accuracy" percent digits={0} /> de los casos. Su accuracy equilibrada es <Result metric="accuracy" key="annotator_b.v2.balanced" />: no detecta **ninguna** de las respuestas que la estricta suspende.
+
+Como v2 es buena, casi todas sus respuestas merecen aprobar, y un juez que aprueba de más parece fiable justo cuando no sirve para encontrar fallos. La ficha «Evaluar al evaluador» (familia LLM-as-a-judge) vuelve sobre esto con TPR y TNR.
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Con bootstrap sobre las 30 preguntas, la accuracy de v1 es <Result metric="accuracy" key="v1.accuracy" /> (IC 95 %: <Result metric="accuracy" key="v1.accuracy.ci_low" /> a <Result metric="accuracy" key="v1.accuracy.ci_high" />) y la de v2, <Result metric="accuracy" key="v2.accuracy" /> (<Result metric="accuracy" key="v2.accuracy.ci_low" /> a <Result metric="accuracy" key="v2.accuracy.ci_high" />).
+
+La diferencia emparejada, v2 − v1, es <Result metric="accuracy" key="diff.mean" />, con un intervalo de <Result metric="accuracy" key="diff.ci_low" /> a <Result metric="accuracy" key="diff.ci_high" />. **Incluye el 0**: la accuracy no permite afirmar que v2 sea mejor, aunque la matriz muestra que v2 no se deja ninguna abstención y v1 se deja la mitad. Cuando la clase que importa es pequeña, la accuracy la diluye entre muchos aciertos fáciles.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Se entiende sin explicación.
+- Resume la matriz en un solo número.
+- Es útil con clases equilibradas y errores de coste parecido.
+
+**Contras**
+
+- La clase mayoritaria decide la nota.
+- No distingue entre falsos positivos y falsos negativos.
+- No se puede comparar entre datasets con proporciones distintas.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Sale de** la [matriz de confusión](/classification/confusion-matrix/): suma su diagonal.
+- **Se corrige con** la accuracy equilibrada, que es la media del recall de cada clase.
+- **Se complementa con** [precision, recall y F1](/classification/precision-recall-f1/), que miran solo la clase positiva.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Documentación de `scikit-learn`: accuracy](https://scikit-learn.org/stable/modules/model_evaluation.html#accuracy-score).
+- [Documentación de `scikit-learn`: accuracy equilibrada](https://scikit-learn.org/stable/modules/model_evaluation.html#balanced-accuracy-score).
+
+</details>

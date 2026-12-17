@@ -1,0 +1,26 @@
+{
+  "metric": "accuracy",
+  "notebook": "notebooks/01_clasificacion/accuracy.ipynb",
+  "values": {
+    "always_pass.v1": 0.4667,
+    "always_pass.v2": 0.8333,
+    "annotator_b.v1.accuracy": 0.9333,
+    "annotator_b.v1.balanced": 0.9375,
+    "annotator_b.v2.accuracy": 0.8,
+    "annotator_b.v2.balanced": 0.48,
+    "diff.ci_high": 0.1667,
+    "diff.ci_low": -0.1,
+    "diff.mean": 0.0333,
+    "negatives": 24,
+    "never.accuracy": 0.8,
+    "never.balanced": 0.5,
+    "v1.accuracy": 0.9,
+    "v1.accuracy.ci_high": 1.0,
+    "v1.accuracy.ci_low": 0.8,
+    "v1.balanced": 0.75,
+    "v2.accuracy": 0.9333,
+    "v2.accuracy.ci_high": 1.0,
+    "v2.accuracy.ci_low": 0.8333,
+    "v2.balanced": 0.9583
+  }
+}

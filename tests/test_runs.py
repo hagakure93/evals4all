@@ -60,6 +60,19 @@ def test_runs_match_golden(version):
         assert r["feedback"] in {"up", "down", None}
 
 
+def test_actions():
+    """La acción de cada respuesta, con la que la abstención se evalúa como un clasificador."""
+    from evals4all.data import ACTIONS
+
+    for version, runs in RUNS.items():
+        for r in runs:
+            assert r["action"] in ACTIONS
+            if r["answer_variant"] != "abstention":
+                assert r["action"] in {"answer", "refuse"}, (r["id"], version)
+    refusals = {(r["id"], v) for v, runs in RUNS.items() for r in runs if r["action"] == "refuse"}
+    assert refusals == {("q08", "v2"), ("q21", "v2")}, "v2 rechaza de más en q08 y q21"
+
+
 def test_two_annotators_per_run():
     seen: dict[tuple[str, str], set[str]] = {}
     for label in LABELS:

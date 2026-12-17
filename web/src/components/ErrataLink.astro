@@ -1,0 +1,43 @@
+---
+// Enlace «¿Has visto un error?» al pie de cada página (D-042). Sustituye al EditLink de
+// Starlight: no se aceptan pull requests externos, solo avisos de errata.
+//
+// Abre la plantilla .github/ISSUE_TEMPLATE/errata.yml con el título y la página ya rellenos:
+// GitHub rellena cada campo del formulario cuyo «id» llega como parámetro de la URL.
+import { Icon } from '@astrojs/starlight/components';
+
+const REPOSITORY = 'https://github.com/hagakure93/evals4all';
+const TEMPLATE = 'errata.yml';
+
+const LABELS: Record<string, string> = {
+	es: '¿Has visto un error?',
+	en: 'Spotted a mistake?',
+	'zh-CN': '发现错误？',
+};
+
+const { lang, entry } = Astro.locals.starlightRoute;
+const page = new URL(Astro.url.pathname, Astro.site).href;
+const params = new URLSearchParams({
+	template: TEMPLATE,
+	title: `[Errata] ${entry.data.title}`,
+	pagina: page,
+});
+const href = `${REPOSITORY}/issues/new?${params}`;
+---
+
+<a href={href} class="sl-flex print:hidden" rel="noopener">
+	<Icon name="error" size="1.2em" />
+	{LABELS[lang] ?? LABELS.es}
+</a>
+
+<style>
+	a {
+		gap: 0.5rem;
+		align-items: center;
+		text-decoration: none;
+		color: var(--sl-color-gray-3);
+	}
+	a:hover {
+		color: var(--sl-color-white);
+	}
+</style>

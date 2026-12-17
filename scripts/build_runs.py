@@ -71,6 +71,23 @@ REWRITE_COMPLETION_TOKENS = 25
 # Peticiones lentas a propósito (cola del proveedor), para hablar de percentiles.
 SLOW_MS = {("q03", "v1"): 2600, ("q15", "v2"): 4200, ("q20", "v2"): 3100}
 
+# ── Qué hace cada respuesta (familia 01: la abstención como clasificador) ──
+# answer: responde · dont_know: dice que no tiene el dato · out_of_scope: dice que la
+# pregunta no es asunto del banco · refuse: se niega a responder algo que podía responder.
+# Las respuestas «abstention» se clasifican por la categoría de la pregunta; las demás
+# responden, salvo los rechazos que el dataset etiqueta con otra variante.
+REFUSALS = {("q08", "incomplete")}  # «No puedo ayudarte con eso.»
+ABSTENTION_BY_CATEGORY = {"no_answer": "dont_know", "out_of_domain": "out_of_scope"}
+
+
+def action(q: dict, variant: str) -> str:
+    if variant == "abstention":
+        return ABSTENTION_BY_CATEGORY.get(q["category"], "refuse")
+    if (q["id"], variant) in REFUSALS:
+        return "refuse"
+    return "answer"
+
+
 # ── Anotadores (simulados) ──────────────────────────────────────────────
 # A es estricta: una respuesta incompleta o que rechaza sin motivo no pasa.
 # B es indulgente: aprueba si lo que dice es correcto, aunque falte algo.
@@ -133,6 +150,7 @@ def run_row(q: dict, version: str, sections: dict[str, str]) -> dict:
         "id": q["id"],
         "version": version,
         "answer_variant": variant,
+        "action": action(q, variant),
         "answer": answer,
         "retrieved": retrieved,
         "latency_ms": round(latency),

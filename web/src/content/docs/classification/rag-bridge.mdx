@@ -1,0 +1,153 @@
+---
+title: "Puente: las métricas RAG son precision y recall disfrazadas"
+description: ¿Qué se está clasificando en realidad?
+sidebar:
+  order: 6
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="rag_bridge" {...props} />;
+
+<MetricCard id="rag_bridge" />
+
+## La idea
+
+Las métricas de un RAG tienen nombres nuevos (Context Precision, Faithfulness, Factual Correctness…), pero casi todas hacen la misma cuenta que esta familia: **una precision, un recall o una F1**. Lo único que cambia es **qué se clasifica**.
+
+Piensa en un examen de «marca las respuestas correctas». Puedes puntuarlo por las casillas que marcaste bien (precision) o por las correctas que encontraste (recall). Da igual que las casillas sean fragmentos de documentación o frases de una respuesta: la cuenta es la misma.
+
+Ante cualquier métrica RAG, haz tres preguntas:
+
+1. **¿Qué se clasifica?** Fragmentos recuperados, afirmaciones de la respuesta…
+2. **¿Qué es «decir sí»?** Recuperar el fragmento, hacer la afirmación…
+3. **¿Qué es «ser sí»?** Que el fragmento sea relevante, que la afirmación esté en la referencia…
+
+Con eso sabes qué errores ve la métrica y cuáles no.
+
+{/* TODO animación (fase 2): la misma matriz de 2 × 2 va cambiando de unidad: preguntas, fragmentos, afirmaciones. */}
+
+## Cómo se calcula
+
+| Métrica | Qué se clasifica | «Dice sí» | «Es sí» | En el fondo |
+|---|---|---|---|---|
+| Precision@k | fragmentos | está entre los k recuperados | es relevante | precision |
+| Recall@k | fragmentos | está entre los k recuperados | es relevante | recall |
+| Context Precision | fragmentos, por puesto | está entre los recuperados | es relevante | precision ponderada por la posición |
+| Context Recall | afirmaciones de la referencia | el contexto la respalda | está en la referencia | recall |
+| Faithfulness | afirmaciones de la respuesta | la respuesta la hace | el contexto la respalda | precision |
+| Factual Correctness | afirmaciones de la respuesta | la respuesta la hace | está en la referencia | precision, recall o F1 |
+
+Dos cosas cambian respecto a un clasificador normal:
+
+- **Los verdaderos negativos son enormes o no existen.** En recuperación, casi todo el corpus es «no relevante y no recuperado». En afirmaciones, no tiene sentido contar «lo que no dijo y no tocaba decir». Por eso ninguna métrica RAG usa la [accuracy](/classification/accuracy/).
+- **Alguien tiene que decidir la verdad.** Qué fragmento es relevante, cómo se parte una respuesta en afirmaciones, si una afirmación está respaldada. En Ragas lo hace un LLM; en este curso, el dataset dorado o la anotación a mano.
+
+Decisiones que cambian el número:
+
+- **Qué cuenta como relevante**, si la relevancia es graduada (de 0 a 3, por ejemplo).
+- **Cuántos fragmentos (k)** se miden: k hace de umbral del buscador. Con k pequeño sube la precision y baja el recall.
+
+## Ejemplo
+
+**El caso.** Un cliente de Banco Pycoin pregunta: «si domicilio la nómina y contrato el seguro de hogar, ¿qué tipo me queda en la hipoteca fija?». Hay <R key="q03.relevant" digits={0} /> fragmentos relevantes en un corpus de <R key="corpus" digits={0} />. Uno es imprescindible: el de las **bonificaciones**.
+
+**La recuperación, como clasificador de fragmentos** (k = 5)
+
+| | VP | FP | FN | Precision@5 | Recall@5 | Accuracy |
+|---|---|---|---|---|---|---|
+| v1 | <R key="q03.v1.tp" digits={0} /> | <R key="q03.v1.fp" digits={0} /> | **<R key="q03.v1.fn" digits={0} />** | <R key="q03.v1.precision" /> | **<R key="q03.v1.recall" />** | <R key="q03.v1.accuracy" /> |
+| v2 | <R key="q03.v2.tp" digits={0} /> | <R key="q03.v2.fp" digits={0} /> | <R key="q03.v2.fn" digits={0} /> | <R key="q03.v2.precision" /> | <R key="q03.v2.recall" /> | <R key="q03.v2.accuracy" /> |
+
+**Paso a paso.** v1 recupera <R key="q03.v1.tp" digits={0} /> de los <R key="q03.relevant" digits={0} /> relevantes: recall <R key="q03.v1.tp" digits={0} /> / <R key="q03.relevant" digits={0} /> = <R key="q03.v1.recall" />. Se le escapa el de las bonificaciones, y responde «2,45 % TIN», el tipo con **todas** las bonificaciones, que no es el de esta pregunta. v2 recupera los <R key="q03.relevant" digits={0} /> y responde bien: 2,65 %.
+
+La accuracy no sirve: un buscador que **no recupera nada** saca <R key="q03.nothing.accuracy" />, más que los dos.
+
+**El orden.** Context Precision premia que los relevantes salgan arriba: hace la media de la precision en cada puesto donde hay uno. v1 los tiene en los puestos 1 y 3 (<R key="q03.v1.context_precision" />); v2, en el 1, el 2 y el 4 (<R key="q03.v2.context_precision" />).
+
+**Las respuestas, como clasificador de afirmaciones.** Factual Correctness parte la respuesta y la referencia en afirmaciones y las cruza. Dos respuestas de v1 fallan de forma opuesta:
+
+| Pregunta | La respuesta de v1 | VP | FP | FN | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|---|
+| ¿Qué necesito para abrir una cuenta? | añade un requisito falso: «domiciliar una nómina» | <R key="claims.q12.tp" digits={0} /> | **<R key="claims.q12.fp" digits={0} />** | <R key="claims.q12.fn" digits={0} /> | <R key="claims.q12.precision" /> | <R key="claims.q12.recall" /> | <R key="claims.q12.f1" /> |
+| ¿Qué diferencia hay entre la hipoteca fija y la mixta? | solo habla de la fija | <R key="claims.q20.tp" digits={0} /> | <R key="claims.q20.fp" digits={0} /> | **<R key="claims.q20.fn" digits={0} />** | <R key="claims.q20.precision" /> | <R key="claims.q20.recall" /> | <R key="claims.q20.f1" /> |
+
+La primera dice todo lo que debía y algo falso. La segunda no dice nada falso, pero se deja <R key="claims.q20.fn" digits={0} /> afirmaciones de la referencia. Una métrica que solo mire la precision, como Faithfulness, aprobaría la segunda con un <R key="claims.q20.precision" />.
+
+### Lo que nos enseña
+
+- **Aciertan** cuando se elige la métrica según el error que preocupa: recall si preocupa dejarse información; precision si preocupa decir algo falso.
+- **Engañan** si se da solo una mitad: una Faithfulness perfecta no dice que la respuesta esté completa.
+
+**Úsalo cuando** te encuentres una métrica RAG nueva: busca qué clasifica y qué lado de la matriz mira. **No te fíes** de un ejemplo de una sola pregunta para comparar versiones: en las <R key="all.questions" digits={0} /> preguntas con algún fragmento relevante, el Recall@5 medio es <R key="all.v1.recall" /> en v1 y <R key="all.v2.recall" /> en v2.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+La recuperación como matriz de confusión, con la implementación del curso:
+
+```python
+from evals4all import data
+from evals4all.metrics.classification import ConfusionMatrix, precision, recall
+
+q = data.question("q03")
+retrieved = set(q.retrieved["v1"][:5])
+relevant = {c for c, grade in q.relevant_docs.items() if grade >= 1}
+tp, fp, fn = len(retrieved & relevant), len(retrieved - relevant), len(relevant - retrieved)
+m = ConfusionMatrix(tp=tp, fp=fp, fn=fn, tn=len(data.corpus()) - tp - fp - fn)
+precision(m), recall(m)  # Precision@5 y Recall@5
+```
+
+Con Ragas, un LLM parte las afirmaciones y decide la relevancia (`ContextPrecision`, `ContextRecall`, `Faithfulness`, `FactualCorrectness`); lo veremos en la familia RAG.
+
+El laboratorio prueba distintos umbrales de relevancia y distintos k: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/01_clasificacion/rag_bridge.ipynb).
+
+</details>
+
+<details>
+<summary>Por qué la precision de recuperación suele ser baja</summary>
+
+En todo el dataset, la Precision@5 media es <R key="all.v1.precision" /> en v1 y <R key="all.v2.precision" /> en v2. No es que el buscador sea malo: casi todas las preguntas tienen uno o dos fragmentos relevantes y el buscador siempre devuelve cinco. Con un solo relevante, la Precision@5 no puede pasar de 0,2.
+
+Por eso, en RAG, suele importar más el recall: lo que no se recupera, el LLM no lo puede usar. v1 tiene recall perfecto en <R key="all.v1.perfect_recall" digits={0} /> de las <R key="all.questions" digits={0} /> preguntas; v2, en <R key="all.v2.perfect_recall" digits={0} />.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Una sola idea sirve para leer casi todas las métricas RAG.
+- Dice qué error ve cada métrica y cuál no.
+- Las cuentas son sencillas; lo difícil es decidir la verdad.
+
+**Contras**
+
+- Las métricas con LLM añaden su propio error: separar afirmaciones y juzgarlas no es exacto.
+- La relevancia graduada obliga a elegir un umbral.
+- Precision y recall no miran el orden; hacen falta métricas de ranking.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Aplica** [precision, recall y F1](/classification/precision-recall-f1/) a fragmentos y afirmaciones.
+- **Explica** por qué la [accuracy](/classification/accuracy/) no aparece en las métricas RAG.
+- **Continúa** en las métricas de recuperación y ranking (MRR, MAP, nDCG) y en las métricas RAG de Ragas (fichas próximamente).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Ragas: Context Precision](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/).
+- [Ragas: Context Recall](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/).
+- [Ragas: Factual Correctness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/factual_correctness/).
+- [Ragas: Faithfulness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/).
+
+</details>

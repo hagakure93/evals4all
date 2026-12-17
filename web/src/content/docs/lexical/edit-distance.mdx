@@ -1,0 +1,149 @@
+---
+title: Distancia de edición, WER y CER
+description: ¿Cuántos cambios separan la respuesta de la referencia?
+sidebar:
+  order: 5
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="edit_distance" {...props} />;
+
+<MetricCard id="edit_distance" />
+
+## La idea
+
+La distancia de edición cuenta **cuántos cambios** hay que hacer para convertir la respuesta en la referencia. Hay tres cambios posibles: **sustituir** un elemento por otro, **borrar** uno que sobra o **insertar** uno que falta. Los elementos pueden ser palabras o letras.
+
+Piensa en un profesor que corrige un dictado. No se pregunta si el alumno ha entendido el texto: cuenta las faltas. Una tilde olvidada y una palabra cambiada son una falta cada una.
+
+Es la métrica clásica de dos tareas en las que el texto **debe** ser literalmente igual: pasar voz a texto (*speech-to-text*) y leer texto de una imagen (OCR).
+
+## Cómo se calcula
+
+1. **Alinear:** se busca la forma de convertir un texto en el otro con el **mínimo** de cambios. Se resuelve con una tabla (programación dinámica). Ese mínimo es la **distancia de Levenshtein**.
+2. **Normalizar:** se divide entre la longitud de la **referencia**.
+
+```
+WER  =  (sustituciones + borrados + inserciones) / palabras de la referencia
+CER  =  lo mismo, con caracteres
+```
+
+- **WER** (*word error rate*): en palabras. La de la transcripción de voz.
+- **CER** (*character error rate*): en caracteres. La del OCR.
+- **Similitud:** 1 − distancia / longitud del texto más largo. Es la versión acotada entre 0 y 1.
+
+Ojo: la WER y la CER **no tienen techo**. Si la respuesta añade muchas palabras, las inserciones hacen que pasen de 1.
+
+Decisiones que cambian el número:
+
+- **La normalización.** Mayúsculas, puntuación y tildes. `jiwer` por defecto parte por espacios y no normaliza nada: «app,» y «app» son palabras distintas.
+- **El orden de los argumentos.** La WER divide entre la referencia, así que no es simétrica. `jiwer` recibe primero la referencia.
+
+## Ejemplo
+
+**El caso.** Las respuestas a «como cambio el pin de la tarjeta?»:
+
+| Respuesta | Inserciones | WER | CER | Similitud |
+|---|---|---|---|---|
+| La referencia, tal cual | <R key="q01.good.insertions" digits={0} /> | <R key="q01.good.wer" /> | <R key="q01.good.cer" /> | <R key="q01.good.similarity" /> |
+| Paráfrasis correcta | <R key="q01.paraphrase.insertions" digits={0} /> | **<R key="q01.paraphrase.wer" />** | <R key="q01.paraphrase.cer" /> | <R key="q01.paraphrase.similarity" /> |
+| «Desde la app» (incompleta) | <R key="q01.incomplete.insertions" digits={0} /> | <R key="q01.incomplete.wer" /> | <R key="q01.incomplete.cer" /> | <R key="q01.incomplete.similarity" /> |
+| Inventada | <R key="q01.hallucinated.insertions" digits={0} /> | <R key="q01.hallucinated.wer" /> | <R key="q01.hallucinated.cer" /> | <R key="q01.hallucinated.similarity" /> |
+
+La paráfrasis correcta es la **peor** de todas: tiene más «errores» que palabras la referencia. La WER mide cuánto hay que editar, no si la respuesta es correcta.
+
+**Donde tiene sentido: una transcripción.** Si Banco Pycoin atendiera por teléfono, un sistema de voz pasaría a texto lo que dice el cliente: «si domicilio la nomina y contrato el seguro de hogar que tipo me queda en la hipoteca fija» (<R key="asr.words" digits={0} /> palabras). Simulamos tres transcripciones con un fallo cada una:
+
+| Transcripción | WER | WER sin tildes |
+|---|---|---|
+| Con tildes («nómina», «qué») | <R key="asr.accents.wer" /> | <R key="asr.accents.wer_no_accents" /> |
+| «fija» → «vieja» | <R key="asr.swap.wer" /> | <R key="asr.swap.wer_no_accents" /> |
+| Pierde «de hogar» | <R key="asr.drop.wer" /> | <R key="asr.drop.wer_no_accents" /> |
+
+Las tildes no cambian nada, pero cuentan como errores si no se normaliza. Cambiar «fija» por «vieja» es **un solo** error, y cambia la pregunta entera. Perder «de hogar» son dos, y el cliente ya no menciona el seguro que le baja el tipo.
+
+**Campos cortos.** La CER de una errata («nomina» por «nómina») es <R key="field.typo.cer" />. La de una cuota de 3,00 € en lugar de 4,00 € también es <R key="field.digit.cer" />. Para una cifra no importa cuánto se parece: importa si es **igual**, y para eso está [Exact Match](/lexical/exact-match/).
+
+### Lo que nos enseña
+
+- **Acierta** cuando el texto debe ser literalmente igual: transcripciones, OCR, campos extraídos de un documento.
+- **Engaña** con respuestas en lenguaje natural: una paráfrasis correcta parece llena de errores, y todas las ediciones pesan igual, aunque una sea una tilde y otra una cifra.
+
+**Úsala cuando** compares transcripciones o textos extraídos con su versión correcta. **No la uses** para puntuar respuestas de un asistente.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/edit_distance.py`):
+
+```python
+from evals4all.metrics.edit_distance import cer, similarity, wer
+
+ops = wer(answer, reference)  # EditOps(substitutions, deletions, insertions, hits, ...)
+ops.rate  # la WER
+cer(answer, reference).rate  # la CER
+similarity(answer, reference)  # de 0 a 1
+```
+
+Con `jiwer` (primero la referencia) y con Ragas:
+
+```python
+import jiwer
+from ragas.metrics.collections import NonLLMStringSimilarity
+
+from evals4all.metrics.tokenize import tokenize
+
+jiwer.wer(" ".join(tokenize(reference)), " ".join(tokenize(answer)))
+jiwer.cer(reference, answer)
+
+await NonLLMStringSimilarity().ascore(reference=reference, response=answer)  # similitud, con rapidfuzz
+```
+
+Con los mismos tokens, `jiwer` da lo mismo que la implementación del curso en las <R key="answers" digits={0} /> respuestas del dataset. Sin tokens propios, la WER de la paráfrasis pasa de <R key="q01.paraphrase.wer" /> a <R key="q01.paraphrase.wer_raw" />. El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/02_lexicas/edit_distance.ipynb).
+
+</details>
+
+<details>
+<summary>La respuesta inventada, otra vez</summary>
+
+A «que necesito para abrir una cuenta?», la respuesta que **inventa** un requisito (domiciliar una nómina) tiene una WER de <R key="q12.hallucinated.wer" />: le basta con insertar unas pocas palabras. La paráfrasis correcta llega a <R key="q12.paraphrase.wer" />. Como el resto de métricas léxicas, la distancia de edición mide parecido, no corrección.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Muy fácil de explicar: cuenta cambios.
+- Desglosa el error en sustituciones, borrados e inserciones.
+- Es el estándar en transcripción de voz y OCR.
+
+**Contras**
+
+- La WER y la CER no están acotadas: una media puede pasar de 1.
+- Muy sensible a la normalización.
+- Todas las ediciones pesan igual.
+- Castiga la paráfrasis correcta.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Es la versión gradual** de [Exact Match](/lexical/exact-match/): en lugar de igual o distinto, cuánto distinto.
+- **Comparte problema** con [BLEU](/lexical/bleu/), [ROUGE](/lexical/rouge/) y [chrF y METEOR](/lexical/chrf-meteor/): mide parecido con la referencia, no significado.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Documentación de `jiwer`](https://jitsi.github.io/jiwer/).
+- [Ragas: métricas tradicionales](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/traditional/).
+
+</details>

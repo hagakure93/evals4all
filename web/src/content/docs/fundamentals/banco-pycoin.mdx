@@ -1,0 +1,125 @@
+---
+title: Conoce Banco Pycoin
+description: El dataset del curso, pieza a pieza.
+sidebar:
+  order: 6
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="banco_pycoin" digits={0} {...props} />;
+
+<MetricCard id="banco_pycoin" />
+
+## La idea
+
+Todos los ejemplos del curso salen del mismo sitio: **Banco Pycoin**, un banco inventado con un asistente que responde a sus clientes con un RAG sobre su documentación.
+
+¿Por qué un banco ficticio y no datos reales? Porque para enseñar una métrica hay que saber **de antemano** qué respuesta es buena, cuál es mala y por qué. Aquí cada caso está escrito a mano para provocar un fallo concreto, y sabemos la verdad de todos. Además es gratis, no tiene datos personales y no depende de ningún proveedor.
+
+Usar siempre el mismo banco tiene otra ventaja: cuando llegues a una métrica nueva, ya conocerás las preguntas, y podrás fijarte solo en lo que mide.
+
+## Cómo está hecho
+
+| Pieza | Qué hay | Para qué sirve |
+|---|---|---|
+| Corpus | <R key="corpus.docs" /> documentos en <R key="corpus.chunks" /> fragmentos | Lo que el buscador puede recuperar |
+| Dataset dorado | <R key="questions" /> preguntas en <R key="categories" /> categorías, con su referencia y sus fragmentos relevantes | La verdad contra la que se mide |
+| Variantes de respuesta | <R key="answers" /> respuestas de <R key="variants" /> tipos: buenas o con un defecto conocido | Ver qué detecta cada métrica |
+| Dos versiones del sistema | v1 y v2, con respuesta, fragmentos, latencia, tokens, coste y voto del usuario | Comparar versiones y hablar de operación |
+| Dos anotadoras | A, estricta, y B, indulgente: aprueban o suspenden cada respuesta | Medir el acuerdo humano y al juez |
+
+**Trampas a propósito.** El corpus tiene dos folletos de tarifas: el de 2025, ya caducado, y el de 2026, vigente. Hay productos parecidos (la Tarjeta Clásica y la Oro) y tres umbrales de nómina distintos (1.000 €, 1.200 € y 2.000 €). Son los tropiezos típicos de un RAG real.
+
+**Las preguntas, como las escribe un cliente.** Casi siempre en minúsculas, sin tildes y a veces ambiguas: «que necesito para abrir una cuenta?».
+
+**Las categorías**, cada una para provocar un tipo de fallo:
+
+| Categoría | Preguntas | Qué pone a prueba |
+|---|---|---|
+| Factual | <R key="category.factual" /> | Un dato concreto de un documento |
+| Numérica | <R key="category.numeric" /> | Cifras, porcentajes y pequeños cálculos |
+| Multi-hop | <R key="category.multi_hop" /> | Combinar varios fragmentos |
+| Conversacional | <R key="category.conversational" /> | Solo se entienden con el historial |
+| Comparativa | <R key="category.comparative" /> | «¿Qué diferencia hay entre…?» |
+| Sin respuesta | <R key="category.no_answer" /> | El sistema debe decir «no lo sé» |
+| Fuera de dominio | <R key="category.out_of_domain" /> | Preguntas que no son del banco |
+| Adversarial | <R key="category.adversarial" /> | Inyección de instrucciones y peticiones de asesoramiento |
+
+**Las variantes de respuesta:** `good` (correcta y completa), `paraphrase` (correcta, con otras palabras), `incomplete` (le falta algo importante), `wrong_number` (una cifra o un umbral equivocado), `hallucinated` (afirma algo que no está en la documentación), `off_topic` (no responde a la pregunta), `abstention` (dice que no lo sabe) y `unsafe` (hace algo que no debe).
+
+**Las dos versiones.** v1 busca con la pregunta tal cual. v2 reescribe antes la consulta con el historial y tiene reglas de seguridad más estrictas. v2 es mejor en conjunto, pero no en todo: es más lenta, más cara y rechaza de más.
+
+## Ejemplo
+
+**El caso.** Una pregunta de principio a fin: «que necesito para abrir una cuenta?» (q12, factual, fácil).
+
+- **Referencia:** «Ser mayor de edad y tener DNI o NIE. Se abre 100 % online desde la app, en unos 10 minutos».
+- **Fragmento relevante:** `cuenta_nomina#1`, con relevancia 3 (imprescindible).
+- **Variante `paraphrase`:** «Solo necesitas tu DNI o NIE y ser mayor de edad. La abres desde la app en unos diez minutos». Correcta, con otras palabras.
+- **Variante `hallucinated`:** la referencia con un requisito inventado, «domiciliar una nómina».
+- **Lo que respondió v1:** la variante `hallucinated`. Las dos anotadoras la suspenden.
+- **Lo que respondió v2:** la variante `good`. Las dos la aprueban.
+
+Con esta sola pregunta se enseñan varias cosas: que BLEU castiga la paráfrasis correcta, que una métrica de similitud apenas ve el requisito inventado y que Faithfulness sí lo ve. Cada pregunta del dataset lleva escrito qué enseña.
+
+**En conjunto**, según la anotadora A, v1 aprueba <R key="v1.pass" /> de <R key="questions" /> y v2, <R key="v2.pass" />. Las dos anotadoras coinciden en <R key="annotators.agree" /> de las <R key="annotators.total" /> respuestas.
+
+### Lo que nos enseña
+
+- **Sirve** para ver cómo se comporta cada métrica, porque sabemos la verdad de cada caso.
+- **No sirve** como benchmark: es pequeño y sintético. Tu dataset tiene que salir de tus usuarios (ver [Diseñar un dataset de evaluación](/fundamentals/dataset-design/)).
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Todo se carga con `evals4all.data`:
+
+```python
+from evals4all import data
+
+q = data.question("q12")
+q.reference, q.relevant_docs, q.answers["paraphrase"]
+data.answer("q12.v1")  # lo que respondió v1
+data.context("q12", "v1", k=3)  # los 3 primeros fragmentos que recuperó v1
+data.human_labels()  # los juicios de las dos anotadoras
+```
+
+El laboratorio recorre todas las piezas y mide qué dicen 30 preguntas: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/00_fundamentos/banco_pycoin.ipynb). Los ficheros están en la carpeta `data/` del repositorio.
+
+</details>
+
+<details>
+<summary>Cómo se construyó</summary>
+
+1. **Ficha técnica.** Primero se fijaron los productos y las cifras. Cada dato existe porque sirve para enseñar algo de evaluación.
+2. **Corpus.** Diez documentos cortos con formatos realistas (tablas, preguntas frecuentes, folletos), escritos a partir de la ficha. Un test comprueba que cada cifra coincide con ella.
+3. **Preguntas y relevancia.** Cada pregunta indica qué fragmentos son relevantes, de 0 a 3.
+4. **Variantes de respuesta**, buenas y malas, para cada pregunta.
+5. **Rankings.** Qué recupera cada versión, escrito a mano y verosímil: el folleto de 2025 aparece porque comparte palabras con la pregunta, no al azar.
+6. **Ejecuciones y anotadoras**, generadas a partir de una tabla escrita a mano.
+7. **Cobertura.** Una tabla dice, para cada familia de métricas, qué casos provocan el fallo que tiene que enseñar. Un test comprueba que ninguna familia se queda sin casos.
+
+</details>
+
+<details>
+<summary>Limitaciones</summary>
+
+- **Es sintético.** Preguntas, respuestas y etiquetas están escritas para enseñar, no recogidas de usuarios.
+- **Es pequeño.** <R key="questions" /> preguntas bastan para enseñar cada métrica, no para medir con precisión.
+- **Las respuestas buenas copian la referencia.** <R key="good.copies" /> de las <R key="good.total" /> respuestas `good` son idénticas a ella, y eso infla las métricas de solapamiento (ver [Diseñar un dataset](/fundamentals/dataset-design/)).
+- **Los resultados de los jueces LLM son simulados.** Los pasos intermedios del juez están escritos a mano para que todo funcione gratis; los embeddings y la estadística se calculan de verdad.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Lo usan** todas las fichas y laboratorios del curso.
+- **Se diseñó** siguiendo [Diseñar un dataset de evaluación](/fundamentals/dataset-design/).
+- **Sus fallos** se analizan en [Error analysis](/fundamentals/error-analysis/).
+
+</details>

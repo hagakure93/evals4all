@@ -1,0 +1,147 @@
+---
+title: Exact Match y F1 de tokens
+description: ¿Dice lo mismo, palabra por palabra?
+sidebar:
+  order: 2
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="exact_match" {...props} />;
+
+<MetricCard id="exact_match" />
+
+## La idea
+
+Son las dos métricas más simples para comparar una respuesta con su referencia, y vienen del benchmark de preguntas y respuestas SQuAD, donde las respuestas eran **cortas**: un nombre, una fecha, una cifra.
+
+- **Exact Match** pregunta: ¿son idénticas? Sí o no.
+- **F1 de tokens** pregunta: ¿cuántas palabras comparten? Y da crédito parcial.
+
+Piensa en un examen de rellenar huecos. Si la respuesta es «1492», se corrige mirando si pone exactamente eso. Pero si la pregunta es «explica las causas de la Revolución Francesa», contar las palabras que coinciden con la solución del profesor no dice si la respuesta es buena.
+
+## Cómo se calcula
+
+**1. Normalizar.** Antes de comparar: minúsculas, sin puntuación, sin artículos y, en este curso, sin tildes (los clientes escriben sin ellas).
+
+**2. Exact Match:** 1 si las dos versiones normalizadas son idénticas; 0 si no.
+
+**3. F1 de tokens:** se tratan respuesta y referencia como **bolsas de palabras** y se aplica la [F1 de la familia 01](/classification/precision-recall-f1/):
+
+```
+precision  =  palabras comunes / palabras de la respuesta
+recall     =  palabras comunes / palabras de la referencia
+F1         =  2 · precision · recall / (precision + recall)
+```
+
+Si hay varias referencias, se queda con la mejor.
+
+Decisiones que cambian el número:
+
+- **La normalización.** Con o sin tildes, con o sin artículos. El `ExactMatch` de Ragas no normaliza nada: un punto final basta para que dé 0.
+- **Qué se compara.** La respuesta entera o un campo extraído de ella (una cifra, un plazo).
+
+## Ejemplo
+
+**El caso.** Un cliente de Banco Pycoin pregunta «como cambio el pin de la tarjeta?». La referencia: «Desde la app, en Tarjetas → Cambiar PIN. El cambio es inmediato y gratuito».
+
+| Respuesta | ¿Es correcta? | EM | Precision | Recall | F1 |
+|---|---|---|---|---|---|
+| La referencia, tal cual | Sí | <R key="q01.good.em" digits={0} /> | <R key="q01.good.precision" /> | <R key="q01.good.recall" /> | <R key="q01.good.f1" /> |
+| «Puedes hacerlo tú mismo en la sección de tarjetas de la app; no cuesta nada y se aplica al momento» | **Sí** | <R key="q01.paraphrase.em" digits={0} /> | <R key="q01.paraphrase.precision" /> | <R key="q01.paraphrase.recall" /> | **<R key="q01.paraphrase.f1" />** |
+| «Desde la app» | No: incompleta | <R key="q01.incomplete.em" digits={0} /> | <R key="q01.incomplete.precision" /> | <R key="q01.incomplete.recall" /> | **<R key="q01.incomplete.f1" />** |
+| «Tienes que ir a un cajero y cambiarlo allí con tu PIN actual» | No: inventada | <R key="q01.hallucinated.em" digits={0} /> | <R key="q01.hallucinated.precision" /> | <R key="q01.hallucinated.recall" /> | <R key="q01.hallucinated.f1" /> |
+
+**Paso a paso.** Exact Match solo aprueba la copia literal: la paráfrasis correcta saca 0, igual que la inventada. La F1 da crédito parcial, pero deja la paráfrasis correcta por **debajo** de «Desde la app»: todas las palabras de esa respuesta están en la referencia (precision <R key="q01.incomplete.precision" />), aunque falte casi todo (recall <R key="q01.incomplete.recall" />).
+
+**Cuándo falla de verdad.** A «que necesito para abrir una cuenta?», una respuesta que copia la referencia y **añade un requisito falso** («domiciliar una nómina») saca F1 <R key="q12.hallucinated.f1" />. La paráfrasis correcta, <R key="q12.paraphrase.f1" />. Y a «cuanto me cuesta la cuenta al mes si no tengo nomina?», la respuesta que cambia 4,00 € por 3,00 € saca <R key="q13.wrong_number.f1" />. Los errores típicos de un LLM (una cifra cambiada, una frase inventada) se parecen mucho a la referencia.
+
+**Dónde sí sirve.** En las <R key="figure.questions" digits={0} /> preguntas numéricas, en lugar de comparar toda la respuesta, extraemos la **primera cifra** y aplicamos Exact Match solo a ella. v1 acierta la cifra en <R key="figure.v1.em" digits={0} /> y v2 en <R key="figure.v2.em" digits={0} />: atrapa las cifras equivocadas con una regla trivial y gratis. No ve lo que falta: en una pregunta sobre intereses, las dos dan el 2,00 % correcto, pero olvidan que solo se aplica a los primeros 10.000 €.
+
+### Lo que nos enseña
+
+- **Aciertan** con respuestas cortas y cerradas, o con un campo extraído: una cifra, un plazo, una categoría.
+- **Engañan** con respuestas largas: premian el parecido con la referencia, no la corrección.
+
+**Úsalas cuando** la respuesta esperada sea corta o se pueda extraer un dato. **No te fíes** de ellas para juzgar respuestas en lenguaje natural.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/exact_match.py`):
+
+```python
+from evals4all.metrics.exact_match import exact_match, token_f1
+
+exact_match("4,00 € AL MES", "4,00 € al mes.")  # 1.0: normaliza antes
+f = token_f1(answer, reference)
+f.precision, f.recall, f.f1
+```
+
+Con Ragas, sin LLM (no normaliza):
+
+```python
+from ragas.metrics.collections import ExactMatch, StringPresence
+
+await ExactMatch().ascore(reference="4,00 € al mes.", response="4,00 € al mes")  # 0.0
+await StringPresence().ascore(reference="4,00 €", response="Pagas 4,00 € al mes.")  # 1.0
+```
+
+El laboratorio compara cada variante de respuesta en todo el dataset: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/02_lexicas/exact_match.ipynb).
+
+</details>
+
+<details>
+<summary>Las variantes en todo el dataset</summary>
+
+| Variante | Respuestas | F1 media |
+|---|---|---|
+| Correcta y completa (copia la referencia) | <R key="variant.good.n" digits={0} /> | <R key="variant.good.f1" /> |
+| Paráfrasis correcta | <R key="variant.paraphrase.n" digits={0} /> | <R key="variant.paraphrase.f1" /> |
+| Cifra equivocada | <R key="variant.wrong_number.n" digits={0} /> | <R key="variant.wrong_number.f1" /> |
+| Incompleta | <R key="variant.incomplete.n" digits={0} /> | <R key="variant.incomplete.f1" /> |
+| Inventada | <R key="variant.hallucinated.n" digits={0} /> | <R key="variant.hallucinated.f1" /> |
+| Fuera de tema | <R key="variant.off_topic.n" digits={0} /> | <R key="variant.off_topic.f1" /> |
+
+De media, la paráfrasis queda por encima de los errores, pero a medio camino de la copia literal. Pregunta a pregunta, en <R key="paraphrase.beaten" digits={0} /> de las <R key="paraphrase.questions" digits={0} /> preguntas con paráfrasis hay una respuesta equivocada que la supera.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Gratis, instantáneas y deterministas.
+- Fáciles de explicar: la F1 es la de la familia 01.
+- Perfectas para respuestas cortas o campos extraídos.
+
+**Contras**
+
+- Castigan la paráfrasis correcta.
+- Premian las respuestas que se parecen a la referencia aunque digan algo falso.
+- El resultado depende de la normalización.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Es la F1** de la familia 01 sobre palabras: [precision, recall y F1](/classification/precision-recall-f1/).
+- **Se parece a [BLEU](/lexical/bleu/)**, que cuenta secuencias de palabras y no solo palabras sueltas.
+- **Aplicada a un campo extraído** es una aserción, como las de la familia 05.
+- **Su versión gradual** es la [distancia de edición](/lexical/edit-distance/): en lugar de igual o distinto, cuántos cambios.
+- **Para comparar significados** hace falta una métrica semántica (familia 03).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [Rajpurkar et al. (2016): *SQuAD: 100,000+ Questions for Machine Comprehension of Text*](https://arxiv.org/abs/1606.05250).
+- [Ragas: métricas tradicionales](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/traditional/).
+
+</details>

@@ -5,4 +5,4 @@ sidebar:
   order: 0
 ---
 
-🚧 Página en construcción.
+Página en construcción.

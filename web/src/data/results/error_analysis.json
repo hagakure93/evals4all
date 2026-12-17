@@ -1,0 +1,25 @@
+{
+  "metric": "error_analysis",
+  "notebook": "notebooks/00_fundamentos/error_analysis.ipynb",
+  "values": {
+    "saturation.at_half": 5.351,
+    "saturation.mean_needed": 12.5405,
+    "total": 30,
+    "v1.bad_generation": 3,
+    "v1.causes": 7,
+    "v1.failures": 16,
+    "v1.generation": 7,
+    "v1.injection": 1,
+    "v1.keyword_doc": 1,
+    "v1.missing_chunk": 3,
+    "v1.no_abstention": 3,
+    "v1.no_history": 2,
+    "v1.outdated_doc": 3,
+    "v1.retrieval": 9,
+    "v2.causes": 3,
+    "v2.failures": 5,
+    "v2.fixed_causes": 6,
+    "v2.new_causes": 2,
+    "v2.over_refusal": 2
+  }
+}

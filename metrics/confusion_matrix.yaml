@@ -1,0 +1,31 @@
+# Ficha de metadatos de la matriz de confusión (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: no da una puntuación, sino los recuentos de los que salen las métricas.
+id: confusion_matrix
+kind: concept
+family: 01_clasificacion
+name:
+  es: Matriz de confusión
+  en: Confusion matrix
+tagline:
+  es: ¿En qué se equivoca exactamente mi clasificador?
+summary:
+  es: >-
+    Cuenta los aciertos y los errores de un clasificador, separados por tipo: qué casos
+    positivos detectó, cuáles se le escaparon y cuáles marcó sin motivo.
+formula:
+  es: >-
+    una tabla de 2 × 2 que cruza lo que era (la verdad) con lo que dijo el clasificador
+    (la predicción)
+inputs: [labels, predictions]
+needs: [none]
+detects:
+  es: Qué tipo de error comete un clasificador, aunque su porcentaje de aciertos sea alto.
+misses:
+  es: Cuánto cuesta cada error. Eso lo decides tú al elegir la métrica que la resume.
+tools: [scikit-learn]
+relations:
+  complements: [accuracy, precision_recall_f1]
+notebook: notebooks/01_clasificacion/confusion_matrix.ipynb
+references:
+  - https://scikit-learn.org/stable/modules/model_evaluation.html#confusion-matrix
+  - https://doi.org/10.1016/j.patrec.2005.10.010

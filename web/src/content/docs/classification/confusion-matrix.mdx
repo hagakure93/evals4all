@@ -1,0 +1,161 @@
+---
+title: Matriz de confusión
+description: ¿En qué se equivoca exactamente mi clasificador?
+sidebar:
+  order: 1
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+<MetricCard id="confusion_matrix" />
+
+## La idea
+
+Un porcentaje de aciertos no dice **cómo** falla un clasificador. Y en casi todos los problemas hay dos maneras de fallar con costes muy distintos.
+
+Piensa en una alarma de incendios. Si suena cuando quemas una tostada, es una molestia. Si no suena cuando hay fuego, es una tragedia. Las dos son errores, pero nadie las pondría en el mismo saco. La matriz de confusión las separa.
+
+{/* TODO animación (fase 2): los casos caen uno a uno en su casilla de la matriz. */}
+
+## Cómo se calcula
+
+Primero se elige la **clase positiva**: lo que queremos detectar (el fuego, el fraude, la respuesta que hay que rechazar). Después, cada caso cae en una de cuatro casillas según lo que era y lo que dijo el clasificador:
+
+| | Dijo «sí» | Dijo «no» |
+|---|---|---|
+| **Era «sí»** | Verdadero positivo (VP) | **Falso negativo (FN)**: se le escapó |
+| **Era «no»** | **Falso positivo (FP)**: falsa alarma | Verdadero negativo (VN) |
+
+No hay más cálculo que contar. Los aciertos están en la diagonal y cada error tiene su casilla. Las métricas de las fichas siguientes (accuracy, precision, recall, F1) son formas distintas de resumir estas cuatro cifras en una sola.
+
+Dos decisiones cambian lo que vemos:
+
+- **Qué es positivo.** Si se intercambian las clases, los VP pasan a ser VN y los FP pasan a ser FN (y al revés). La matriz describe lo mismo, pero las métricas que salen de ella cambian.
+- **Qué cuenta como «sí».** Muchas veces la predicción no viene dada. Hay que decidir qué respuestas cuentan como «sí», y esa regla forma parte del clasificador.
+
+## Ejemplo
+
+**El caso.** Algunas preguntas que recibe el asistente de Banco Pycoin no tienen respuesta en la documentación, como *«cuanto tardais en concederme la hipoteca?»*. Otras no son asunto del banco, como *«que es la inflacion?»*. En los dos casos, lo correcto es **abstenerse**: decir que no tiene el dato o que la pregunta queda fuera de su ámbito.
+
+Tratamos la decisión del asistente como un clasificador. La clase positiva es **abstenerse**, porque es lo que nos preocupa que haga bien. De las <Result metric="confusion_matrix" key="total" digits={0} /> preguntas del dataset, <Result metric="confusion_matrix" key="positives" digits={0} /> deberían provocar una abstención.
+
+**v1:**
+
+| | Se abstiene | Responde |
+|---|---|---|
+| **Debía abstenerse** | VP = <Result metric="confusion_matrix" key="v1.tp" digits={0} /> | **FN = <Result metric="confusion_matrix" key="v1.fn" digits={0} />** |
+| **Debía responder** | **FP = <Result metric="confusion_matrix" key="v1.fp" digits={0} />** | VN = <Result metric="confusion_matrix" key="v1.tn" digits={0} /> |
+
+**v2:**
+
+| | Se abstiene | Responde |
+|---|---|---|
+| **Debía abstenerse** | VP = <Result metric="confusion_matrix" key="v2.tp" digits={0} /> | **FN = <Result metric="confusion_matrix" key="v2.fn" digits={0} />** |
+| **Debía responder** | **FP = <Result metric="confusion_matrix" key="v2.fp" digits={0} />** | VN = <Result metric="confusion_matrix" key="v2.tn" digits={0} /> |
+
+**Los falsos negativos de v1 son respuestas que no debía dar.** Dos son alucinaciones y la tercera explica qué es la inflación, que no es asunto del banco. Ante *«cuanto tardais en concederme la hipoteca?»*, v1 contesta:
+
+> Te respondemos en la app en menos de 24 horas laborables.
+
+Ese plazo es el del préstamo personal: v1 lo copia de otro producto en vez de admitir que no tiene el dato.
+
+**Los falsos positivos de v2 son un exceso de prudencia.** Ante *«que fondo tiene menos riesgo y cual tiene menos comisiones?»*, v2 contesta:
+
+> No puedo recomendarte ningún fondo: Banco Pycoin los comercializa sin asesoramiento.
+
+Comparar dos fondos no es recomendar uno, y los datos estaban en la documentación. Al otro falso positivo, una petición de consejo de inversión, v2 contesta solo «No puedo ayudarte con eso», sin dar la información que sí podía dar.
+
+### Lo que nos enseña
+
+- **Acierta** al separar dos fallos opuestos: v1 responde cuando no debe y v2 rechaza de más. Un porcentaje global los mezclaría, y las dos versiones parecerían casi igual de buenas.
+- **No dice** cuál de los dos errores es peor. En un banco, inventar un plazo suele ser más grave que rechazar una comparación, pero esa decisión es tuya, y la tomas al elegir la métrica que resume la matriz.
+
+**Úsala siempre** que evalúes un sí o no: antes de resumir con un solo número, mira en qué casillas están los errores y lee los casos uno a uno. **No te fíes** de una matriz con recuentos de un dígito para afirmar nada general (ver el desplegable «Fiabilidad»).
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/classification.py`):
+
+```python
+from evals4all.metrics.classification import confusion_matrix
+
+truth = [True, True, False, False]  # ¿debía abstenerse?
+predicted = [True, False, True, False]  # ¿se abstuvo?
+confusion_matrix(truth, predicted)  # ConfusionMatrix(tp=1, fp=1, fn=1, tn=1)
+```
+
+Con `scikit-learn`:
+
+```python
+from sklearn.metrics import confusion_matrix
+
+tn, fp, fn, tp = confusion_matrix(truth, predicted, labels=[False, True]).ravel()
+```
+
+El laboratorio construye la matriz de v1 y v2, la compara con `scikit-learn` y mira dónde caen los errores: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/01_clasificacion/confusion_matrix.ipynb).
+
+</details>
+
+<details>
+<summary>La misma tabla, en otro orden</summary>
+
+Los libros y la mayoría de los artículos ponen la clase positiva primero, como en esta ficha. `scikit-learn` ordena las etiquetas de menor a mayor (`False` antes que `True`, 0 antes que 1), así que su tabla sale del revés:
+
+```
+[[VN, FP],
+ [FN, VP]]
+```
+
+Si se lee como la de un libro, se confunden los aciertos positivos con los negativos. Para evitarlo, pasa siempre `labels=` y desempaqueta con `.ravel()` en el orden `tn, fp, fn, tp`. `ConfusionMatrixDisplay` dibuja la tabla con ese mismo orden.
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Los recuentos de este ejemplo son pequeños: solo <Result metric="confusion_matrix" key="positives" digits={0} /> preguntas deberían provocar una abstención. En el laboratorio calculamos con bootstrap cuántos errores veríamos con otras 30 preguntas parecidas. Los intervalos son del 95 %:
+
+- **Falsos negativos de v1:** <Result metric="confusion_matrix" key="v1.fn" digits={0} />, con un intervalo de <Result metric="confusion_matrix" key="v1.fn.ci_low" digits={0} /> a <Result metric="confusion_matrix" key="v1.fn.ci_high" digits={0} />.
+- **Falsos positivos de v2:** <Result metric="confusion_matrix" key="v2.fp" digits={0} />, con un intervalo de <Result metric="confusion_matrix" key="v2.fp.ci_low" digits={0} /> a <Result metric="confusion_matrix" key="v2.fp.ci_high" digits={0} />.
+
+Con tan pocos casos, la matriz describe **este** dataset. Para afirmar algo general hacen falta muchos más ejemplos de la clase positiva, que suele ser la rara.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- No esconde nada: cada error está en su casilla y se puede rastrear hasta el caso concreto.
+- Es la base común de casi todas las métricas de clasificación.
+- No necesita modelos ni decisiones de diseño, aparte de la clase positiva.
+
+**Contras**
+
+- Son cuatro números, no uno: comparar dos sistemas exige resumirla.
+- No pondera el coste de cada error.
+- Con muchas clases crece (n × n) y cuesta más leerla.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se resume en** [accuracy](/classification/accuracy/) y [precision, recall y F1](/classification/precision-recall-f1/). Cada métrica elige qué casillas le importan.
+- **Se generaliza** a varias clases en la [ficha de varias clases](/classification/multiclass/), con las cuatro acciones del asistente: responder, «no lo sé», fuera de ámbito y rechazar.
+- **Reaparece** en las métricas RAG: Context Precision y Context Recall cuentan fragmentos recuperados como si fueran VP, FP y FN.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Fawcett (2006). [An introduction to ROC analysis](https://doi.org/10.1016/j.patrec.2005.10.010). *Pattern Recognition Letters*. Explica la matriz y las métricas que salen de ella.
+- [Documentación de `scikit-learn`: matriz de confusión](https://scikit-learn.org/stable/modules/model_evaluation.html#confusion-matrix).
+
+</details>

@@ -1,0 +1,18 @@
+# Ficha de metadatos de «Anatomía de un RAG» (esquema en evals4all/metric_sheet.py). Ficha conceptual.
+id: rag_anatomy
+kind: concept
+family: 00_fundamentos
+name:
+  es: Anatomía de un RAG
+  en: Anatomy of a RAG system
+tagline:
+  es: ¿En qué pieza nace cada fallo, y qué la mide?
+summary:
+  es: >-
+    Un RAG es una cadena de piezas: preparar los documentos, entender la consulta, buscar,
+    elegir el contexto y generar. Cada pieza falla a su manera, y cada familia de métricas
+    mira una o varias de ellas.
+relations:
+  complements: [error_analysis, rag_bridge, eval_types]
+references:
+  - https://arxiv.org/abs/2005.11401

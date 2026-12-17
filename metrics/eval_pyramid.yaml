@@ -1,0 +1,18 @@
+# Ficha de metadatos de «La pirámide de evals» (esquema en evals4all/metric_sheet.py). Ficha conceptual.
+id: eval_pyramid
+kind: concept
+family: 00_fundamentos
+name:
+  es: La pirámide de evals y el ciclo de desarrollo
+  en: The eval pyramid and the development loop
+tagline:
+  es: ¿Por qué evaluador empiezo, y cuándo lo ejecuto?
+summary:
+  es: >-
+    Los evaluadores se ordenan por coste: muchas aserciones de código, baratas y rápidas,
+    en la base; menos métricas con modelos en medio; pocas revisiones humanas arriba. Se
+    ejecutan en un ciclo: analizar fallos, cambiar el sistema y volver a medir.
+relations:
+  complements: [eval_types, error_analysis]
+references:
+  - https://hamel.dev/blog/posts/evals/

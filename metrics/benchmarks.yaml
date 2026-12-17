@@ -1,0 +1,20 @@
+# Ficha de metadatos de «Benchmarks públicos» (esquema en evals4all/metric_sheet.py). Ficha conceptual.
+id: benchmarks
+kind: concept
+family: 00_fundamentos
+name:
+  es: Benchmarks públicos frente a tu aplicación
+  en: Public benchmarks versus your application
+tagline:
+  es: ¿Me sirve que el modelo saque buena nota en MMLU?
+summary:
+  es: >-
+    Los benchmarks públicos miden capacidades generales de un modelo con un conjunto de
+    preguntas fijo y conocido. Sirven para elegir candidatos, no para saber si tu
+    aplicación funciona: no conocen tus documentos, tus usuarios ni tus reglas.
+relations:
+  complements: [dataset_design, what_is_an_eval]
+references:
+  - https://arxiv.org/abs/2009.03300
+  - https://arxiv.org/abs/2107.03374
+  - https://arxiv.org/abs/2403.04132

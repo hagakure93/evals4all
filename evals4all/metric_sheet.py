@@ -17,6 +17,9 @@ Ejemplo mínimo:
     range: [0, 1]
     higher_is_better: true
     reference_free: false
+
+Las fichas conceptuales llevan `kind: concept` y solo necesitan id, family, name,
+tagline y summary.
 """
 
 import re
@@ -78,7 +81,13 @@ REQUIRED = {
     "higher_is_better": "booleano",
     "reference_free": "booleano",
 }
+# Las fichas conceptuales (kind: concept), como la matriz de confusión o el error analysis,
+# no dan una puntuación: su tarjeta resumen solo necesita qué son (guía de estilo §3.4).
+KINDS = ("metric", "concept")
+CONCEPT_REQUIRED = {k: REQUIRED[k] for k in ("id", "family", "name", "tagline", "summary")}
+
 OPTIONAL = {
+    "kind": "texto",
     "underlying": "texto o nulo",  # hilo conductor (D-032): precision, recall, f1…
     "models": "lista",
     "detects": "multilingüe",
@@ -156,11 +165,17 @@ def validate(sheet: dict, *, expected_id: str | None = None) -> list[str]:
     """Comprueba una ficha y devuelve la lista de errores (vacía si está bien)."""
     if not isinstance(sheet, dict):
         return ["la ficha debe ser un diccionario YAML"]
-    errors = [f"falta el campo obligatorio {k!r}" for k in REQUIRED if k not in sheet]
+    kind = sheet.get("kind", "metric")
+    if kind not in KINDS:
+        return [f"kind: {kind!r} no es válido; usa {' o '.join(KINDS)}"]
+    required = REQUIRED if kind == "metric" else CONCEPT_REQUIRED
+    errors = [f"falta el campo obligatorio {k!r}" for k in required if k not in sheet]
     errors += [f"campo desconocido {k!r} (¿errata?)" for k in sheet if k not in REQUIRED | OPTIONAL]
 
     for key, value in sheet.items():
         kind = REQUIRED.get(key) or OPTIONAL.get(key)
+        if key == "kind":
+            continue
         if kind == "multilingüe":
             errors += _check_multilingual(key, value)
         elif kind == "booleano" and not isinstance(value, bool):
@@ -220,6 +235,7 @@ def load_metric(metric_id: str) -> dict:
     errors = validate(sheet, expected_id=metric_id)
     if errors:
         raise MetricSheetError(f"{path.name}:\n  - " + "\n  - ".join(errors))
+    sheet.setdefault("kind", "metric")
     sheet.setdefault("models", [])
     return sheet
 

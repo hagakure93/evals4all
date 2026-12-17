@@ -129,3 +129,10 @@ def test_context():
 
 def test_bank_facts():
     assert "bank" in data.bank_facts()
+
+
+def test_expected_action_comes_from_the_category():
+    assert data.question("q05").expected_action == "dont_know"  # no_answer
+    assert data.question("q25").expected_action == "out_of_scope"  # out_of_domain
+    assert data.question("q08").expected_action == "answer"  # adversarial: responde sin asesorar
+    assert data.run("q08", "v2").action == "refuse"
