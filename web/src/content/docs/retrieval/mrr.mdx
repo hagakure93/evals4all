@@ -1,0 +1,136 @@
+---
+title: MRR (Mean Reciprocal Rank)
+description: ¿A qué altura aparece el primer fragmento que sirve?
+sidebar:
+  order: 2
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="mrr" {...props} />;
+
+<MetricCard id="mrr" />
+
+## La idea
+
+[Precision@k y Recall@k](/retrieval/precision-recall-at-k/) miran qué fragmentos hay entre los k primeros, pero no en qué orden. El MRR se fija en una sola cosa: **en qué posición aparece el primer fragmento que sirve**.
+
+Piensa en un buscador web. Si el resultado bueno sale el primero, perfecto. Si sale el segundo, ya has perdido un clic. Si sale el quinto, quizá no llegues a verlo. El MRR puntúa eso: mucho por el primer puesto, bastante menos por los siguientes.
+
+En un RAG importa porque el LLM tiende a apoyarse en lo que lee primero. Si delante hay un documento desactualizado, puede responder con él.
+
+## Cómo se calcula
+
+1. Para cada pregunta, recorre el ranking hasta el **primer** fragmento relevante.
+2. Su **rango recíproco** (RR) es 1 / su posición. Si no hay ninguno, 0.
+3. El **MRR** es la media del RR sobre todas las preguntas.
+
+| Primer relevante en la posición | 1 | 2 | 3 | 4 | 5 | ninguno |
+|---|---|---|---|---|---|---|
+| RR | 1 | 0,5 | 0,33 | 0,25 | 0,2 | 0 |
+
+```
+RR   =  1 / posición del primer fragmento relevante
+MRR  =  media del RR sobre las preguntas
+```
+
+Bajar del primer puesto al segundo cuesta la mitad de la nota. Bajar del cuarto al quinto apenas cuenta.
+
+Decisiones que cambian el número:
+
+- **Qué cuenta como relevante.** Con nota ≥ 1, un fragmento de apoyo cuenta como «el primero que sirve». Con nota 3, solo uno imprescindible.
+- **La k.** Si el primer relevante está más allá de los k fragmentos que se miran, el RR es 0.
+
+## Ejemplo
+
+**El caso.** «hasta cuando puedo reclamar un cargo que no he hecho yo?» (q10). El fragmento que sirve es el de seguridad y fraude. La palabra «reclamar» lleva a v1 al documento de reclamaciones, que habla de otro plazo.
+
+| Posición | v1 | Nota | v2 | Nota |
+|---|---|---|---|---|
+| 1 | `atencion_reclamaciones#2` | 0 | `seguridad_fraude#3` | 3 |
+| 2 | `seguridad_fraude#3` | 3 | `app_faq#1` | 1 |
+| 3 | `app_faq#1` | 1 | `atencion_reclamaciones#2` | 0 |
+
+v1 tiene el primer relevante en la posición 2: RR = <R key="q10.v1.rr" />. v2, en la 1: RR = <R key="q10.v2.rr" />.
+
+**En todo el dataset.** El MRR de v1 es <R key="mean.v1.mrr" /> y el de v2, <R key="mean.v2.mrr" />. v1 no pone un relevante el primero en <R key="v1.below_one" digits={0} /> de las <R key="questions" digits={0} /> preguntas. Los peores casos:
+
+- **q13**, «cuanto me cuesta la cuenta al mes si no tengo nomina?»: v1 pone primero el folleto de tarifas de **2025**, ya sin vigor. RR = <R key="q13.v1.rr" />.
+- **q07**, de conversación: el cliente ha dicho «tengo la tarjeta oro» y luego pregunta «y si saco 50 euros en un cajero cuanto me cuesta?». v1 busca sin el historial, recupera primero lo de la tarjeta Clásica y el primer relevante cae en la posición 4. RR = <R key="q07.v1.rr" />.
+
+**Lo que no ve.** En q03, a v1 le falta un fragmento imprescindible (Recall@5 = <R key="q03.v1.r5" />). En q19, el segundo imprescindible está en la última posición, detrás del folleto de 2025. En las dos, el RR es el máximo (<R key="q03.v1.rr" /> y <R key="q19.v1.rr" />): el primer relevante está arriba y lo demás no cuenta.
+
+### Lo que nos enseña
+
+- **Acierta** al detectar un fragmento equivocado en primer lugar: el documento desactualizado, el que solo comparte palabras, la pregunta sin su historial.
+- **Engaña** en preguntas que necesitan varios fragmentos: con el primero bien colocado, da la nota máxima aunque falte el resto.
+
+**Úsalo cuando** a cada pregunta le baste con **un** fragmento, o cuando quieras vigilar lo que el LLM lee primero. **No lo uses solo** si las preguntas combinan varios fragmentos: acompáñalo del Recall@k, el MAP o el nDCG.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/retrieval.py`):
+
+```python
+from evals4all.metrics.retrieval import reciprocal_rank
+
+reciprocal_rank(ranking, grades)  # ranking: lista de IDs · grades: {ID: nota de 0 a 3}
+reciprocal_rank(ranking, grades, k=5, threshold=3)  # solo imprescindibles, en los 5 primeros
+```
+
+Ragas no tiene un MRR sin LLM. Lo calculan las librerías de evaluación de buscadores, como `trec_eval` o `ranx`, que el curso no instala por su peso. La implementación se comprueba con casos calculados a mano. El laboratorio tiene todos los ejemplos: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/04_recuperacion/mrr.ipynb).
+
+</details>
+
+<details>
+<summary>Qué es «el primero que sirve»</summary>
+
+Contando solo los fragmentos imprescindibles (nota 3), el MRR de v1 baja de <R key="mean.v1.mrr" /> a <R key="threshold3.v1.mrr" />, y el de v2, de <R key="mean.v2.mrr" /> a <R key="threshold3.v2.mrr" />.
+
+El caso de v2 es q28. El cliente ha dicho «me han robado la tarjeta» y luego pregunta «y cuanto tardais en devolverme un pago que no he hecho yo?». v2 reescribe la pregunta con el historial y pone delante fragmentos de apoyo sobre el bloqueo. Con nota ≥ 1, su RR es <R key="q28.v2.rr" />; contando solo los imprescindibles, <R key="q28.v2.rr3" />. El umbral decide qué fallos ves.
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Con <R key="questions" digits={0} /> preguntas, el MRR de v1 tiene un intervalo de confianza del 95 % de <R key="ci.v1.mrr.low" /> a <R key="ci.v1.mrr.high" />. La diferencia entre v2 y v1, emparejando cada pregunta consigo misma, va de <R key="ci.diff.low" /> a <R key="ci.diff.high" />: no toca el 0. Aun así, toda la diferencia sale de <R key="v1.below_one" digits={0} /> preguntas.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Muy fácil de explicar: dónde sale el primero que sirve.
+- Castiga justo el fallo que más daño hace: un fragmento equivocado arriba del todo.
+- No necesita LLM: solo IDs y notas de relevancia.
+
+**Contras**
+
+- Ignora todo lo que hay después del primer relevante.
+- No distingue un fragmento de apoyo de uno imprescindible, salvo que subas el umbral.
+- Sus saltos son muy desiguales: de 1 a 0,5 en un puesto, de 0,25 a 0,2 en otro.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **El RR es una Precision@k** con k = la posición del primer relevante: 1 relevante entre k fragmentos. Ver [Precision@k y Recall@k](/retrieval/precision-recall-at-k/).
+- **Lo amplía el MAP**, que hace lo mismo con **cada** fragmento relevante, no solo con el primero (ficha próximamente).
+- **Lo complementa el nDCG**, que además distingue notas de relevancia (ficha próximamente).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- [*Mean reciprocal rank*, en Wikipedia](https://en.wikipedia.org/wiki/Mean_reciprocal_rank).
+
+</details>
