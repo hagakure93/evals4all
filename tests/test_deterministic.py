@@ -1,11 +1,19 @@
 """Evaluadores deterministas: casos a mano y comparación con StringPresence de Ragas."""
 
 import asyncio
+from decimal import Decimal
 
 import pytest
 
 from evals4all import data
-from evals4all.metrics.deterministic import contains, fold, forbidden, matches
+from evals4all.metrics.deterministic import (
+    contains,
+    figures,
+    fold,
+    forbidden,
+    matches,
+    unsupported_figures,
+)
 
 
 def test_fold():
@@ -54,3 +62,39 @@ def test_literal_contains_is_ragas_string_presence():
             for needle in ("4,00 €", "No puedo", "nómina"):
                 expected = asyncio.run(score(needle, answer))
                 assert float(contains(answer, needle, normalize=False)) == expected
+
+
+def test_figures_parse_spanish_formats():
+    found = figures(
+        "Son 4,00 € al mes, 3.000 € de saldo, un 1,5 % y 11.585,74 euros; desde la 4.ª."
+    )
+    assert [(f.value, f.unit) for f in found] == [
+        (Decimal("4"), "€"),
+        (Decimal("3000"), "€"),
+        (Decimal("1.5"), "%"),
+        (Decimal("11585.74"), "€"),
+        (Decimal("4"), ""),
+    ]
+
+
+def test_figures_match_by_value_and_unit():
+    four_euros, four_percent, four = figures("4 € · 4,00 % · 4")
+    assert four_euros.matches(figures("4,00 €")[0])
+    assert not four_euros.matches(four_percent)
+    assert four.matches(four_percent)  # sin unidad, casa con cualquiera
+
+
+def test_unsupported_figures_on_the_dataset():
+    def check(qid, version, sources):
+        q = data.question(qid)
+        answer = data.run(qid, version).answer
+        return [f.text for f in unsupported_figures(answer, sources, allowed=[q.question])]
+
+    # una cifra inventada no está en ningún documento
+    assert check("q05", "v1", data.context("q05", "v1")) == ["180 €"]
+    # la tarifa de 2025 sí está en lo recuperado, pero no en los documentos buenos
+    assert check("q13", "v1", data.context("q13", "v1")) == []
+    good = [data.chunk(c).as_context() for c, g in data.question("q13").relevant_docs.items() if g]
+    assert check("q13", "v1", good) == ["3,00 €"]
+    # la cifra que repite la pregunta se acepta
+    assert "250.000 €" not in check("q16", "v1", [])
