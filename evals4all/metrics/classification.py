@@ -8,7 +8,10 @@ cruza lo que era (la verdad) con lo que dijo (la predicción) y cuenta cuatro ca
     era «no»    falso positivo (FP)      verdadero negativo (VN)
 
 Accuracy, precision, recall y F1 se calculan a partir de estas cuatro cifras.
-Reproduce sklearn.metrics.confusion_matrix; los tests lo comprueban.
+Si el clasificador da una puntuación en lugar de un «sí» o un «no», cada umbral da
+una matriz distinta: las curvas ROC y precision-recall las recorren todas.
+Reproduce scikit-learn (confusion_matrix, roc_curve, roc_auc_score,
+average_precision_score…); los tests lo comprueban.
 """
 
 import math
@@ -208,3 +211,95 @@ def averaged(
     if average == "macro":
         return sum(s for s, _ in kept) / len(kept)
     return sum(s * w for s, w in kept) / sum(w for _, w in kept)
+
+
+# ─── Clasificadores con puntuación ─────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class Curve:
+    """Una curva ROC o precision-recall: un punto por umbral, del más alto al más bajo.
+
+    En la ROC, `x` es la tasa de falsos positivos y `y` el recall (tasa de verdaderos
+    positivos). En la precision-recall, `x` es el recall e `y` la precision.
+    """
+
+    x: tuple[float, ...]
+    y: tuple[float, ...]
+    thresholds: tuple[float, ...]
+
+
+def _check_scores(truth: Sequence[bool], scores: Sequence[float]) -> None:
+    if len(truth) != len(scores):
+        raise ValueError(f"Hay {len(truth)} verdades y {len(scores)} puntuaciones")
+    if all(truth) or not any(truth):
+        raise ValueError("Hace falta al menos un caso de cada clase")
+
+
+def _matrices(truth: Sequence[bool], scores: Sequence[float]):
+    """La matriz de confusión con cada umbral: dice «sí» si la puntuación es >= umbral."""
+    for threshold in sorted(set(scores), reverse=True):
+        yield threshold, confusion_matrix(truth, [s >= threshold for s in scores])
+
+
+def roc_curve(truth: Sequence[bool], scores: Sequence[float]) -> Curve:
+    """Recall frente a tasa de falsos positivos, umbral a umbral.
+
+    Empieza en (0, 0), con un umbral infinito (nadie dice «sí»), y acaba en (1, 1),
+    con el umbral más bajo (todos dicen «sí»). Reproduce sklearn.metrics.roc_curve
+    con drop_intermediate=False.
+    """
+    _check_scores(truth, scores)
+    points = [(0.0, 0.0, math.inf)]
+    for threshold, m in _matrices(truth, scores):
+        points.append((m.fp / (m.fp + m.tn), recall(m), threshold))
+    fpr, tpr, thresholds = zip(*points, strict=True)
+    return Curve(fpr, tpr, thresholds)
+
+
+def auc(x: Sequence[float], y: Sequence[float]) -> float:
+    """Área bajo una curva, por trapecios (los puntos, ordenados por x)."""
+    return sum((x[i] - x[i - 1]) * (y[i] + y[i - 1]) / 2 for i in range(1, len(x)))
+
+
+def roc_auc(truth: Sequence[bool], scores: Sequence[float]) -> float:
+    """Área bajo la curva ROC. Va de 0 a 1; 0,5 es lo que da puntuar al azar."""
+    curve = roc_curve(truth, scores)
+    return auc(curve.x, curve.y)
+
+
+def pairwise_auc(truth: Sequence[bool], scores: Sequence[float]) -> float:
+    """La misma ROC-AUC, contada de otra forma: la proporción de parejas (positivo,
+    negativo) en las que el positivo tiene más puntuación. Un empate cuenta medio."""
+    _check_scores(truth, scores)
+    positives = [s for s, t in zip(scores, truth, strict=True) if t]
+    negatives = [s for s, t in zip(scores, truth, strict=True) if not t]
+    wins = sum((p > n) + 0.5 * (p == n) for p in positives for n in negatives)
+    return wins / (len(positives) * len(negatives))
+
+
+def precision_recall_curve(truth: Sequence[bool], scores: Sequence[float]) -> Curve:
+    """Precision frente a recall, umbral a umbral (del más alto al más bajo).
+
+    A diferencia de sklearn.metrics.precision_recall_curve, no añade el punto final
+    (recall 0, precision 1) y va en el orden de los umbrales, de mayor a menor.
+    """
+    _check_scores(truth, scores)
+    points = [(recall(m), precision(m), t) for t, m in _matrices(truth, scores)]
+    rec, prec, thresholds = zip(*points, strict=True)
+    return Curve(rec, prec, thresholds)
+
+
+def average_precision(truth: Sequence[bool], scores: Sequence[float]) -> float:
+    """PR-AUC como la calcula scikit-learn: la suma de la precision en cada umbral,
+    ponderada por lo que sube el recall en ese umbral. Σ (Rₙ − Rₙ₋₁) · Pₙ.
+
+    Sin trapecios: entre dos umbrales, la precision no cambia en línea recta, y unir
+    los puntos con rectas da otra área (scikit-learn avisa de que suele ser optimista).
+    """
+    curve = precision_recall_curve(truth, scores)
+    previous, total = 0.0, 0.0
+    for rec, prec in zip(curve.x, curve.y, strict=True):
+        total += (rec - previous) * prec
+        previous = rec
+    return total
