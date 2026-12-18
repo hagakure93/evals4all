@@ -1,0 +1,159 @@
+---
+title: BERTScore
+description: ¿Cada palabra de la respuesta tiene una pareja con el mismo sentido en la referencia?
+sidebar:
+  order: 2
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="bertscore" {...props} />;
+
+<MetricCard id="bertscore" />
+
+## La idea
+
+La [similitud coseno](/semantic/semantic-similarity/) resume cada texto en un solo vector y compara los dos. BERTScore baja al detalle: da un vector a **cada palabra** (a cada token) y busca, para cada palabra de la respuesta, la palabra de la referencia con el sentido más parecido.
+
+Piensa en dos listas de la compra. Para ver si se parecen, tachas cada cosa de tu lista con la más parecida de la otra: «leche» con «leche», «pan de molde» con «pan», «galletas» con «magdalenas». Si todo lo tuyo tiene pareja, tu lista no trae nada que sobre (precision). Si todo lo de la otra lista ha encontrado pareja en la tuya, no te falta nada (recall). Pero nadie comprueba si querías **dos** litros o **uno**, ni si la lista decía «**no** compres pan».
+
+## Cómo se calcula
+
+1. Un modelo, XLM-RoBERTa base, parte la respuesta y la referencia en tokens (palabras o trozos de palabra: «Tarjetas» se parte en `▁Tar`, `je` y `tas`) y da un vector de 768 números a cada uno. Se usa la capa 9 de las 12 del modelo.
+2. Se calcula el coseno de cada token de la respuesta con cada token de la referencia.
+3. **Emparejamiento voraz**: cada token se queda con su pareja más parecida del otro texto.
+   - **Precision:** la media, sobre los tokens de la respuesta, del coseno con su pareja. ¿Lo que dice la respuesta está en la referencia?
+   - **Recall:** lo mismo, sobre los tokens de la referencia. ¿Lo que dice la referencia está en la respuesta?
+   - **F1:** la media armónica de las dos.
+4. **Reescalado.** Dos frases cualesquiera en español ya sacan una nota alta, porque comparten tokens frecuentes y estructura. Se resta esa nota de base, medida de antemano para cada idioma, modelo y capa:
+
+   nota reescalada = (nota − base) / (1 − base)
+
+   No cambia el orden, solo la escala. En el dataset del curso, el F1 en bruto va de <R key="raw.min" /> a <R key="raw.max" />; reescalado, de <R key="rescaled.min" /> a <R key="rescaled.max" />. Puede salir negativo: está por debajo de la base.
+
+Decisiones que cambian el resultado: **el modelo**, **la capa** y **el reescalado**. Una nota solo se compara con otra obtenida con la misma configuración.
+
+## Ejemplo
+
+**La paráfrasis.** A «como cambio el pin de la tarjeta?», la paráfrasis correcta saca un F1 de <R key="q01.paraphrase.raw" /> en bruto y <R key="q01.paraphrase.f1" /> reescalado. Sobre todas las preguntas, por variante de respuesta:
+
+| Variante | Precision | Recall | F1 | Coseno |
+|---|---|---|---|---|
+| Paráfrasis | <R key="mean.paraphrase.precision" /> | <R key="mean.paraphrase.recall" /> | <R key="mean.paraphrase.f1" /> | <R key="mean.paraphrase.cosine" /> |
+| Cifra equivocada | <R key="mean.wrong_number.precision" /> | <R key="mean.wrong_number.recall" /> | <R key="mean.wrong_number.f1" /> | <R key="mean.wrong_number.cosine" /> |
+| Incompleta | <R key="mean.incomplete.precision" /> | <R key="mean.incomplete.recall" /> | <R key="mean.incomplete.f1" /> | <R key="mean.incomplete.cosine" /> |
+| Dato inventado | <R key="mean.hallucinated.precision" /> | <R key="mean.hallucinated.recall" /> | <R key="mean.hallucinated.f1" /> | <R key="mean.hallucinated.cosine" /> |
+| Fuera de tema | <R key="mean.off_topic.precision" /> | <R key="mean.off_topic.recall" /> | <R key="mean.off_topic.f1" /> | <R key="mean.off_topic.cosine" /> |
+
+El F1 ordena las variantes casi igual que el coseno. Lo nuevo son las dos primeras columnas: a las respuestas incompletas les falta casi todo (recall de <R key="mean.incomplete.recall" />), y las inventadas y las fuera de tema dicen cosas que no están en la referencia (la precision más baja).
+
+**Lo que precision y recall no dicen.** En q15 (la cuota de un préstamo), la referencia es «193,10 € al mes y 11.585,74 € en total, de los que 1.585,74 € son intereses». Dos respuestas:
+
+| Respuesta | Precision | Recall | F1 |
+|---|---|---|---|
+| 193,10 € al mes. (incompleta, sin nada falso) | <R key="q15.incomplete.precision" /> | <R key="q15.incomplete.recall" /> | <R key="q15.incomplete.f1" /> |
+| 193,10 € al mes y 1.585,74 € en total. (total equivocado) | <R key="q15.wrong_number.precision" /> | <R key="q15.wrong_number.recall" /> | <R key="q15.wrong_number.f1" /> |
+
+La respuesta equivocada gana en todo. Cada uno de sus tokens encuentra su pareja exacta: «1.585,74 €» está en la referencia… como los intereses, no como el total. El emparejamiento mira cada token por separado, no el papel que cumple en la frase. En todo el dataset, las respuestas con una cifra cambiada tienen, de media, más precision que las paráfrasis (<R key="mean.wrong_number.precision" /> frente a <R key="mean.paraphrase.precision" />).
+
+**Las palabras copiadas.** En q01, la respuesta fuera de tema («Puedes bloquear la tarjeta en Tarjetas → Bloquear tarjeta.») copia «Tarjetas →» de la referencia y saca <R key="q01.off_topic.f1" />, más que la paráfrasis correcta (<R key="q01.paraphrase.f1" />). Con el coseno pasa lo contrario: <R key="q01.off_topic.cosine" /> frente a <R key="q01.paraphrase.cosine" />. Al trabajar token a token, BERTScore queda a medio camino entre las métricas léxicas y el coseno.
+
+**Las negaciones.**
+
+| Frase | Comparada con | BERTScore | Coseno |
+|---|---|---|---|
+| No pagas mantenimiento. | Sí pagas mantenimiento. (lo contrario) | <R key="negation.mantenimiento" /> | <R key="negation.mantenimiento.cosine" /> |
+| No pagas mantenimiento. | La cuenta te sale gratis. (lo mismo) | <R key="paraphrase.mantenimiento" /> | <R key="paraphrase.mantenimiento.cosine" /> |
+| La Tarjeta Oro no tiene retiradas gratis. | La Tarjeta Oro tiene retiradas gratis. | <R key="negation.oro" /> | <R key="negation.oro.cosine" /> |
+
+Con las negaciones falla todavía más que el coseno: el «no» que falta es un solo token, y apenas mueve la media.
+
+### Lo que nos enseña
+
+- **Acierta** con las paráfrasis, como el coseno, y además separa lo que **falta** (recall) de lo que **sobra** (precision).
+- **Engaña** con las cifras que cambian de papel, con las negaciones y con las respuestas que copian términos de la referencia.
+- Mide si las palabras de un texto tienen pareja en el otro, no si los dos **dicen lo mismo**.
+
+**Úsala cuando** quieras saber si a una respuesta le falta parte de la referencia o si añade cosas, sin pagar un juez. **No la uses sola** cuando importen los datos: combínala con la [comprobación de cifras](/deterministic/figure-check/) o con un juez (familia 06).
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/semantic.py`, extra `semantic`):
+
+```python
+from evals4all.metrics.semantic import bertscore, greedy_match, token_embeddings
+
+tokens, vectors = token_embeddings(reference)  # XLM-RoBERTa base, capa 9, en CPU
+score = bertscore(answer, reference)  # emparejamiento voraz + reescalado
+score.precision, score.recall, score.f1
+bertscore(answer, reference, rescale=False)  # la nota en bruto
+```
+
+Con la librería de los autores, `bert-score`:
+
+```python
+from bert_score import BERTScorer
+
+scorer = BERTScorer(model_type="xlm-roberta-base", lang="es", rescale_with_baseline=True)
+P, R, F = scorer.score([answer], [reference])
+```
+
+En las <R key="library.answers" digits={0} /> respuestas del dataset, las diferencias son de redondeo. Dos detalles:
+
+- `model_type` es el nombre corto de la librería (`xlm-roberta-base`), no el identificador de Hugging Face (`FacebookAI/xlm-roberta-base`).
+- Con `lang="es"` y sin `model_type`, la librería elige otro modelo, y las notas cambian.
+
+Ragas no trae BERTScore. DeepEval no lo tiene como métrica, pero su clase `Scorer` trae un atajo, `Scorer.bert_score`, que llama a `bert-score`. Por defecto usa un modelo en inglés y `lang="en"`: pásale `model` y `lang`.
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/03_semanticas/bertscore.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Con el mismo modelo, BERTScore da siempre lo mismo. La incertidumbre viene de las preguntas. v2 saca de media <R key="v2.mean" /> y v1, <R key="v1.mean" />, pero con 30 preguntas el intervalo de confianza del 95 % de la diferencia va de <R key="ci.diff.low" /> a <R key="ci.diff.high" />: incluye el 0, así que no se puede afirmar que v2 se parezca más a las referencias.
+
+Y está la **configuración**: otro modelo, otra capa o no reescalar dan otras notas. Escribe siempre la configuración junto a la cifra.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Reconoce las paráfrasis, que las métricas léxicas castigan.
+- Separa lo que falta (recall) de lo que sobra (precision).
+- Sin LLM: un modelo en CPU, y siempre da lo mismo con la misma configuración.
+
+**Contras**
+
+- No ve cifras cambiadas de papel ni negaciones.
+- Premia a las respuestas que copian términos de la referencia, aunque hablen de otra cosa.
+- La nota depende del modelo, la capa y el reescalado.
+- Más lenta y pesada que el coseno: el modelo descarga 1,1 GB.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Frente a la [similitud coseno](/semantic/semantic-similarity/)**: compara token a token en lugar de un vector por texto, y da precision y recall.
+- **Frente a las léxicas** ([BLEU](/lexical/bleu/), [ROUGE](/lexical/rouge/), [chrF y METEOR](/lexical/chrf-meteor/)): la misma idea de emparejar palabras, pero por significado y no por letras.
+- **Para los datos**, la [comprobación de cifras](/deterministic/figure-check/) ve lo que BERTScore no ve.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Zhang, Kishore, Wu, Weinberger y Artzi (2020). [BERTScore: Evaluating Text Generation with BERT](https://arxiv.org/abs/1904.09675). ICLR 2020.
+- [La librería `bert-score`](https://github.com/Tiiiger/bert_score), de los autores.
+- [El modelo XLM-RoBERTa base en Hugging Face](https://huggingface.co/FacebookAI/xlm-roberta-base).
+
+</details>
