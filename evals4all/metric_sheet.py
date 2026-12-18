@@ -65,8 +65,9 @@ INPUTS = (
     "predictions",
     "scores",
 )
-NEEDS = ("llm", "embeddings", "nli", "none")
-NEEDS_A_MODEL = {"embeddings", "nli"}  # lo que se ejecuta en local y pide aviso (D-064)
+# llm: un LLM juez (de pago o simulado); lm: un modelo de lenguaje pequeño en local (Perplexity)
+NEEDS = ("llm", "lm", "embeddings", "nli", "none")
+NEEDS_A_MODEL = {"lm", "embeddings", "nli"}  # lo que se ejecuta en local y pide aviso (D-064)
 
 REQUIRED = {
     "id": "texto",
@@ -221,7 +222,7 @@ def validate(sheet: dict, *, expected_id: str | None = None) -> list[str]:
         if local and not models:
             errors.append(f"models: la métrica necesita {sorted(local)} pero no declara modelos")
         if models and not local:
-            errors.append("models: declara modelos pero needs no incluye embeddings ni nli")
+            errors.append("models: declara modelos pero needs no incluye lm, embeddings ni nli")
     return errors
 
 

@@ -48,3 +48,20 @@ def test_committed_results_are_well_formed():
         assert saved["metric"] == path.stem
         rendered = results.render_results(path.stem, saved["values"], notebook=saved["notebook"])
         assert path.read_text(encoding="utf-8") == rendered, f"{path.name} se ha editado a mano"
+
+
+def test_drift_ignores_float_noise_but_not_real_changes():
+    from evals4all.results import results_drift
+
+    def sheet(**values):
+        return {"metric": "m", "notebook": "n", "values": values}
+
+    old = sheet(a=102.5484, b=3, c="x", d=0.7415)
+    assert results_drift(old, sheet(a=102.5512, b=3, c="x", d=0.7416)) == []  # ruido
+    changed = sheet(a=104.0, b=4, c="y", e=1)
+    problems = results_drift(old, changed)
+    assert any(p.startswith("a:") for p in problems)
+    assert any(p.startswith("b:") for p in problems)  # los enteros tienen que coincidir
+    assert any(p.startswith("c:") for p in problems)
+    assert "d: ya no se calcula" in problems
+    assert any(p.startswith("e: es nueva") for p in problems)
