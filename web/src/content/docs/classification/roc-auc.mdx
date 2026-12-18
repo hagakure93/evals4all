@@ -1,0 +1,162 @@
+---
+title: ROC-AUC y PR-AUC
+description: Si el clasificador da una puntuación, ¿cómo de bien separa lo positivo de lo negativo con cualquier umbral?
+sidebar:
+  order: 5
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="roc_auc" {...props} />;
+
+<MetricCard id="roc_auc" />
+
+## La idea
+
+Hasta ahora, el clasificador decía «sí» o «no». Muchos dan, en cambio, una **puntuación**: un juez da una nota del 1 al 5, un filtro da una probabilidad de que algo sea peligroso. El «sí» sale de compararla con un **umbral**, y cada umbral da una [matriz de confusión](/classification/confusion-matrix/) distinta. ROC-AUC y PR-AUC miden cómo de buena es la puntuación **antes** de elegir el umbral.
+
+Piensa en una profesora que ordena los exámenes de mejor a peor antes de decidir la nota de corte. Si el orden es bueno, todos los aprobados quedan arriba y todos los suspensos abajo, y da igual dónde ponga el corte: habrá uno que separe bien. La ROC-AUC mide eso: cuántas veces un examen que merecía aprobar quedó por encima de uno que merecía suspender.
+
+{/* TODO animación (fase 2): el umbral baja por la lista ordenada y el punto recorre la curva ROC, mientras la matriz de confusión cambia a su lado. */}
+
+## Cómo se calcula
+
+1. Se ordenan los casos por puntuación y se prueba como umbral cada puntuación distinta, de la más alta a la más baja. Con cada umbral, todo lo que está por encima dice «sí».
+2. La **curva ROC** dibuja un punto por umbral:
+   ```
+   eje x: tasa de falsos positivos  =  FP / (FP + VN)    de lo negativo, ¿cuánto marcó?
+   eje y: recall                    =  VP / (VP + FN)    de lo positivo, ¿cuánto marcó?
+   ```
+   Empieza en (0, 0), cuando nadie dice «sí», y acaba en (1, 1), cuando todos lo dicen.
+3. **ROC-AUC** es el área bajo esa curva. Equivale a la proporción de parejas (positivo, negativo) en las que el positivo tiene más puntuación. 1 es un orden perfecto; 0,5, el azar.
+4. La **curva precision-recall** usa los mismos umbrales, con el recall en el eje x y la [precision](/classification/precision-recall-f1/) en el y. Su área se resume con la **average precision** (AP, la PR-AUC de `scikit-learn`):
+   ```
+   AP  =  Σ (Rₙ − Rₙ₋₁) · Pₙ     la precision de cada umbral, por lo que sube el recall
+   ```
+   Su referencia del azar no es 0,5, sino la **proporción de positivos**.
+
+Decisiones que cambian el número:
+
+- **Qué clase es la positiva** y que una puntuación más alta signifique «más positivo».
+- **Cómo se calcula el área precision-recall.** Con trapecios sale otra cifra que con la AP.
+
+## Ejemplo
+
+**El caso.** Seguimos con la decisión de **abstenerse** de Banco Pycoin, que es la clase positiva: <R key="positives" digits={0} /> de las 30 preguntas deberían acabar en abstención. Construimos un clasificador con puntuación: si ningún documento del banco se parece a la pregunta, probablemente no tiene respuesta. La puntuación es 1 menos el coseno (con embeddings, como en la [similitud coseno](/semantic/semantic-similarity/)) entre la pregunta y el fragmento del corpus más parecido.
+
+**El resultado.**
+
+| | Valor | Al azar |
+|---|---|---|
+| ROC-AUC | <R key="auc" /> | 0,5 |
+| PR-AUC (AP) | <R key="ap" /> | <R key="base_rate" /> |
+
+De las <R key="pairs" digits={0} /> parejas (abstención, pregunta normal), en <R key="pairs.won" digits={0} /> la abstención está más lejos del corpus: <R key="pairs.won" digits={0} /> / <R key="pairs" digits={0} /> = <R key="auc" />. El orden no es perfecto. «¿Tenéis oficinas?» tiene respuesta, pero se parece poco a los documentos (coseno <R key="q09.cosine" />). Y el plazo de la hipoteca (<R key="q23.cosine" />) y el precio del seguro de hogar (<R key="q05.cosine" />) no la tienen, pero hablan de productos del banco y se parecen mucho a sus documentos.
+
+**v1 y v2 sobre la curva.** v1 y v2 dicen «sí» o «no», así que cada una es un solo punto:
+
+- **v1** (tasa de falsos positivos <R key="v1.fpr" />, recall <R key="v1.tpr" />) cae justo sobre la curva. La regla del coseno, con el umbral adecuado, hace lo mismo.
+- **v2** (tasa de falsos positivos <R key="v2.fpr" />, recall <R key="v2.tpr" />) queda por encima. Con esa tasa de falsos positivos, la regla solo llega a un recall de <R key="curve.tpr_at_v2_fpr" />.
+
+**El área no elige el umbral.** Para detectar las <R key="positives" digits={0} /> abstenciones con la regla del coseno, hay que abstenerse con cualquier pregunta cuyo coseno máximo no llegue a <R key="recall1.cosine" />. Eso rechaza también <R key="recall1.false_alarms" digits={0} /> de las <R key="negatives" digits={0} /> preguntas normales: precision <R key="recall1.precision" />. Una ROC-AUC de <R key="auc" /> no dice si conviene ese umbral o uno sin falsas alarmas que solo detecta la mitad.
+
+**Cuando la clase positiva es rara.** En un banco real, casi todas las preguntas tienen respuesta. Si repetimos diez veces cada pregunta normal (los positivos pasan a ser el <R key="rare.base_rate" percent digits={1} />):
+
+| | Dataset | Con 10× preguntas normales |
+|---|---|---|
+| ROC-AUC | <R key="auc" /> | <R key="rare.auc" /> |
+| PR-AUC (AP) | <R key="ap" /> | <R key="rare.ap" /> |
+
+La ROC-AUC no se mueve: la tasa de falsos positivos es una proporción de los negativos, y repetirlos no la cambia. La AP baja, porque cada falsa alarma pesa diez veces más frente a los mismos aciertos.
+
+### Lo que nos enseña
+
+- **Acierta** al medir si una puntuación ordena bien los casos, sin tener que elegir todavía un umbral.
+- **Engaña** cuando la clase positiva es rara: la ROC-AUC puede parecer buena mientras cada acierto cuesta muchas falsas alarmas. La AP lo ve.
+- Ninguna de las dos áreas dice qué umbral usar.
+
+**Úsalas cuando** compares puntuaciones (un juez que da notas, un detector que da probabilidades) antes de fijar el umbral. Da la **AP junto a la ROC-AUC** si los positivos son pocos, y elige el umbral aparte, según qué error cuesta más.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/classification.py`):
+
+```python
+from evals4all.metrics.classification import (
+    average_precision, pairwise_auc, precision_recall_curve, roc_auc, roc_curve,
+)
+
+curve = roc_curve(truth, scores)  # curve.x: tasa de FP · curve.y: recall · curve.thresholds
+roc_auc(truth, scores)  # área por trapecios
+pairwise_auc(truth, scores)  # lo mismo, contando parejas
+average_precision(truth, scores)  # Σ (Rₙ − Rₙ₋₁) · Pₙ
+```
+
+Con `scikit-learn`:
+
+```python
+from sklearn.metrics import average_precision_score, roc_auc_score, roc_curve
+
+roc_auc_score(truth, scores), average_precision_score(truth, scores)
+fpr, tpr, thresholds = roc_curve(truth, scores)
+```
+
+Tres detalles de `scikit-learn`:
+
+- `roc_curve` quita por defecto los umbrales que no cambian la forma de la curva (`drop_intermediate=True`). El área es la misma.
+- `precision_recall_curve` devuelve los puntos del umbral más bajo al más alto y añade un punto final con recall 0 y precision 1.
+- Para el área precision-recall, usa `average_precision_score`, no `auc(recall, precision)`. Aquí, con trapecios sale <R key="pr.trapezoid" /> en lugar de <R key="ap" />.
+
+El laboratorio construye el clasificador, dibuja las dos curvas con v1 y v2 encima y lo compara todo con `scikit-learn`: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/01_clasificacion/roc_auc.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Con <R key="positives" digits={0} /> positivos, cada uno pesa mucho en el área. Con bootstrap estratificado (remuestreando por separado los positivos y los negativos), el intervalo de confianza del 95 % de la ROC-AUC va de <R key="auc.ci_low" /> a <R key="auc.ci_high" />, y el de la AP, de <R key="ap.ci_low" /> a <R key="ap.ci_high" />. Con tan pocos positivos, el área puede ser casi perfecta o bastante mediocre: para comparar dos clasificadores por su AUC hacen falta muchos más casos positivos.
+
+Además, el modelo de embeddings cambia las puntuaciones y, con ellas, el área. La AUC mide la puntuación concreta, no la idea de «abstenerse si nada se parece».
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- No hace falta elegir un umbral.
+- La ROC-AUC tiene una lectura sencilla: la probabilidad de que un positivo puntúe más que un negativo.
+- La AP muestra el coste en falsas alarmas cuando los positivos son pocos.
+
+**Contras**
+
+- No dicen qué umbral usar ni qué errores se cometen con él.
+- La ROC-AUC no cambia con la proporción de positivos, así que puede esconder muchas falsas alarmas.
+- La AP depende de esa proporción: no se compara entre datasets con proporciones distintas.
+- Solo sirven si el clasificador da una puntuación, no un «sí» o un «no».
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Salen de** la [matriz de confusión](/classification/confusion-matrix/), una por umbral, y de [precision y recall](/classification/precision-recall-f1/).
+- **Se confunden con** la [accuracy](/classification/accuracy/): las dos parecen «una nota de lo bien que clasifica», pero la accuracy depende de un umbral y la ROC-AUC no.
+- **La misma cuenta de parejas** aparece en [Diseñar un dataset](/fundamentals/dataset-design/), donde BLEU parece casi perfecto por un defecto del dataset.
+- **Para jueces que dan notas** (familia 06), la ROC-AUC mide si la nota separa las respuestas buenas de las malas.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Fawcett (2006). [An introduction to ROC analysis](https://doi.org/10.1016/j.patrec.2005.10.010). *Pattern Recognition Letters*.
+- Saito y Rehmsmeier (2015). [The Precision-Recall Plot Is More Informative than the ROC Plot When Evaluating Binary Classifiers on Imbalanced Datasets](https://doi.org/10.1371/journal.pone.0118432). *PLOS ONE*.
+- [Documentación de `scikit-learn`: curva ROC](https://scikit-learn.org/stable/modules/model_evaluation.html#receiver-operating-characteristic-roc).
+
+</details>

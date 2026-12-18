@@ -1,0 +1,41 @@
+# Ficha de metadatos de ROC-AUC y PR-AUC (esquema en evals4all/metric_sheet.py).
+id: roc_auc
+family: 01_clasificacion
+name:
+  es: ROC-AUC y PR-AUC
+  en: ROC-AUC and PR-AUC
+tagline:
+  es: Si el clasificador da una puntuación, ¿cómo de bien separa lo positivo de lo negativo con cualquier umbral?
+summary:
+  es: >-
+    Cuando un clasificador da una puntuación en lugar de un «sí» o un «no», cada umbral
+    da una matriz de confusión distinta. La curva ROC las recorre todas y su área
+    (ROC-AUC) es la probabilidad de que un caso positivo puntúe más que uno negativo.
+    La curva precision-recall y su área (PR-AUC) se fijan solo en la clase positiva, y
+    dicen más cuando esa clase es rara.
+formula:
+  es: >-
+    ROC-AUC = área bajo (tasa de falsos positivos, recall) = proporción de parejas
+    (positivo, negativo) bien ordenadas · PR-AUC (average precision) = Σ (Rₙ − Rₙ₋₁) · Pₙ
+inputs: [labels, scores]
+needs: [none]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: >-
+    Si la puntuación ordena bien los casos, sin tener que elegir todavía un umbral.
+    PR-AUC, además, cuánto cuesta en falsas alarmas encontrar los casos raros.
+misses:
+  es: >-
+    Qué umbral usar y qué errores se cometen con él. Con la clase positiva rara, una
+    ROC-AUC alta puede esconder muchas falsas alarmas.
+tools: [scikit-learn]
+relations:
+  confused_with: [accuracy]
+  complements: [precision_recall_f1, confusion_matrix]
+notebook: notebooks/01_clasificacion/roc_auc.ipynb
+references:
+  - https://doi.org/10.1016/j.patrec.2005.10.010
+  - https://doi.org/10.1371/journal.pone.0118432
+  - https://scikit-learn.org/stable/modules/model_evaluation.html#receiver-operating-characteristic-roc
