@@ -1,0 +1,148 @@
+---
+title: Similitud coseno con embeddings
+description: ¿Dicen lo mismo, aunque no usen las mismas palabras?
+sidebar:
+  order: 1
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="semantic_similarity" {...props} />;
+
+<MetricCard id="semantic_similarity" />
+
+## La idea
+
+Las métricas léxicas, como BLEU o el F1 de tokens, cuentan palabras compartidas. Si la respuesta dice lo mismo con otras palabras, la castigan. La similitud coseno con embeddings compara **significados**: convierte cada texto en un vector de números y mide si los dos vectores apuntan en la misma dirección.
+
+Piensa en una biblioteca ordenada por temas. Dos libros sobre hipotecas están en la misma estantería aunque no tengan ni una frase en común; un libro de cocina está en la otra punta. La similitud coseno mide lo cerca que están dos textos en esa biblioteca. Pero dos libros de la misma estantería pueden decir cosas opuestas: estar cerca es hablar de lo mismo, no decir lo mismo.
+
+## Cómo se calcula
+
+1. Un **modelo de embeddings** convierte la respuesta y la referencia en dos vectores. El del curso, MiniLM-L12 multilingüe, da 384 números por texto.
+2. El **coseno** mide el ángulo entre los dos:
+
+   cos(a, b) = (a · b) / (‖a‖ ‖b‖)
+
+   Es el producto escalar dividido por el producto de las longitudes. Vale 1 si apuntan en la misma dirección y 0 si son perpendiculares. No depende de la longitud del vector, solo de su dirección.
+
+Decisiones que cambian el resultado:
+
+- **El modelo.** Cada modelo reparte las notas de otra forma: un 0,8 con uno no equivale a un 0,8 con otro.
+- **La longitud del texto.** El modelo solo lee los primeros <R key="truncation.limit" digits={0} /> tokens (unas 90 palabras); el resto se ignora.
+
+## Ejemplo
+
+**La paráfrasis.** A «como cambio el pin de la tarjeta?», una paráfrasis correcta saca <R key="q01.paraphrase" /> y una respuesta inventada («Tienes que ir a un cajero…»), <R key="q01.hallucinated" />. Sobre todas las preguntas, por variante de respuesta:
+
+| Variante | Coseno medio |
+|---|---|
+| Paráfrasis | <R key="mean.paraphrase" /> |
+| Cifra equivocada | <R key="mean.wrong_number" /> |
+| Dato inventado | <R key="mean.hallucinated" /> |
+| Fuera de tema | <R key="mean.off_topic" /> |
+
+Las paráfrasis puntúan alto; con el F1 de tokens, que cuenta palabras compartidas, se quedan en <R key="mean.paraphrase.f1" /> de media. Es lo que esta métrica aporta.
+
+**Las cifras y los datos inventados.** Pero la cifra equivocada queda casi a la altura de la paráfrasis. En q15 (la cuota de un préstamo), la respuesta con el total equivocado saca <R key="q15.wrong_number" />, más que la respuesta incompleta sin ningún dato falso (<R key="q15.incomplete" />). Y en q12 («que necesito para abrir una cuenta?»), la respuesta que añade un requisito inventado copia todo lo demás y saca <R key="q12.hallucinated" />, por encima de la paráfrasis correcta (<R key="q12.paraphrase" />).
+
+**Las negaciones.**
+
+| Frase | Comparada con | Coseno |
+|---|---|---|
+| No pagas mantenimiento. | Sí pagas mantenimiento. (lo contrario) | <R key="negation.mantenimiento" /> |
+| No pagas mantenimiento. | La cuenta te sale gratis. (lo mismo) | <R key="paraphrase.mantenimiento" /> |
+| La Tarjeta Oro no tiene retiradas gratis. | La Tarjeta Oro tiene retiradas gratis. | <R key="negation.oro" /> |
+
+La frase que dice lo contrario se parece más que la que dice lo mismo con otras palabras. Y en frases más largas, la negación pesa todavía menos.
+
+**Los textos largos.** Con un texto común de más de <R key="truncation.limit" digits={0} /> tokens delante, «la cuenta cuesta 4,00 € al mes» y «la cuenta es gratis» al final dan un coseno de <R key="truncation.long" />: el final ya no entra en el modelo.
+
+### Lo que nos enseña
+
+- **Acierta** con las paráfrasis y con lo que está fuera de tema.
+- **Engaña** con todo lo que cambia el contenido sin cambiar el tema: cifras, datos inventados, negaciones.
+- Mide si dos textos **hablan de lo mismo**, no si **dicen lo mismo**.
+
+**Úsala cuando** las respuestas correctas se puedan decir de muchas maneras y quieras saber si van por buen camino. **No la uses sola** cuando importen los datos: combínala con comprobaciones de cifras (familia 05) o con un juez (familia 06).
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/semantic.py`, extra `semantic`):
+
+```python
+from evals4all.metrics.semantic import cosine, embed, similarity
+
+vectors = embed([reference, answer])  # MiniLM-L12 multilingüe, en CPU
+cosine(vectors[0], vectors[1])  # (a · b) / (‖a‖ ‖b‖), con numpy
+similarity(reference, answer)  # las dos cosas a la vez
+```
+
+Con `sentence-transformers`, `cos_sim` da lo mismo. Con Ragas, `SemanticSimilarity` acepta cualquier modelo de embeddings:
+
+```python
+from ragas.embeddings import HuggingFaceEmbeddings
+from ragas.metrics.collections import SemanticSimilarity
+
+metric = SemanticSimilarity(
+    embeddings=HuggingFaceEmbeddings(
+        model="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", device="cpu"
+    )
+)
+await metric.ascore(reference=reference, response=answer)
+```
+
+En las <R key="ragas.answers" digits={0} /> respuestas del dataset, las diferencias con Ragas son de redondeo. Con `threshold`, Ragas devuelve 1 o 0 en lugar del coseno.
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/03_semanticas/semantic_similarity.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Con el mismo modelo, el coseno da siempre lo mismo. La incertidumbre viene de las preguntas. v2 saca de media <R key="v2.mean" /> y v1, <R key="v1.mean" />, pero con 30 preguntas el intervalo de confianza del 95 % de la diferencia va de <R key="ci.diff.low" /> a <R key="ci.diff.high" />: incluye el 0, así que no se puede afirmar que v2 se parezca más a las referencias.
+
+Y está el **modelo**: en las pruebas del curso, otro modelo multilingüe ponía la media de todas las variantes entre 0,87 y 0,94, sin separar las buenas de las malas. Compara siempre con el mismo modelo y no fijes un umbral sin mirar cómo reparte las notas.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Reconoce las paráfrasis, que las métricas léxicas castigan.
+- Rápida y gratis: un modelo pequeño en CPU, sin LLM.
+- Siempre da lo mismo con el mismo modelo.
+
+**Contras**
+
+- No ve cifras cambiadas, datos inventados ni, a menudo, negaciones.
+- La nota depende del modelo.
+- Los modelos pequeños solo leen el principio de los textos largos.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Frente a las léxicas** ([Exact Match y F1 de tokens](/lexical/exact-match/), [BLEU](/lexical/bleu/)): premia las paráfrasis que ellas castigan.
+- **BERTScore** compara palabra a palabra con embeddings, en lugar de un vector por frase (próximamente).
+- **Para los datos**, la [comprobación de cifras](/deterministic/figure-check/) ve lo que el coseno no ve.
+- **Como puntuación de un clasificador**, sirve para trazar una curva ROC (familia 01, próximamente).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Reimers y Gurevych (2019). [Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks](https://arxiv.org/abs/1908.10084).
+- Risch, Möller, Gutsch y Pietsch (2021). [Semantic Answer Similarity for Evaluating Question Answering Models](https://arxiv.org/abs/2108.06130): la base de `SemanticSimilarity` de Ragas.
+- [El modelo MiniLM-L12 multilingüe en Hugging Face](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2).
+
+</details>
