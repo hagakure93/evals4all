@@ -1,0 +1,27 @@
+{
+  "metric": "semantic_similarity",
+  "notebook": "notebooks/03_semanticas/semantic_similarity.ipynb",
+  "values": {
+    "ci.diff.high": 0.2144,
+    "ci.diff.low": -0.0581,
+    "mean.hallucinated": 0.515,
+    "mean.off_topic": 0.243,
+    "mean.paraphrase": 0.727,
+    "mean.paraphrase.f1": 0.471,
+    "mean.wrong_number": 0.683,
+    "negation.mantenimiento": 0.383,
+    "negation.oro": 0.622,
+    "paraphrase.mantenimiento": 0.251,
+    "q01.hallucinated": 0.389,
+    "q01.paraphrase": 0.553,
+    "q12.hallucinated": 0.98,
+    "q12.paraphrase": 0.827,
+    "q15.incomplete": 0.734,
+    "q15.wrong_number": 0.817,
+    "ragas.answers": 93,
+    "truncation.limit": 128,
+    "truncation.long": 1.0,
+    "v1.mean": 0.7568,
+    "v2.mean": 0.8353
+  }
+}

@@ -5,7 +5,8 @@
   MiniLM-L12 multilingüe). Necesita el extra «semantic».
 - `similarity`: el coseno entre los embeddings de dos textos.
 
-El modelo se carga una sola vez por sesión y siempre en CPU (D-069).
+El modelo se carga una sola vez por sesión y siempre en CPU (D-069), sin barras de progreso
+ni avisos de Hugging Face (descargas sin token, pesos sin usar), que no aportan nada al lector.
 """
 
 from collections.abc import Sequence
@@ -25,8 +26,13 @@ def cosine(a: Sequence[float], b: Sequence[float]) -> float:
 
 @cache
 def _encoder(model: str):
+    from huggingface_hub.utils import logging as hub_logging
     from sentence_transformers import SentenceTransformer  # extra «semantic»
+    from transformers.utils import logging as transformers_logging
 
+    hub_logging.set_verbosity_error()
+    transformers_logging.set_verbosity_error()
+    transformers_logging.disable_progress_bar()
     return SentenceTransformer(get_model(model).hf_id, device="cpu")
 
 
