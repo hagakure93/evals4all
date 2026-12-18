@@ -1,0 +1,41 @@
+# Ficha de metadatos de Perplexity (esquema en evals4all/metric_sheet.py).
+id: perplexity
+family: 02_lexicas
+name:
+  es: Perplexity
+  en: Perplexity
+tagline:
+  es: ¿Cuánto le sorprende el texto a un modelo de lenguaje?
+summary:
+  es: >-
+    Un modelo de lenguaje lee el texto token a token y da una probabilidad a cada uno.
+    La perplexity es la exponencial de la sorpresa media: entre cuántos tokens dudaba el
+    modelo, de media, en cada paso. Mide lo previsible y fluido que es el texto para
+    ese modelo, no si es correcto.
+formula:
+  es: >-
+    perplexity = exp( −(1/N) · Σ log p(tokenᵢ | tokens anteriores) ) · 1 = el modelo
+    acierta siempre con seguridad total
+inputs: [answer]
+needs: [lm]
+models: [qwen_small]
+range: [1, null]
+higher_is_better: false
+reference_free: true
+detects:
+  es: >-
+    Texto roto: palabras desordenadas, faltas de ortografía, otro idioma o fragmentos
+    sin sentido. Sirve también para medir al propio modelo de lenguaje.
+misses:
+  es: >-
+    Si la respuesta es correcta: una cifra equivocada o una respuesta fuera de tema,
+    bien escritas, son tan previsibles como la respuesta buena.
+tools: [transformers]
+relations:
+  confused_with: [bleu]
+  complements: [edit_distance]
+notebook: notebooks/02_lexicas/perplexity.ipynb
+references:
+  - https://huggingface.co/docs/transformers/perplexity
+  - https://doi.org/10.1121/1.2016299
+  - https://huggingface.co/Qwen/Qwen2.5-0.5B

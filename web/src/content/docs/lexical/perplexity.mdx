@@ -1,0 +1,151 @@
+---
+title: Perplexity
+description: ¿Cuánto le sorprende el texto a un modelo de lenguaje?
+sidebar:
+  order: 6
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="perplexity" {...props} />;
+export const P = (props) => <Result metric="perplexity" digits={1} {...props} />;
+
+<MetricCard id="perplexity" />
+
+## La idea
+
+Las demás métricas de esta familia comparan la respuesta con una referencia. Perplexity no necesita referencia: le pregunta a un **modelo de lenguaje** cuánto le sorprende el texto. Un modelo de lenguaje lee de izquierda a derecha y, en cada paso, apuesta por la palabra siguiente. Si el texto va por donde esperaba, la perplexity es baja; si no, alta.
+
+Piensa en alguien que acaba tus frases. Si siempre acierta, tu texto le resulta previsible: perplexity baja. Si se lo cambias todo de orden o lo llenas de faltas, falla a cada paso: perplexity alta. Pero que acierte a acabar «la cuota es de 193,10 €» no significa que la cuota sea esa. Solo significa que suena normal.
+
+## Cómo se calcula
+
+1. Un modelo de lenguaje (aquí, Qwen2.5 0.5B) parte el texto en tokens y, para cada uno, da la probabilidad que le asignaba sabiendo solo lo anterior.
+2. La **sorpresa** de cada token es −log p: 0 si el modelo estaba seguro, y crece cuanto menos lo esperaba.
+3. La **perplexity** es la exponencial de la sorpresa media:
+
+   perplexity = exp( −(1/N) · Σ log p(tokenᵢ | tokens anteriores) )
+
+Se lee como **entre cuántos tokens dudaba el modelo, de media, en cada paso**. Si dudara siempre entre 4, saldría exactamente 4. Va de 1 (acierta siempre con seguridad total) a infinito.
+
+En «La cuenta no tiene comisión de mantenimiento si domicilias la nómina.», el modelo casi no duda con «imiento» tras «manten» (probabilidad <R key="sentence.imiento" percent digits={0} />), pero «domicilias» le sorprende mucho. La frase entera tiene una perplexity de <P key="sentence" />.
+
+Decisiones que cambian el número:
+
+- **El modelo y su tokenizador.** La perplexity es «por token», y cada modelo parte el texto de otra forma. Las cifras de dos modelos no se comparan.
+- **El contexto.** Se puede medir la respuesta sola o la respuesta sabiendo la pregunta.
+- **La longitud.** En textos cortos, un solo token raro dispara la media.
+
+## Ejemplo
+
+**Texto roto.** La misma frase, estropeada de varias formas:
+
+| Versión | Perplexity |
+|---|---|
+| La cuenta no tiene comisión de mantenimiento si domicilias la nómina. | <P key="sentence" /> |
+| Con las palabras desordenadas | <P key="broken.shuffled" /> |
+| Con faltas de ortografía | <P key="broken.typos" /> |
+| En inglés | <P key="broken.english" /> |
+| Con un añadido absurdo: «… y la Luna es de queso.» | <P key="broken.absurd" /> |
+
+Desordenar o meter faltas multiplica la perplexity. El añadido absurdo apenas la sube: está bien escrito.
+
+**Las respuestas de Banco Pycoin.** La mediana por variante de respuesta, sola y con la pregunta delante:
+
+| Variante | Perplexity | Con la pregunta |
+|---|---|---|
+| Correcta | <P key="median.good" /> | <P key="median.good.context" /> |
+| Cifra equivocada | <P key="median.wrong_number" /> | <P key="median.wrong_number.context" /> |
+| Fuera de tema | <P key="median.off_topic" /> | <P key="median.off_topic.context" /> |
+| Paráfrasis correcta | <P key="median.paraphrase" /> | <P key="median.paraphrase.context" /> |
+| Incompleta | <P key="median.incomplete" /> | <P key="median.incomplete.context" /> |
+| Dato inventado | <P key="median.hallucinated" /> | <P key="median.hallucinated.context" /> |
+
+La respuesta con la cifra equivocada es casi tan previsible como la correcta, y la fuera de tema, más que la paráfrasis correcta. Para el modelo, «193,10 € al mes y 1.585,74 € en total» suena igual de normal que la cifra buena.
+
+**¿Separa las respuestas buenas de las malas?** Con las 60 respuestas de v1 y v2 y las etiquetas humanas, una respuesta aprobada tiene menos perplexity que una suspendida en el <R key="auc.plain" percent digits={0} /> de las parejas ([ROC-AUC](/classification/roc-auc/)); con la pregunta delante, en el <R key="auc.context" percent digits={0} />. Al azar sería el 50 %.
+
+**Los textos cortos.** En q01, la respuesta incompleta «Desde la app.» tiene una perplexity de <P key="q01.incomplete" />, frente a <P key="q01.good" /> de la correcta: con cuatro tokens, uno raro lo decide todo.
+
+### Lo que nos enseña
+
+- **Acierta** con el texto roto: palabras desordenadas, faltas, otro idioma, basura.
+- **Engaña** si se usa como nota de calidad: una respuesta bien escrita puede ser falsa, estar fuera de tema o no responder a la pregunta.
+- Mide lo **previsible** que es un texto para un modelo concreto, no si es correcto.
+
+**Úsala cuando** quieras comparar **modelos de lenguaje** sobre los mismos textos de prueba (cuanto mejor los predice, mejor modelo), o detectar salidas rotas. **No la uses** para evaluar las respuestas de un asistente: para eso están las métricas con referencia, las [semánticas](/semantic/) o un juez.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/metrics/perplexity.py`, extra `semantic`):
+
+```python
+from evals4all.metrics.perplexity import perplexity, token_log_probs
+
+token_log_probs(answer)  # [(token, log p), ...] con Qwen2.5 0.5B, en CPU
+perplexity(answer)  # exp(−media de los log p)
+perplexity(answer, context=f"Pregunta: {question}\nRespuesta: ")  # sabiendo la pregunta
+```
+
+Con `transformers`, un modelo causal devuelve la sorpresa media (`loss`) si le pasas los propios tokens como `labels`:
+
+```python
+import math
+
+ids = tokenizer(answer, return_tensors="pt")["input_ids"]
+math.exp(model(ids, labels=ids).loss.item())
+```
+
+Da lo mismo: <P key="transformers.q15" /> con la referencia de q15. Dos detalles: el primer token no se puntúa (no hay nada delante que lo prediga), y si el texto no cabe en la ventana del modelo, hay que trocearlo, y la cifra depende de cómo. La librería `evaluate` de Hugging Face trae una métrica `perplexity` que hace esta misma cuenta.
+
+El laboratorio enseña la probabilidad de cada token y lo compara todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/02_lexicas/perplexity.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Con el mismo modelo, la perplexity da siempre lo mismo. La mediana de v1 es <P key="v1.median" /> y la de v2, <P key="v2.median" />. Pero la diferencia de sorpresa media entre las dos, con bootstrap, va de <R key="ci.diff.low" /> a <R key="ci.diff.high" />: incluye el 0. Y aunque no lo incluyera, solo diría que v2 escribe de forma más previsible, no que acierte más.
+
+La fuente de variación mayor es **el modelo**: con otro, las cifras cambian, y no se comparan entre sí. Escribe siempre qué modelo usaste.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- No necesita referencia.
+- Detecta texto roto, en otro idioma o sin sentido gramatical.
+- Es la medida clásica para comparar modelos de lenguaje.
+
+**Contras**
+
+- No dice nada de si la respuesta es correcta.
+- Necesita un modelo de lenguaje, y sus cifras solo valen para ese modelo.
+- Es inestable en textos cortos.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se confunde con** [BLEU](/lexical/bleu/) y el resto de métricas léxicas: también es «automática y sin LLM juez», pero no compara con ninguna referencia.
+- **Frente a la [distancia de edición](/lexical/edit-distance/)**: las dos detectan faltas, pero la distancia necesita saber cómo era el texto correcto.
+- **Para saber si una respuesta es correcta**, hacen falta las [métricas semánticas](/semantic/), las [comprobaciones deterministas](/deterministic/) o un juez (familia 06).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Jelinek, Mercer, Bahl y Baker (1977). [Perplexity: a measure of the difficulty of speech recognition tasks](https://doi.org/10.1121/1.2016299). *The Journal of the Acoustical Society of America*.
+- [Perplexity of fixed-length models](https://huggingface.co/docs/transformers/perplexity), la guía de `transformers`.
+- [El modelo Qwen2.5 0.5B en Hugging Face](https://huggingface.co/Qwen/Qwen2.5-0.5B).
+
+</details>
