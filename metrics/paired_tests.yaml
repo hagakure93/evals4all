@@ -1,0 +1,32 @@
+# Ficha de metadatos de los tests pareados (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: cómo decidir si una versión es mejor que otra.
+id: paired_tests
+kind: concept
+family: 12_estadistica
+name:
+  es: "Comparar dos sistemas: tests pareados"
+  en: "Comparing two systems: paired tests"
+tagline:
+  es: v2 saca más nota que v1 en las mismas preguntas, ¿es una mejora real o es ruido?
+summary:
+  es: >-
+    Si las dos versiones responden a las mismas preguntas, se comparan pregunta a
+    pregunta. Con aprobado o suspenso, McNemar mira solo las preguntas en las que no
+    coinciden; con puntuaciones, el test de signos, Wilcoxon, la permutación o el
+    bootstrap de las diferencias. Ignorar el emparejamiento da p-valores equivocados.
+detects:
+  es: >-
+    Mejoras que son ruido, y mejoras pequeñas pero reales que un test de dos grupos no
+    vería entre versiones parecidas.
+misses:
+  es: >-
+    Si la mejora importa: con muchas preguntas, una diferencia minúscula sale
+    significativa. Y no protege de mirar muchas comparaciones hasta que una salga.
+tools: [scipy]
+relations:
+  complements: [confidence_intervals, sample_size]
+notebook: notebooks/12_estadistica/paired_tests.ipynb
+references:
+  - https://doi.org/10.1007/BF02295996
+  - https://arxiv.org/abs/2411.00640
+  - https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.wilcoxon.html
