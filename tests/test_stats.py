@@ -1,4 +1,4 @@
-"""Intervalos de confianza y tamaño de muestra (familia 12): a mano, con scipy y simulando."""
+"""Estadística de la familia 12: intervalos, muestra, tests pareados y comparaciones múltiples."""
 
 import math
 from statistics import NormalDist
@@ -7,9 +7,12 @@ import numpy as np
 import pytest
 
 from evals4all.stats import (
+    benjamini_hochberg,
+    bonferroni,
     bootstrap_ci,
     clopper_pearson_ci,
     cluster_bootstrap_ci,
+    holm,
     margin_of_error,
     mcnemar_test,
     minimum_detectable_effect,
@@ -166,3 +169,39 @@ def test_permutation_matches_full_enumeration():
     means = [abs((np.array(signs) * d).mean()) for signs in product((-1, 1), repeat=len(d))]
     exact = np.mean(np.array(means) >= observed - 1e-12)  # los 4.096 signos posibles
     assert paired_permutation_test(d, n_resamples=40_000).p_value == pytest.approx(exact, abs=0.01)
+
+
+P_VALUES = [0.01, 0.04, 0.03, 0.005]
+
+
+def test_bonferroni_and_holm_by_hand():
+    assert bonferroni(P_VALUES) == pytest.approx([0.04, 0.16, 0.12, 0.02])
+    # Ordenados: 0.005·4, 0.01·3, 0.03·2, 0.04·1 → 0.02, 0.03, 0.06, max(0.04, 0.06).
+    assert holm(P_VALUES) == pytest.approx([0.03, 0.06, 0.06, 0.02])
+    assert bonferroni([0.5, 0.9]) == pytest.approx([1.0, 1.0])
+
+
+def test_benjamini_hochberg_same_as_scipy():
+    from scipy import stats
+
+    rng = np.random.default_rng(3)
+    for p in (P_VALUES, rng.uniform(size=50), rng.uniform(0, 0.05, size=20)):
+        assert benjamini_hochberg(p) == pytest.approx(stats.false_discovery_control(p))
+
+
+def test_adjustments_never_shrink_p_values():
+    p = np.random.default_rng(4).uniform(size=30)
+    for adjust in (bonferroni, holm, benjamini_hochberg):
+        assert (adjust(p) >= p - 1e-12).all()
+    assert (holm(p) <= bonferroni(p) + 1e-12).all()
+    assert (benjamini_hochberg(p) <= holm(p) + 1e-12).all()
+    with pytest.raises(ValueError):
+        holm([0.5, 1.2])
+
+
+def test_tiny_p_values_do_not_underflow():
+    result = two_proportion_z_test(1640, 2000, 1404, 2000)
+    assert 0 < result.p_value < 1e-15
+    from scipy import stats
+
+    assert result.p_value == pytest.approx(2 * stats.norm.sf(abs(result.statistic)), rel=1e-9)

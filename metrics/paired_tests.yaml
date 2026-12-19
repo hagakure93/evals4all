@@ -24,7 +24,7 @@ misses:
     significativa. Y no protege de mirar muchas comparaciones hasta que una salga.
 tools: [scipy]
 relations:
-  complements: [confidence_intervals, sample_size]
+  complements: [confidence_intervals, sample_size, multiple_comparisons]
 notebook: notebooks/12_estadistica/paired_tests.ipynb
 references:
   - https://doi.org/10.1007/BF02295996
