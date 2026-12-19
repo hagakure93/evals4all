@@ -1,0 +1,32 @@
+# Ficha de metadatos del tamaño de muestra (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: cuántas preguntas hacen falta para medir lo que se quiere medir.
+id: sample_size
+kind: concept
+family: 12_estadistica
+name:
+  es: Tamaño de muestra
+  en: Sample size
+tagline:
+  es: ¿Cuántas preguntas necesito para fiarme de la cifra, o para ver una mejora?
+summary:
+  es: >-
+    El margen de error baja con la raíz cuadrada del número de preguntas. Antes de
+    evaluar, se puede calcular cuántas hacen falta para un margen dado, qué fallos raros
+    se pueden descartar con cero errores (la regla del tres) y qué mejora entre dos
+    versiones se llega a detectar (potencia y diferencia mínima detectable).
+detects:
+  es: >-
+    Evaluaciones que no pueden responder a la pregunta que se les hace: comparar dos
+    versiones parecidas con 30 preguntas, o afirmar que un fallo grave no ocurre.
+misses:
+  es: >-
+    Si las preguntas son las adecuadas: más preguntas del tipo equivocado dan una cifra
+    más precisa de algo que no interesa.
+tools: [scipy]
+relations:
+  complements: [confidence_intervals, dataset_design]
+notebook: notebooks/12_estadistica/sample_size.ipynb
+references:
+  - https://doi.org/10.1001/jama.1983.03330370053031
+  - https://arxiv.org/abs/2411.00640
+  - https://www.statsmodels.org/stable/generated/statsmodels.stats.power.NormalIndPower.html

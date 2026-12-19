@@ -1,4 +1,7 @@
-"""Intervalos de confianza (familia 12): a mano, contra scipy y con clústeres."""
+"""Intervalos de confianza y tamaño de muestra (familia 12): a mano, con scipy y simulando."""
+
+import math
+from statistics import NormalDist
 
 import numpy as np
 import pytest
@@ -7,6 +10,12 @@ from evals4all.stats import (
     bootstrap_ci,
     clopper_pearson_ci,
     cluster_bootstrap_ci,
+    margin_of_error,
+    minimum_detectable_effect,
+    power_two_proportions,
+    rule_of_three,
+    sample_size_for_margin,
+    sample_size_two_proportions,
     wald_ci,
     wilson_ci,
 )
@@ -68,3 +77,43 @@ def test_cluster_bootstrap_with_one_value_per_cluster_is_the_plain_bootstrap():
     assert clustered.width == pytest.approx(plain.width, rel=0.15)
     with pytest.raises(ValueError):
         cluster_bootstrap_ci([1.0, 2.0], ["a", "a"])
+
+
+# ─── Tamaño de muestra ─────────────────────────────────────────────────────
+
+
+def test_margin_and_sample_size_by_hand():
+    # El caso de las encuestas: ±5 puntos al 95 % con p = 0,5 → 385
+    assert sample_size_for_margin(0.05) == 385
+    assert margin_of_error(0.5, 385) <= 0.05 < margin_of_error(0.5, 384)
+    assert sample_size_for_margin(0.05, p=0.9) < sample_size_for_margin(0.05)  # p = 0,5 es el peor
+
+
+def test_rule_of_three_approximates_the_exact_bound():
+    for n in (30, 100, 300):
+        exact = 1 - 0.05 ** (1 / n)  # límite superior unilateral exacto con 0 fallos
+        assert rule_of_three(n) == pytest.approx(exact, rel=0.06)
+
+
+def test_two_proportions_textbook_case():
+    # 0,5 frente a 0,6, α = 0,05 y potencia 0,8: 388 por grupo (Fleiss, sin corrección)
+    assert sample_size_two_proportions(0.5, 0.6) == 388
+    assert power_two_proportions(0.5, 0.6, 388) == pytest.approx(0.80, abs=0.005)
+    assert minimum_detectable_effect(0.5, 388) == pytest.approx(0.1, abs=0.002)
+
+
+def test_power_matches_a_simulation():
+    rng = np.random.default_rng(3)
+    p1, p2 = 0.8, 0.9
+    n = sample_size_two_proportions(p1, p2)
+    z = NormalDist().inv_cdf(0.975)
+    a, b = rng.binomial(n, p1, 4000) / n, rng.binomial(n, p2, 4000) / n
+    pooled = (a + b) / 2
+    detected = np.abs(a - b) / np.sqrt(2 * pooled * (1 - pooled) / n) > z
+    assert detected.mean() == pytest.approx(0.8, abs=0.03)
+
+
+def test_minimum_detectable_effect_can_be_impossible():
+    assert math.isnan(minimum_detectable_effect(0.8, 30))  # ni el 100 % se detectaría
+    with pytest.raises(ValueError):
+        sample_size_two_proportions(0.5, 0.5)
