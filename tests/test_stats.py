@@ -11,12 +11,17 @@ from evals4all.stats import (
     clopper_pearson_ci,
     cluster_bootstrap_ci,
     margin_of_error,
+    mcnemar_test,
     minimum_detectable_effect,
+    paired_permutation_test,
     power_two_proportions,
     rule_of_three,
     sample_size_for_margin,
     sample_size_two_proportions,
+    sign_test,
+    two_proportion_z_test,
     wald_ci,
+    wilcoxon_test,
     wilson_ci,
 )
 
@@ -117,3 +122,47 @@ def test_minimum_detectable_effect_can_be_impossible():
     assert math.isnan(minimum_detectable_effect(0.8, 30))  # ni el 100 % se detectaría
     with pytest.raises(ValueError):
         sample_size_two_proportions(0.5, 0.5)
+
+
+# ─── Comparar dos sistemas ─────────────────────────────────────────────────
+
+
+def test_mcnemar_by_hand():
+    # 4 discrepancias a favor de uno y 15 del otro: 2 · P(X <= 4), X ~ Binomial(19, 0,5)
+    tail = sum(math.comb(19, k) for k in range(5)) / 2**19
+    assert mcnemar_test(4, 15).p_value == pytest.approx(2 * tail)
+    assert mcnemar_test(15, 4).p_value == mcnemar_test(4, 15).p_value
+    assert mcnemar_test(0, 0).p_value == 1.0
+    assert mcnemar_test(4, 15, exact=False).statistic == pytest.approx(100 / 19)
+
+
+def test_paired_tests_same_as_scipy():
+    stats = pytest.importorskip("scipy.stats")
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        d = np.round(rng.normal(0.2, 1, 25), 1)
+        d[:3] = 0  # empates con 0, que los tests ignoran
+        ours, theirs = wilcoxon_test(d), stats.wilcoxon(d, method="approx")
+        assert ours.statistic == theirs.statistic
+        assert ours.p_value == pytest.approx(theirs.pvalue)
+        expected = stats.binomtest(int((d > 0).sum()), int((d != 0).sum())).pvalue
+        assert sign_test(d).p_value == pytest.approx(expected)
+    assert mcnemar_test(4, 15).p_value == pytest.approx(stats.binomtest(4, 19).pvalue)
+
+
+def test_two_proportion_z_by_hand():
+    z = two_proportion_z_test(14, 30, 25, 30)
+    pooled = 39 / 60
+    assert z.statistic == pytest.approx(
+        (25 / 30 - 14 / 30) / math.sqrt(pooled * (1 - pooled) * 2 / 30)
+    )
+
+
+def test_permutation_matches_full_enumeration():
+    from itertools import product
+
+    d = np.array([0.3, -0.1, 0.5, 0.2, -0.4, 0.6, 0.1, 0.2, -0.2, 0.4, 0.3, 0.1])
+    observed = abs(d.mean())
+    means = [abs((np.array(signs) * d).mean()) for signs in product((-1, 1), repeat=len(d))]
+    exact = np.mean(np.array(means) >= observed - 1e-12)  # los 4.096 signos posibles
+    assert paired_permutation_test(d, n_resamples=40_000).p_value == pytest.approx(exact, abs=0.01)

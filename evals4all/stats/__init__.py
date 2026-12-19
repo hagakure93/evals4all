@@ -7,7 +7,10 @@
   falta para un margen, la regla del tres, la potencia y la diferencia mínima
   detectable al comparar dos proporciones.
 
-Los tests pareados y el acuerdo entre anotadores llegan con el resto de la familia.
+- Comparar dos sistemas: los tests pareados (McNemar, signos, Wilcoxon y
+  permutación) y, para contrastar, el de dos proporciones independientes.
+
+El acuerdo entre anotadores llega con el resto de la familia.
 """
 
 import math
@@ -271,3 +274,118 @@ def minimum_detectable_effect(
         else:
             high = mid
     return high - p1
+
+
+# ─── Comparar dos sistemas ─────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class TestResult:
+    """El resultado de un test: su estadístico y el p-valor (bilateral)."""
+
+    statistic: float
+    p_value: float
+
+
+def _binomial_two_sided(k: int, n: int) -> float:
+    """p-valor bilateral exacto de k éxitos en n con p = 0,5 (simétrico)."""
+    if n == 0:
+        return 1.0
+    tail = _binomial_tail(min(k, n - k), n, 0.5, upper=False)
+    return min(1.0, 2 * tail)
+
+
+def mcnemar_test(b: int, c: int, *, exact: bool = True) -> TestResult:
+    """McNemar: compara dos sistemas que aciertan o fallan las mismas preguntas.
+
+    Solo cuentan las preguntas en las que **no coinciden**: b, las que acierta el
+    primero y falla el segundo, y c, al revés. Si los dos fueran igual de buenos,
+    esas discrepancias caerían mitad y mitad. Exacto: test binomial sobre b de
+    b + c. Sin `exact`: χ² = (|b − c| − 1)² / (b + c), con corrección de continuidad.
+    """
+    if b < 0 or c < 0:
+        raise ValueError("b y c son recuentos: no pueden ser negativos")
+    if exact:
+        return TestResult(float(min(b, c)), _binomial_two_sided(b, b + c))
+    if b + c == 0:
+        return TestResult(0.0, 1.0)
+    chi2 = (abs(b - c) - 1) ** 2 / (b + c)
+    return TestResult(chi2, 2 * (1 - NormalDist().cdf(math.sqrt(chi2))))
+
+
+def sign_test(differences: Sequence[float]) -> TestResult:
+    """Test de signos: ¿mejora en más preguntas de las que empeora? Ignora los empates.
+
+    Solo mira el signo de cada diferencia, no su tamaño.
+    """
+    d = np.asarray(differences, dtype=float)
+    positive, negative = int((d > 0).sum()), int((d < 0).sum())
+    return TestResult(
+        float(min(positive, negative)), _binomial_two_sided(positive, positive + negative)
+    )
+
+
+def wilcoxon_test(differences: Sequence[float]) -> TestResult:
+    """Wilcoxon de rangos con signo (aproximación normal, con corrección por empates).
+
+    Ordena las diferencias por tamaño (sin las que valen 0) y suma los rangos de las
+    positivas: mira el signo y, a la vez, cuánto mejora o empeora cada pregunta.
+    Reproduce scipy.stats.wilcoxon(method="approx").
+    """
+    d = np.asarray(differences, dtype=float)
+    d = d[d != 0]
+    n = len(d)
+    if n == 0:
+        raise ValueError("Todas las diferencias son 0: no hay nada que comparar")
+    order = np.abs(d)
+    ranks = np.empty(n)
+    sorted_idx = np.argsort(order, kind="mergesort")
+    i = 0
+    ties = 0.0
+    while i < n:  # rangos medios para los empates
+        j = i
+        while j + 1 < n and order[sorted_idx[j + 1]] == order[sorted_idx[i]]:
+            j += 1
+        ranks[sorted_idx[i : j + 1]] = (i + j) / 2 + 1
+        t = j - i + 1
+        ties += t**3 - t
+        i = j + 1
+    r_plus = float(ranks[d > 0].sum())
+    r_minus = float(ranks[d < 0].sum())
+    mean = n * (n + 1) / 4
+    sd = math.sqrt(n * (n + 1) * (2 * n + 1) / 24 - ties / 48)
+    z = (r_plus - mean) / sd
+    return TestResult(min(r_plus, r_minus), 2 * (1 - NormalDist().cdf(abs(z))))
+
+
+def paired_permutation_test(
+    differences: Sequence[float], *, n_resamples: int = 10_000, seed: int = 0
+) -> TestResult:
+    """Test de permutación pareado: si las dos versiones fueran intercambiables, el
+    signo de cada diferencia sería cara o cruz. Se cambian signos al azar y se mira
+    cuántas veces la media sale tan lejos de 0 como la observada.
+    """
+    d = np.asarray(differences, dtype=float)
+    if len(d) == 0:
+        raise ValueError("No hay diferencias")
+    observed = abs(d.mean())
+    rng = np.random.default_rng(seed)
+    signs = rng.choice([-1.0, 1.0], size=(n_resamples, len(d)))
+    extreme = int((np.abs((signs * d).mean(axis=1)) >= observed - 1e-12).sum())
+    return TestResult(float(d.mean()), (extreme + 1) / (n_resamples + 1))
+
+
+def two_proportion_z_test(k1: int, n1: int, k2: int, n2: int) -> TestResult:
+    """Test z de dos proporciones **independientes** (grupos de preguntas distintos).
+
+    Si los dos sistemas responden a las mismas preguntas, no es el test adecuado:
+    usa McNemar.
+    """
+    for k, n in ((k1, n1), (k2, n2)):
+        _check_counts(k, n, 0.95)
+    pooled = (k1 + k2) / (n1 + n2)
+    se = math.sqrt(pooled * (1 - pooled) * (1 / n1 + 1 / n2))
+    if se == 0:
+        return TestResult(0.0, 1.0)
+    z = (k2 / n2 - k1 / n1) / se
+    return TestResult(z, 2 * (1 - NormalDist().cdf(abs(z))))

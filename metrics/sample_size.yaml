@@ -24,7 +24,7 @@ misses:
     más precisa de algo que no interesa.
 tools: [scipy]
 relations:
-  complements: [confidence_intervals, dataset_design]
+  complements: [confidence_intervals, paired_tests, dataset_design]
 notebook: notebooks/12_estadistica/sample_size.ipynb
 references:
   - https://doi.org/10.1001/jama.1983.03330370053031

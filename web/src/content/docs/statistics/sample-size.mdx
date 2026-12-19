@@ -43,7 +43,7 @@ con p̄ la media de las dos tasas, z_α/2 = 1,96 y z_β = 0,84 para una potencia
 Decisiones que cambian el resultado:
 
 - **La tasa que esperas.** Hay que adivinarla antes de evaluar; cerca de 0 o de 1, hacen falta menos preguntas para un margen dado.
-- **El diseño.** Si las dos versiones responden a las mismas preguntas, un test pareado necesita menos que la fórmula de dos grupos.
+- **El diseño.** Si las dos versiones responden a las mismas preguntas, el test correcto es uno [pareado](/statistics/paired-tests/). Cuando aciertan y fallan casi las mismas preguntas, que es lo habitual entre versiones parecidas, necesita menos preguntas que la fórmula de dos grupos.
 - **El nivel y la potencia.** Pedir un 99 % o un 90 % de potencia sube n.
 
 ## Ejemplo
@@ -79,7 +79,7 @@ Partiendo de un 80 %, con 30 preguntas por grupo **ni subir hasta el 100 %** se 
 - **Engaña** si se adivinan mal las tasas, o si se cuentan medidas en lugar de preguntas independientes.
 - Con 30 preguntas solo se ven diferencias enormes; para elegir entre dos versiones parecidas hacen falta cientos o miles.
 
-**Úsalo antes de evaluar**: decide cuántas preguntas necesitas según lo que quieras saber. Si no puedes tener tantas, compara con un **test pareado** sobre las mismas preguntas y no saques conclusiones de diferencias pequeñas.
+**Úsalo antes de evaluar**: decide cuántas preguntas necesitas según lo que quieras saber. Si no puedes tener tantas, compara las dos versiones sobre las mismas preguntas con un **test pareado** y no saques conclusiones de diferencias pequeñas.
 
 *Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
 
@@ -129,7 +129,7 @@ El laboratorio lo calcula todo y dibuja la potencia según el número de pregunt
 **Contras**
 
 - Hay que adivinar las tasas antes de tenerlas.
-- Las fórmulas de dos grupos sobrestiman lo que hace falta si las versiones se comparan sobre las mismas preguntas.
+- Las fórmulas de dos grupos sobrestiman lo que hace falta si dos versiones parecidas se comparan sobre las mismas preguntas.
 - Los tamaños que salen para mejoras pequeñas suelen ser más de lo que se puede etiquetar a mano.
 
 </details>
@@ -138,7 +138,7 @@ El laboratorio lo calcula todo y dibuja la potencia según el número de pregunt
 <summary>Relaciones</summary>
 
 - **Parte de** los [intervalos de confianza](/statistics/confidence-intervals/): el margen de error es el medio ancho del intervalo.
-- **Lleva a** comparar dos sistemas con tests pareados, que necesitan menos preguntas (próxima ficha de esta familia).
+- **Lleva a** comparar dos sistemas con [tests pareados](/statistics/paired-tests/), que con versiones parecidas necesitan menos preguntas.
 - **Afecta al** [diseño del dataset](/fundamentals/dataset-design/): cuántas preguntas por categoría tiene sentido escribir.
 
 </details>
