@@ -9,6 +9,8 @@
 
 - Comparar dos sistemas: los tests pareados (McNemar, signos, Wilcoxon y
   permutación) y, para contrastar, el de dos proporciones independientes.
+- Comparaciones múltiples: ajustar los p-valores de muchos tests a la vez
+  (Bonferroni, Holm y Benjamini-Hochberg).
 
 El acuerdo entre anotadores llega con el resto de la familia.
 """
@@ -287,6 +289,11 @@ class TestResult:
     p_value: float
 
 
+def _two_sided_normal(z: float) -> float:
+    """P(|Z| ≥ |z|) con Z normal estándar. Con erfc no se pierde precisión en la cola."""
+    return math.erfc(abs(z) / math.sqrt(2))
+
+
 def _binomial_two_sided(k: int, n: int) -> float:
     """p-valor bilateral exacto de k éxitos en n con p = 0,5 (simétrico)."""
     if n == 0:
@@ -310,7 +317,7 @@ def mcnemar_test(b: int, c: int, *, exact: bool = True) -> TestResult:
     if b + c == 0:
         return TestResult(0.0, 1.0)
     chi2 = (abs(b - c) - 1) ** 2 / (b + c)
-    return TestResult(chi2, 2 * (1 - NormalDist().cdf(math.sqrt(chi2))))
+    return TestResult(chi2, _two_sided_normal(math.sqrt(chi2)))
 
 
 def sign_test(differences: Sequence[float]) -> TestResult:
@@ -355,7 +362,7 @@ def wilcoxon_test(differences: Sequence[float]) -> TestResult:
     mean = n * (n + 1) / 4
     sd = math.sqrt(n * (n + 1) * (2 * n + 1) / 24 - ties / 48)
     z = (r_plus - mean) / sd
-    return TestResult(min(r_plus, r_minus), 2 * (1 - NormalDist().cdf(abs(z))))
+    return TestResult(min(r_plus, r_minus), _two_sided_normal(z))
 
 
 def paired_permutation_test(
@@ -388,4 +395,50 @@ def two_proportion_z_test(k1: int, n1: int, k2: int, n2: int) -> TestResult:
     if se == 0:
         return TestResult(0.0, 1.0)
     z = (k2 / n2 - k1 / n1) / se
-    return TestResult(z, 2 * (1 - NormalDist().cdf(abs(z))))
+    return TestResult(z, _two_sided_normal(z))
+
+
+def _check_p_values(p_values: Sequence[float]) -> np.ndarray:
+    p = np.asarray(p_values, dtype=float)
+    if p.ndim != 1 or len(p) == 0:
+        raise ValueError("Hace falta una lista no vacía de p-valores")
+    if ((p < 0) | (p > 1)).any():
+        raise ValueError("Los p-valores van de 0 a 1")
+    return p
+
+
+def bonferroni(p_values: Sequence[float]) -> np.ndarray:
+    """Bonferroni: multiplica cada p-valor por el número de tests (máximo 1).
+
+    Controla la probabilidad de **algún** falso positivo entre todos los tests.
+    """
+    p = _check_p_values(p_values)
+    return np.minimum(p * len(p), 1.0)
+
+
+def holm(p_values: Sequence[float]) -> np.ndarray:
+    """Holm: como Bonferroni, pero por pasos. Ordena los p-valores de menor a mayor y
+    multiplica el i-ésimo por (m − i + 1). Controla lo mismo y nunca rechaza menos.
+    """
+    p = _check_p_values(p_values)
+    m = len(p)
+    order = np.argsort(p)
+    stepped = np.maximum.accumulate(p[order] * (m - np.arange(m)))
+    adjusted = np.empty(m)
+    adjusted[order] = np.minimum(stepped, 1.0)
+    return adjusted
+
+
+def benjamini_hochberg(p_values: Sequence[float]) -> np.ndarray:
+    """Benjamini-Hochberg: controla la **proporción** de falsos positivos entre lo que
+    se declara significativo (FDR). Ordena los p-valores y multiplica el i-ésimo por
+    m / i; luego toma, de mayor a menor, el mínimo acumulado.
+    """
+    p = _check_p_values(p_values)
+    m = len(p)
+    order = np.argsort(p)
+    scaled = p[order] * m / np.arange(1, m + 1)
+    stepped = np.minimum.accumulate(scaled[::-1])[::-1]
+    adjusted = np.empty(m)
+    adjusted[order] = np.minimum(stepped, 1.0)
+    return adjusted

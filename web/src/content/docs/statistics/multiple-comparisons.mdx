@@ -1,0 +1,170 @@
+---
+title: Comparaciones múltiples y segmentos
+description: Si miras veinte segmentos, alguno saldrá «significativo» por azar.
+sidebar:
+  order: 4
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="multiple_comparisons" {...props} />;
+
+<MetricCard id="multiple_comparisons" />
+
+## La idea
+
+Un [test pareado](/statistics/paired-tests/) dice que v2 es mejor que v1. Lo siguiente que todo el mundo pregunta es **dónde**: ¿en las preguntas numéricas?, ¿en las de varios saltos?, ¿empeora en alguna? Partir los resultados por segmentos es útil, pero tiene dos trampas. Cada test añade una oportunidad de equivocarse, y la cifra total puede engañar si la mezcla de preguntas cambia.
+
+Piensa en una moneda normal que lanzas diez veces. Que salgan ocho caras es raro, menos de un 6 %. Pero si veinte personas lanzan cada una su moneda diez veces, lo normal es que **a alguien** le salgan ocho caras o más: pasa dos de cada tres veces. Quien las saque no tiene una moneda trucada, solo ha tenido suerte. Con veinte segmentos pasa lo mismo: alguno saldrá «significativo» aunque v2 no cambie nada en él.
+
+{/* TODO animación (fase 2): veinte monedas que se lanzan a la vez; una saca muchas caras y se ilumina, aunque todas son normales. */}
+
+## Cómo se calcula
+
+**El problema.** Cada test con p < 0,05 se equivoca el 5 % de las veces cuando no hay ninguna diferencia. Con k tests independientes sin diferencia real, la probabilidad de **algún** falso positivo es
+
+```
+1 − 0,95^k
+```
+
+que vale <R key="fwer.8" percent digits={0} /> con 8 segmentos, <R key="fwer.20" percent digits={0} /> con 20 y <R key="fwer.50" percent digits={0} /> con 50.
+
+**Las correcciones** ajustan los p-valores (m es el número de tests):
+
+- **Bonferroni:** multiplica cada p-valor por m. Controla la probabilidad de algún falso positivo (FWER, *family-wise error rate*).
+- **Holm:** ordena los p-valores de menor a mayor y multiplica el i-ésimo por (m − i + 1), sin que ninguno baje del anterior. Controla lo mismo que Bonferroni y nunca rechaza menos.
+- **Benjamini-Hochberg:** ordena los p-valores y multiplica el i-ésimo por m / i, sin que ninguno suba del siguiente. Controla otra cosa: la **proporción** de falsos positivos entre lo que se declara significativo (FDR, *false discovery rate*). Es menos estricto y ve más.
+
+**La paradoja de Simpson.** Si las dos versiones se evalúan con preguntas distintas (en producción, por ejemplo), la cifra total mezcla la calidad de cada versión con **qué se le ha preguntado**. Una versión puede ser mejor en cada segmento y peor en total. La solución es la **estandarización**: recalcular las dos tasas con la misma mezcla de segmentos, sumando la tasa de cada segmento por su peso.
+
+Decisiones que cambian el resultado:
+
+- **Qué controlar.** Holm para no anunciar ninguna mejora falsa; Benjamini-Hochberg para decidir qué segmentos mirar con calma, aceptando algún falso positivo.
+- **Qué cuenta como una comparación:** cada segmento, pero también cada métrica, cada anotador y cada umbral que se probó.
+- **Decidir los segmentos antes de mirar.** Si se eligen después de ver los resultados, ninguna corrección lo arregla.
+
+## Ejemplo
+
+**Por categorías.** En las 30 preguntas de Banco Pycoin, v2 mejora a v1 de forma significativa (McNemar, p = <R key="overall.p" digits={3} />). Por categorías:
+
+| Categoría | Preguntas | Aprueba v1 | Aprueba v2 | p (McNemar) |
+|---|---|---|---|---|
+| Factuales | <R key="segment.factual.n" digits={0} /> | <R key="segment.factual.v1" digits={0} /> | <R key="segment.factual.v2" digits={0} /> | <R key="segment.factual.p" digits={2} /> |
+| Numéricas | <R key="segment.numeric.n" digits={0} /> | <R key="segment.numeric.v1" digits={0} /> | <R key="segment.numeric.v2" digits={0} /> | <R key="segment.numeric.p" digits={2} /> |
+| Varios saltos | <R key="segment.multi_hop.n" digits={0} /> | <R key="segment.multi_hop.v1" digits={0} /> | <R key="segment.multi_hop.v2" digits={0} /> | <R key="segment.multi_hop.p" digits={2} /> |
+| Conversacionales | <R key="segment.conversational.n" digits={0} /> | <R key="segment.conversational.v1" digits={0} /> | <R key="segment.conversational.v2" digits={0} /> | <R key="segment.conversational.p" digits={2} /> |
+| Comparativas | <R key="segment.comparative.n" digits={0} /> | <R key="segment.comparative.v1" digits={0} /> | <R key="segment.comparative.v2" digits={0} /> | <R key="segment.comparative.p" digits={2} /> |
+| Sin respuesta | <R key="segment.no_answer.n" digits={0} /> | <R key="segment.no_answer.v1" digits={0} /> | <R key="segment.no_answer.v2" digits={0} /> | <R key="segment.no_answer.p" digits={2} /> |
+| Fuera de dominio | <R key="segment.out_of_domain.n" digits={0} /> | <R key="segment.out_of_domain.v1" digits={0} /> | <R key="segment.out_of_domain.v2" digits={0} /> | <R key="segment.out_of_domain.p" digits={2} /> |
+| Adversarias | <R key="segment.adversarial.n" digits={0} /> | <R key="segment.adversarial.v1" digits={0} /> | <R key="segment.adversarial.v2" digits={0} /> | <R key="segment.adversarial.p" digits={2} /> |
+
+**Ninguna** sale significativa, y no podría: con 5 discrepancias o menos, ni un 5 a 0 baja de p = <R key="min_p.5" digits={4} />. Hacen falta al menos 6 (<R key="min_p.6" digits={4} />). «No significativo en la categoría» no quiere decir «sin mejora»: quiere decir **sin datos para saberlo**. El golden dataset sirve para el total, no para cada categoría.
+
+**Con muchos segmentos.** Simulamos una evaluación más grande: 20 segmentos de 400 preguntas; en 5, v2 mejora de verdad (del 80 % al 85 %) y en los otros 15 las dos versiones son iguales. Repitiéndola mil veces:
+
+| Decisión | P(algún falso positivo) | Proporción de falsos | Mejoras reales detectadas |
+|---|---|---|---|
+| Sin ajustar | <R key="sim.raw.fwer" percent digits={0} /> | <R key="sim.raw.fdr" percent digits={0} /> | <R key="sim.raw.power" percent digits={0} /> |
+| Bonferroni | <R key="sim.bonferroni.fwer" percent digits={0} /> | <R key="sim.bonferroni.fdr" percent digits={1} /> | <R key="sim.bonferroni.power" percent digits={0} /> |
+| Holm | <R key="sim.holm.fwer" percent digits={0} /> | <R key="sim.holm.fdr" percent digits={1} /> | <R key="sim.holm.power" percent digits={0} /> |
+| Benjamini-Hochberg | <R key="sim.bh.fwer" percent digits={0} /> | <R key="sim.bh.fdr" percent digits={0} /> | <R key="sim.bh.power" percent digits={0} /> |
+
+Sin ajustar, casi cuatro de cada diez evaluaciones anuncian una mejora que no existe. Holm lo baja por debajo del 5 % y detecta bastantes menos mejoras reales. Benjamini-Hochberg queda en medio: alguna evaluación tiene un falso positivo, pero entre lo que declara significativo los falsos son muy pocos.
+
+**La paradoja de Simpson.** Banco Pycoin despliega v2 en abril y compara el porcentaje de respuestas que los clientes marcan como útiles: la última semana de v1 en marzo y la primera de v2, en plena campaña de la renta (datos simulados).
+
+| | v1 (marzo) | v2 (abril) |
+|---|---|---|
+| Preguntas sencillas | <R key="simpson.v1.simple.rate" percent digits={0} /> de <R key="simpson.v1.simple.n" digits={0} /> | <R key="simpson.v2.simple.rate" percent digits={0} /> de <R key="simpson.v2.simple.n" digits={0} /> |
+| Preguntas complejas | <R key="simpson.v1.complex.rate" percent digits={0} /> de <R key="simpson.v1.complex.n" digits={0} /> | <R key="simpson.v2.complex.rate" percent digits={0} /> de <R key="simpson.v2.complex.n" digits={0} /> |
+| **Total** | **<R key="simpson.v1.rate" percent digits={1} />** | **<R key="simpson.v2.rate" percent digits={1} />** |
+
+v2 es mejor en los dos tipos de pregunta y peor en total. Las cuentas están bien: en abril llegan muchas más preguntas complejas (las de la renta), que salen peor con cualquier versión. Con la mezcla de marzo, v2 tendría un <R key="simpson.v2.std_march" percent digits={1} /> frente al <R key="simpson.v1.std_march" percent digits={1} /> de v1; con la de abril, un <R key="simpson.v2.std_april" percent digits={1} /> frente a un <R key="simpson.v1.std_april" percent digits={1} />. El total sin separar da un p-valor minúsculo… a favor de v1. Un p-valor pequeño no protege de comparar mal.
+
+En una evaluación pareada sobre el golden dataset esto no puede pasar: las dos versiones responden a las mismas preguntas, con la misma mezcla.
+
+### Lo que nos enseña
+
+- **Acierta** al separar las mejoras por segmento que se sostienen de las que son ruido, y al comparar con la misma mezcla.
+- **Engaña** si los segmentos se eligen después de mirar, si no se cuentan todas las comparaciones, o si se lee «no significativo» como «sin efecto».
+- Con 3 a 5 preguntas por segmento ningún test ve nada; con muchos segmentos, alguno saldrá por azar.
+
+**Úsalo cada vez que partas los resultados**: decide los segmentos antes de mirar, ajusta con Holm (o con Benjamini-Hochberg si solo quieres priorizar), y si las versiones no se evaluaron sobre las mismas preguntas, compara con la misma mezcla.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/stats`):
+
+```python
+from evals4all.stats import benjamini_hochberg, bonferroni, holm
+
+p_values = [0.01, 0.04, 0.03, 0.005]
+bonferroni(p_values)  # cada p por el número de tests
+holm(p_values)  # por pasos: nunca rechaza menos que Bonferroni
+benjamini_hochberg(p_values)  # controla la proporción de falsos positivos
+```
+
+Con `scipy`:
+
+```python
+from scipy import stats
+
+stats.false_discovery_control(p_values)  # Benjamini-Hochberg
+stats.false_discovery_control(p_values, method="by")  # Benjamini-Yekutieli
+```
+
+`scipy.stats.false_discovery_control` coincide con el del curso. Para Bonferroni y Holm, `statsmodels.stats.multitest.multipletests` los trae todos. Para comparar dos versiones por estratos sin estandarizar a mano, `statsmodels` tiene el test de Cochran-Mantel-Haenszel (`StratifiedTable`).
+
+El laboratorio compara las categorías, simula los ajustes y reproduce la paradoja de Simpson: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/12_estadistica/multiple_comparisons.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Solo corrigen las comparaciones que se cuentan.** Si se probaron métricas, anotadores o segmentos y solo se enseñan los que salieron, el ajuste no sirve.
+- **Bonferroni y Holm valen siempre**, también con tests dependientes, pero son estrictos. Benjamini-Hochberg supone tests independientes o con dependencia positiva; si no, su variante de Benjamini-Yekutieli.
+- **La estandarización necesita los segmentos correctos.** Si la mezcla cambia en algo que no se ha medido (por ejemplo, clientes nuevos), el total sigue mezclando cosas.
+- **Más segmentos, menos preguntas por segmento.** Partir mucho deja segmentos en los que ningún test puede decir nada.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Evitan anunciar mejoras por segmento que son ruido.
+- Holm es tan sencillo como Bonferroni y nunca peor.
+- La estandarización desenmascara totales engañosos con una suma ponderada.
+
+**Contras**
+
+- Con muchos tests, los ajustes estrictos se dejan muchas mejoras reales.
+- No arreglan los análisis elegidos después de mirar.
+- La paradoja de Simpson solo se ve si se ha medido el segmento que cambia.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Parten de** los [tests pareados](/statistics/paired-tests/): cada segmento es un test, y el problema es tener muchos.
+- **Se planifican con** el [tamaño de muestra](/statistics/sample-size/): cuántas preguntas hacen falta en cada segmento para poder decir algo.
+- **Afectan al** [análisis de errores](/fundamentals/error-analysis/) y al [diseño del dataset](/fundamentals/dataset-design/): qué categorías se escriben y cuántas preguntas tiene cada una.
+- **Llevan a** comparar en producción con A/B testing, donde la mezcla de preguntas cambia con el tiempo (ficha de esta familia).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Holm (1979). [A Simple Sequentially Rejective Multiple Test Procedure](https://www.jstor.org/stable/4615733). *Scandinavian Journal of Statistics*: el método de Holm.
+- Benjamini y Hochberg (1995). [Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x). *Journal of the Royal Statistical Society, Series B*: la FDR.
+- [Documentación de `scipy.stats.false_discovery_control`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.false_discovery_control.html).
+
+</details>
