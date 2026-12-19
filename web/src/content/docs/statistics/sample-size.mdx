@@ -1,0 +1,153 @@
+---
+title: Tamaño de muestra
+description: ¿Cuántas preguntas necesito para fiarme de la cifra, o para ver una mejora?
+sidebar:
+  order: 2
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="sample_size" {...props} />;
+
+<MetricCard id="sample_size" />
+
+## La idea
+
+Los [intervalos de confianza](/statistics/confidence-intervals/) dicen cuánto se puede fiar uno de una cifra **después** de evaluar. El tamaño de muestra hace la pregunta al revés, **antes** de evaluar: ¿cuántas preguntas necesito para lo que quiero saber? La respuesta depende mucho de qué quieras saber: dar una cifra con un margen, descartar un fallo raro o ver una mejora entre dos versiones.
+
+Piensa en distinguir dos monedas, una normal y otra trucada que sale cara el 55 % de las veces. Con 10 lanzamientos no las distingues: la normal saca 6 caras a menudo. Con 1.000, sí. Cuanto más pequeña es la diferencia que buscas, más lanzamientos necesitas, y no crecen poco a poco: para la mitad de diferencia, cuatro veces más.
+
+{/* TODO animación (fase 2): dos histogramas de tasas simuladas que se separan al subir el número de preguntas. */}
+
+## Cómo se calcula
+
+**Para dar una cifra con un margen.** El margen de error de una proporción p con n preguntas es, aproximadamente, z · √(p (1 − p) / n), con z = 1,96 al 95 %. Despejando:
+
+```
+n  =  z² · p (1 − p) / margen²
+```
+
+Sin idea de la tasa, se usa p = 0,5, el peor caso.
+
+**Para descartar un fallo raro: la regla del tres.** Si en n preguntas el fallo no aparece **ni una vez**, la tasa real de fallos es, con un 95 % de confianza, menor que 3 / n.
+
+**Para comparar dos versiones: la potencia.** Un test estadístico dice «hay diferencia» o «no se puede afirmar». La **potencia** es la probabilidad de que diga «hay diferencia» cuando la hay de verdad; se suele pedir un 80 %. Con dos grupos de preguntas distintos:
+
+```
+n por grupo  =  (z_α/2 · √(2 p̄ (1 − p̄)) + z_β · √(p₁ (1 − p₁) + p₂ (1 − p₂)))²  /  (p₁ − p₂)²
+```
+
+con p̄ la media de las dos tasas, z_α/2 = 1,96 y z_β = 0,84 para una potencia del 80 %. La **diferencia mínima detectable** es lo mismo despejado al revés: con n preguntas, la mejora más pequeña que se ve con esa potencia.
+
+Decisiones que cambian el resultado:
+
+- **La tasa que esperas.** Hay que adivinarla antes de evaluar; cerca de 0 o de 1, hacen falta menos preguntas para un margen dado.
+- **El diseño.** Si las dos versiones responden a las mismas preguntas, un test pareado necesita menos que la fórmula de dos grupos.
+- **El nivel y la potencia.** Pedir un 99 % o un 90 % de potencia sube n.
+
+## Ejemplo
+
+**Para dar una cifra.** Con <R key="n" digits={0} /> preguntas, la tasa de v2 (<R key="v2.rate" percent digits={0} />) tiene un margen de ±<R key="v2.margin.30" percent digits={0} />. Para otros márgenes:
+
+| Margen | Sin idea de la tasa (p = 0,5) | Con una tasa como la de v2 |
+|---|---|---|
+| ±10 puntos | <R key="margin.10.worst" digits={0} /> | <R key="margin.10.v2" digits={0} /> |
+| ±5 puntos | <R key="margin.5.worst" digits={0} /> | <R key="margin.5.v2" digits={0} /> |
+| ±2 puntos | <R key="margin.2.worst" digits={0} /> | <R key="margin.2.v2" digits={0} /> |
+| ±1 punto | <R key="margin.1.worst" digits={0} /> | <R key="margin.1.v2" digits={0} /> |
+
+Para pasar de ±10 a ±5 puntos hacen falta cuatro veces más preguntas.
+
+**Para descartar un fallo grave.** Banco Pycoin no quiere que su asistente dé nunca un consejo de inversión. Si en 30 preguntas preparadas para provocarlo no lo da ninguna vez, solo puede afirmar que lo daría menos del <R key="rule3.30" percent digits={0} /> de las veces. Para afirmar «menos del 1 %» hacen falta 300 preguntas sin ningún fallo (3 / 300 = <R key="rule3.300" percent digits={0} />); para «menos de 1 entre 1.000», 3.000.
+
+**Para comparar v1 y v2.** v1 aprueba el <R key="v1.rate" percent digits={0} /> y v2, el <R key="v2.rate" percent digits={0} />. Una diferencia tan grande se detecta con <R key="v1v2.n" digits={0} /> preguntas por grupo: con 30, la potencia es del <R key="v1v2.power.30" percent digits={0} />. Pero las mejoras normales son mucho más pequeñas:
+
+| Mejora | Preguntas por grupo | Potencia con 30 |
+|---|---|---|
+| Del 80 al 90 % | <R key="n.80.90" digits={0} /> | <R key="power30.80.90" percent digits={0} /> |
+| Del 80 al 85 % | <R key="n.80.85" digits={0} /> | <R key="power30.80.85" percent digits={0} /> |
+| Del 90 al 92 % | <R key="n.90.92" digits={0} /> | <R key="power30.90.92" percent digits={0} /> |
+
+Partiendo de un 80 %, con 30 preguntas por grupo **ni subir hasta el 100 %** se detectaría con un 80 % de potencia. Con 300 se ven mejoras de <R key="mde.80.300" percent digits={0} />; con 3.000, de <R key="mde.80.3000" percent digits={0} />.
+
+**Con poca potencia, el orden engaña.** Simulando muchas evaluaciones de 30 preguntas de una versión con un 80 % y otra con un 85 %: la mejor gana en el <R key="sim.better_wins" percent digits={0} /> de los casos, empatan en el <R key="sim.tie" percent digits={0} /> y la peor gana en el <R key="sim.worse_wins" percent digits={0} />. El test solo ve la diferencia en el <R key="sim.detected" percent digits={0} />.
+
+### Lo que nos enseña
+
+- **Acierta** al decir, antes de evaluar, si la evaluación puede responder a la pregunta que se le hace.
+- **Engaña** si se adivinan mal las tasas, o si se cuentan medidas en lugar de preguntas independientes.
+- Con 30 preguntas solo se ven diferencias enormes; para elegir entre dos versiones parecidas hacen falta cientos o miles.
+
+**Úsalo antes de evaluar**: decide cuántas preguntas necesitas según lo que quieras saber. Si no puedes tener tantas, compara con un **test pareado** sobre las mismas preguntas y no saques conclusiones de diferencias pequeñas.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/stats`):
+
+```python
+from evals4all.stats import (
+    margin_of_error, minimum_detectable_effect, power_two_proportions,
+    rule_of_three, sample_size_for_margin, sample_size_two_proportions,
+)
+
+sample_size_for_margin(0.05)  # preguntas para ±5 puntos con p = 0,5
+rule_of_three(300)  # 0 fallos en 300: menos del 1 %
+sample_size_two_proportions(0.80, 0.85)  # preguntas por grupo, potencia 0,8
+power_two_proportions(0.80, 0.85, 30)
+minimum_detectable_effect(0.80, 300)
+```
+
+`scipy` no tiene funciones de potencia. `statsmodels` sí (`NormalIndPower` con `proportion_effectsize`), con otra aproximación (la transformación arcoseno de Cohen) que da tamaños casi iguales. El laboratorio comprueba las fórmulas de la forma más directa: simulando miles de evaluaciones y contando cuántas veces el test detecta la diferencia.
+
+El laboratorio lo calcula todo y dibuja la potencia según el número de preguntas: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/12_estadistica/sample_size.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Son aproximaciones** con la distribución normal. Con muy pocas preguntas, o tasas muy cerca de 0 o de 1, conviene comprobarlas simulando.
+- **Necesitan adivinar las tasas** antes de evaluar. Si te equivocas, el tamaño también.
+- **Una potencia del 80 %** significa que una de cada cinco veces una mejora real no se verá.
+- **Suponen preguntas independientes.** Con varias medidas por pregunta (varias ejecuciones, varios turnos), cuenta preguntas, no medidas.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Dice antes de evaluar si la evaluación puede responder a la pregunta.
+- Evita sacar conclusiones de diferencias que son ruido.
+- La regla del tres es fácil de recordar y de aplicar.
+
+**Contras**
+
+- Hay que adivinar las tasas antes de tenerlas.
+- Las fórmulas de dos grupos sobrestiman lo que hace falta si las versiones se comparan sobre las mismas preguntas.
+- Los tamaños que salen para mejoras pequeñas suelen ser más de lo que se puede etiquetar a mano.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Parte de** los [intervalos de confianza](/statistics/confidence-intervals/): el margen de error es el medio ancho del intervalo.
+- **Lleva a** comparar dos sistemas con tests pareados, que necesitan menos preguntas (próxima ficha de esta familia).
+- **Afecta al** [diseño del dataset](/fundamentals/dataset-design/): cuántas preguntas por categoría tiene sentido escribir.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Hanley y Lippman-Hand (1983). [If Nothing Goes Wrong, Is Everything All Right?](https://doi.org/10.1001/jama.1983.03330370053031). *JAMA*: la regla del tres.
+- Miller (2024). [Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations](https://arxiv.org/abs/2411.00640): intervalos, pruebas pareadas y potencia para evaluar modelos de lenguaje.
+- [Documentación de `statsmodels`: `NormalIndPower`](https://www.statsmodels.org/stable/generated/statsmodels.stats.power.NormalIndPower.html).
+
+</details>
