@@ -23,6 +23,7 @@ from evals4all.stats import (
     sample_size_two_proportions,
     sign_test,
     two_proportion_z_test,
+    variance_components,
     wald_ci,
     wilcoxon_test,
     wilson_ci,
@@ -205,3 +206,39 @@ def test_tiny_p_values_do_not_underflow():
     from scipy import stats
 
     assert result.p_value == pytest.approx(2 * stats.norm.sf(abs(result.statistic)), rel=1e-9)
+
+
+def _repeated_runs(rng, n_questions, n_runs):
+    rates = rng.beta(2, 1, size=n_questions)  # unas preguntas fáciles y otras difíciles
+    return rates, (rng.uniform(size=(n_questions, n_runs)) < rates[:, None]).astype(float)
+
+
+def test_variance_components_recover_the_truth():
+    rng = np.random.default_rng(5)
+    rates, scores = _repeated_runs(rng, 4000, 5)
+    parts = variance_components(scores)
+    assert parts.between == pytest.approx(rates.var(), rel=0.1)
+    assert parts.within == pytest.approx((rates * (1 - rates)).mean(), rel=0.05)
+    # Sin recortar a 0, el error estándar es el de las medias por pregunta.
+    means = scores.mean(axis=1)
+    assert parts.standard_error() == pytest.approx(means.std(ddof=1) / math.sqrt(4000))
+
+
+def test_variance_components_same_f_as_scipy():
+    from scipy import stats
+
+    _, scores = _repeated_runs(np.random.default_rng(6), 30, 10)
+    parts = variance_components(scores)
+    f = (parts.between * parts.n_runs + parts.within) / parts.within
+    assert f == pytest.approx(stats.f_oneway(*scores).statistic)
+
+
+def test_standard_error_matches_simulation():
+    rng = np.random.default_rng(8)
+    estimates = [_repeated_runs(rng, 50, 4)[1].mean() for _ in range(3000)]
+    _, scores = _repeated_runs(rng, 3000, 4)
+    assert variance_components(scores).standard_error(50, 4) == pytest.approx(
+        np.std(estimates), rel=0.05
+    )
+    with pytest.raises(ValueError):
+        variance_components([[1.0, 0.0]])

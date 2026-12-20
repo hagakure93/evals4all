@@ -11,6 +11,8 @@
   permutación) y, para contrastar, el de dos proporciones independientes.
 - Comparaciones múltiples: ajustar los p-valores de muchos tests a la vez
   (Bonferroni, Holm y Benjamini-Hochberg).
+- No determinismo: separar el ruido entre preguntas del ruido entre ejecuciones
+  de la misma pregunta, y el error estándar con n preguntas y k ejecuciones.
 
 El acuerdo entre anotadores llega con el resto de la familia.
 """
@@ -442,3 +444,37 @@ def benjamini_hochberg(p_values: Sequence[float]) -> np.ndarray:
     adjusted = np.empty(m)
     adjusted[order] = np.minimum(stepped, 1.0)
     return adjusted
+
+
+@dataclass(frozen=True)
+class VarianceComponents:
+    """De dónde viene el ruido de una tasa media con varias ejecuciones por pregunta."""
+
+    between: float  # varianza entre preguntas de su tasa real (unas son más fáciles)
+    within: float  # varianza media de una misma pregunta entre ejecuciones
+    n_questions: int
+    n_runs: int
+
+    def standard_error(self, n_questions: int | None = None, n_runs: int | None = None) -> float:
+        """Error estándar de la media con n preguntas y k ejecuciones por pregunta:
+        √((entre + dentro / k) / n). Repetir ejecuciones solo reduce la parte de dentro.
+        """
+        n = n_questions or self.n_questions
+        k = n_runs or self.n_runs
+        return math.sqrt((self.between + self.within / k) / n)
+
+
+def variance_components(scores: Sequence[Sequence[float]]) -> VarianceComponents:
+    """Separa la varianza de una matriz preguntas × ejecuciones (ANOVA de un factor).
+
+    Dentro: la varianza de cada pregunta entre sus ejecuciones, de media. Entre: la
+    varianza de las medias por pregunta, menos lo que en ella se debe al ruido de
+    dentro (dentro / k). Con 0 y 1 vale igual: es una tasa de aprobados.
+    """
+    x = np.asarray(scores, dtype=float)
+    if x.ndim != 2 or x.shape[0] < 2 or x.shape[1] < 2:
+        raise ValueError("Hace falta una matriz de al menos 2 preguntas × 2 ejecuciones")
+    n, k = x.shape
+    within = float(x.var(axis=1, ddof=1).mean())
+    between = max(float(x.mean(axis=1).var(ddof=1)) - within / k, 0.0)
+    return VarianceComponents(between, within, n, k)

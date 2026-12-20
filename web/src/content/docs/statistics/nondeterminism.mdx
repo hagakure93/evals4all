@@ -1,0 +1,163 @@
+---
+title: "No determinismo: repetir ejecuciones"
+description: Si vuelvo a ejecutar la evaluación, ¿sale la misma nota?
+sidebar:
+  order: 5
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="nondeterminism" {...props} />;
+
+<MetricCard id="nondeterminism" />
+
+## La idea
+
+Un programa normal, con la misma entrada, da siempre la misma salida. Un LLM, no: con temperatura mayor que 0 elige cada palabra al azar entre las más probables, y en una API puede cambiar incluso con temperatura 0. Si vuelves a pasar el mismo dataset por el mismo sistema, **la nota cambia**. Una sola ejecución es una muestra, no la nota.
+
+Piensa en un examen de tiro con arco. La puntuación depende de qué dianas te pongan (unas más lejos, otras más cerca) y del pulso de ese día. Si repites la tanda con las mismas dianas, solo cambia el pulso: sabrás mejor cómo tiras **a esas dianas**, pero no cómo tirarías a otras. Para eso hacen falta más dianas. Con una evaluación pasa igual: las dianas son las preguntas y el pulso, cada ejecución.
+
+{/* TODO animación (fase 2): la misma tanda de 30 preguntas ejecutada varias veces; las preguntas estables siempre en verde y las inestables parpadeando, con la nota bailando arriba. */}
+
+## Cómo se calcula
+
+Con n preguntas y k ejecuciones de cada una, la nota media tiene dos fuentes de ruido:
+
+- **Entre preguntas:** unas son más fáciles que otras. Con otras preguntas parecidas, la nota sería otra.
+- **Dentro de cada pregunta:** la misma pregunta aprueba unas veces y otras no.
+
+Se estiman con un ANOVA de un factor sobre la matriz preguntas × ejecuciones. La varianza **dentro** es la de cada pregunta entre sus ejecuciones, de media; la varianza **entre** es la de las medias por pregunta, menos la parte que se debe al ruido de dentro. El error estándar de la nota es
+
+```
+error estándar  =  √( (varianza entre  +  varianza dentro / k)  /  n )
+```
+
+Repetir ejecuciones (subir k) solo divide la segunda parte; la primera solo baja con más preguntas (subir n).
+
+**El intervalo** se calcula sobre las preguntas, no sobre las ejecuciones: con un [bootstrap por clústeres](/statistics/confidence-intervals/), que remuestrea preguntas enteras con todas sus ejecuciones. Tratar n × k resultados como casos independientes cuenta k veces cada pregunta.
+
+Decisiones que cambian el resultado:
+
+- **Cuántas ejecuciones.** Con 2 o 3 se estima mal la varianza dentro de cada pregunta; con 5 a 10 suele bastar para ver qué preguntas son inestables.
+- **Cómo combinar las ejecuciones de una pregunta:** la media (la tasa de aprobado), que todas aprueben (pass^k) o que apruebe alguna (pass@k). Miden cosas distintas; las dos últimas se estudian con los agentes.
+- **La temperatura.** Con 0, el ruido entre ejecuciones es menor, no necesariamente cero.
+
+## Ejemplo
+
+Los datos del curso tienen una ejecución por versión, así que el laboratorio **simula** diez. Supone que cada pregunta tiene una probabilidad real de aprobar con v2. Las factuales, numéricas, comparativas, sin respuesta y fuera de dominio son estables: aprueban el 95 % de las veces si la anotadora A las aprobó y el 5 % si no. Las conversacionales, las de varios saltos y las adversarias (<R key="unstable" digits={0} /> preguntas) son inestables: 65 % y 35 %.
+
+**La nota baila.** En diez ejecuciones de v2 sobre las mismas 30 preguntas, la nota va de <R key="v2.run.min" digits={0} /> a <R key="v2.run.max" digits={0} /> aprobadas. Con una sola ejecución, habríamos publicado cualquiera de ellas.
+
+**Pocas preguntas son estables de verdad.** Solo <R key="v2.always" digits={0} /> aprueban en las diez ejecuciones; <R key="v2.never" digits={0} /> no aprueba nunca y <R key="v2.mixed" digits={0} /> aprueban unas veces sí y otras no. No son solo las inestables: una pregunta que aprueba el 95 % de las veces falla alguna de diez ejecuciones el 40 % de las veces.
+
+**De dónde viene el ruido.** La varianza entre preguntas es <R key="v2.between" digits={3} /> y la de dentro de cada pregunta, <R key="v2.within" digits={3} />. El error estándar de la nota:
+
+| Ejecuciones por pregunta | Error estándar |
+|---|---|
+| 1 | <R key="v2.se.1" percent digits={1} /> |
+| 10 | <R key="v2.se.10" percent digits={1} /> |
+| Infinitas | <R key="v2.se.inf" percent digits={1} /> |
+
+Repetir diez veces quita buena parte del ruido, pero de ahí no se baja: con 30 preguntas, el error no puede ser menor que el de las preguntas.
+
+**El intervalo correcto.** Con los 300 resultados como si fueran independientes, el intervalo del 95 % va de <R key="ci.naive.low" percent digits={0} /> a <R key="ci.naive.high" percent digits={0} />. Remuestreando preguntas enteras, de <R key="ci.cluster.low" percent digits={0} /> a <R key="ci.cluster.high" percent digits={0} />: el doble de ancho. El primero promete una precisión que no existe.
+
+**Con 300 llamadas, ¿más preguntas o más ejecuciones?**
+
+| Plan | Error estándar |
+|---|---|
+| 300 preguntas × 1 ejecución | <R key="budget.1.se" percent digits={1} /> |
+| 150 preguntas × 2 | <R key="budget.2.se" percent digits={1} /> |
+| 60 preguntas × 5 | <R key="budget.5.se" percent digits={1} /> |
+| 30 preguntas × 10 | <R key="budget.10.se" percent digits={1} /> |
+
+Con el mismo coste, más preguntas gana siempre: reduce las dos fuentes de ruido. Repetir compensa cuando las preguntas son caras (necesitan referencia o etiqueta humana) y las ejecuciones baratas, o cuando lo que se mide es la estabilidad.
+
+**Un cambio de prompt que no cambia nada.** Si se cambia una frase del prompt sin efecto real y se compara una ejecución antes y otra después, la nota «mejora» en dos preguntas o más el <R key="spurious.1.gain2" percent digits={0} /> de las veces. Con diez ejecuciones por pregunta, el <R key="spurious.10.gain2" percent digits={0} />. Aquí las preguntas son las mismas antes y después, así que todo el ruido es de ejecución, y repetir ayuda mucho.
+
+### Lo que nos enseña
+
+- **Acierta** al separar lo que cambia al repetir (ejecuciones) de lo que cambia al cambiar de preguntas, y al dar el intervalo sobre las preguntas.
+- **Engaña** si una sola ejecución se toma por la nota, si las ejecuciones se cuentan como casos independientes, o si repetir se usa para compensar un dataset pequeño.
+- La media esconde las preguntas inestables: un sistema que aprueba una pregunta 5 de cada 10 veces no es fiable en ese caso.
+
+**Úsalo siempre que el sistema tenga temperatura o use una API**: repite cada pregunta varias veces antes de comparar versiones, calcula el intervalo por preguntas y revisa las que aprueban unas veces sí y otras no.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/stats`):
+
+```python
+from evals4all.stats import cluster_bootstrap_ci, variance_components
+
+parts = variance_components(scores)  # matriz preguntas × ejecuciones, con 0 y 1
+parts.between, parts.within
+parts.standard_error()  # con las preguntas y ejecuciones de la matriz
+parts.standard_error(n_questions=300, n_runs=1)  # para planificar otra evaluación
+cluster_bootstrap_ci(scores.ravel(), question_ids)  # una id por resultado
+```
+
+`scipy.stats.f_oneway(*scores)` hace el mismo ANOVA de un factor: su estadístico F coincide con el que sale de los dos componentes.
+
+Con **Inspect** (UK AISI), cada pregunta se repite con `epochs` y las ejecuciones se combinan antes de calcular la métrica:
+
+```python
+from inspect_ai import Epochs, Task
+
+Task(dataset=..., solver=..., scorer=..., epochs=Epochs(5, "mean"))
+# otros reducers: "mode", "pass_at_5", "pass_k_5" (todas aprueban), "at_least_3"
+```
+
+El laboratorio simula las ejecuciones, compara los planes de presupuesto y mide las «mejoras» que son ruido: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/12_estadistica/nondeterminism.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Temperatura 0 no garantiza la misma respuesta en una API.** Las cuentas del servidor cambian con el tamaño del lote, que depende de la carga; un empate casi exacto entre dos palabras puede resolverse distinto y la respuesta diverge desde ahí.
+- **El proveedor cambia el modelo.** Ejecuciones de días distintos pueden no ser del mismo sistema. Guarda la versión exacta y la fecha.
+- **El juez también varía.** Si la nota la pone un LLM, repetir la evaluación añade su propio ruido.
+- **Pocas ejecuciones engañan sobre la estabilidad:** con 3, una pregunta que aprueba el 70 % de las veces aprueba las tres un tercio de las veces.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Hace la nota reproducible y evita confundir ruido con mejoras.
+- Encuentra las preguntas en las que el sistema no es fiable.
+- La fórmula del error estándar permite planificar cuántas preguntas y ejecuciones hacen falta.
+
+**Contras**
+
+- Multiplica el coste de la evaluación por el número de ejecuciones.
+- No sustituye a más preguntas: no reduce el ruido entre preguntas.
+- Si el juez es un LLM, también hay que repetirlo o fijarlo.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Parte de** los [intervalos de confianza](/statistics/confidence-intervals/): el bootstrap por clústeres es el que corresponde a varias ejecuciones por pregunta.
+- **Se planifica con** el [tamaño de muestra](/statistics/sample-size/): la fórmula del error estándar añade las ejecuciones a la cuenta.
+- **Mejora** los [tests pareados](/statistics/paired-tests/): con varias ejecuciones, cada pregunta compara su tasa media en las dos versiones.
+- **Lleva a** pass@k y pass^k, que se estudian con los agentes.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Miller (2024). [Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations](https://arxiv.org/abs/2411.00640): la descomposición de la varianza y el remuestreo de respuestas por pregunta.
+- Madaan y otros (2024). [Quantifying Variance in Evaluation Benchmarks](https://arxiv.org/abs/2406.10229): cuánto cambian los resultados de un benchmark con la semilla de entrenamiento, y por qué eso hace difíciles de interpretar las diferencias pequeñas.
+- He (2025). [Defeating Nondeterminism in LLM Inference](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/). *Thinking Machines*: por qué temperatura 0 no basta.
+
+</details>
