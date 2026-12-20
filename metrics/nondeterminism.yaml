@@ -1,0 +1,33 @@
+# Ficha de metadatos del no determinismo (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: qué hacer cuando el mismo sistema no responde siempre igual.
+id: nondeterminism
+kind: concept
+family: 12_estadistica
+name:
+  es: "No determinismo: repetir ejecuciones"
+  en: "Non-determinism: repeated runs"
+tagline:
+  es: Si vuelvo a ejecutar la evaluación, ¿sale la misma nota?
+summary:
+  es: >-
+    Un LLM no responde siempre lo mismo, ni siquiera con temperatura 0 en una API. La
+    nota tiene dos fuentes de ruido: las preguntas elegidas y las ejecuciones de cada
+    pregunta. Repetir ejecuciones reduce solo la segunda; el intervalo se calcula
+    remuestreando preguntas enteras.
+detects:
+  es: >-
+    Mejoras que son ruido de una ejecución, preguntas en las que el sistema no es
+    fiable aunque la media lo esconda, e intervalos demasiado estrechos por contar cada
+    ejecución como un caso nuevo.
+misses:
+  es: >-
+    Si las preguntas representan el uso real: diez ejecuciones de 30 preguntas no valen
+    lo que 300 preguntas.
+tools: [scipy, inspect-ai]
+relations:
+  complements: [confidence_intervals, paired_tests, sample_size]
+notebook: notebooks/12_estadistica/nondeterminism.ipynb
+references:
+  - https://arxiv.org/abs/2411.00640
+  - https://arxiv.org/abs/2406.10229
+  - https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/
