@@ -1,0 +1,180 @@
+---
+title: Modalidades de juez
+description: Lo que el juez ve decide lo que puede juzgar.
+sidebar:
+  order: 1
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="judge_modalities" {...props} />;
+
+<MetricCard id="judge_modalities" />
+
+## La idea
+
+Revisar a mano cada respuesta de un asistente no escala. La alternativa es pedírselo a otro LLM: un **juez**. Le das la pregunta y la respuesta, y te dice si está bien, con una nota y el motivo.
+
+La pregunta importante no es qué modelo usar, sino **qué le enseñas**. Piensa en alguien que corrige un examen de geografía. Si no tiene las soluciones, aprobará cualquier respuesta bien redactada que suene plausible. Si tiene las soluciones, verá que la capital está mal. Y si solo tiene el libro de texto que usó el alumno, comprobará que la respuesta sale del libro, aunque el libro tenga una errata. Al juez le pasa lo mismo.
+
+{/* TODO animación (fase 2): la misma respuesta entra en tres jueces; cada uno recibe una pieza más (nada, la referencia, los documentos) y se enciende su veredicto. */}
+
+## Cómo se calcula
+
+Un juez es un prompt: unas instrucciones, lo que se le enseña y un formato de salida (aprueba o suspende, una nota y el motivo, en JSON). Las modalidades cambian **lo que se le enseña** y **cómo se le pregunta**.
+
+**Lo que ve el juez:**
+
+- **Sin referencia:** la pregunta y la respuesta. Sirve para lo que el juez puede saber por sí mismo: el tono, si responde a lo que se pregunta, si es coherente o peligrosa.
+- **Con referencia:** también la respuesta correcta, escrita por una persona. Sirve para comprobar datos.
+- **Con contexto:** también los documentos que recuperó el sistema. Sirve para comprobar que la respuesta no se inventa nada (**fidelidad**), no que sea correcta.
+
+**Cómo se le pregunta:**
+
+- **Veredicto global:** una nota para toda la respuesta.
+- **Por afirmaciones:** primero se parte la respuesta en afirmaciones sueltas, y luego se juzga cada una. La nota es la proporción de afirmaciones correctas o respaldadas. Es lo que hacen Faithfulness y las métricas de la familia RAG.
+- **Por pares:** se le dan dos respuestas y elige la mejor. No necesita una escala absoluta, pero el orden en que se presentan influye. Tiene su propia ficha: comparación por pares y Elo.
+
+Decisiones que cambian el resultado:
+
+- **Qué ve el juez.** Es la decisión más importante: determina qué errores puede ver.
+- **Si la referencia o los documentos son buenos.** El juez es tan bueno como lo que le das.
+- **Global o por afirmaciones.** Por afirmaciones dice qué parte falla, a cambio de más llamadas al LLM.
+- **El criterio escrito en el prompt.** Qué hacer con una respuesta correcta pero incompleta, por ejemplo. Si el criterio no lo dice, el juez decide por su cuenta.
+
+## Ejemplo
+
+Un cliente de Banco Pycoin pregunta cuánto le cuesta la cuenta al mes si no tiene nómina. La respuesta correcta es **4,00 €**, pero v1 responde **3,00 €**: la tarifa del folleto de 2025, que también recuperó.
+
+| Modalidad | Veredicto | Nota (1-5) |
+|---|---|---|
+| Sin referencia | <R key="example.sin_referencia.verdict" /> | <R key="example.sin_referencia.score" digits={0} /> |
+| Con referencia | <R key="example.con_referencia.verdict" /> | <R key="example.con_referencia.score" digits={0} /> |
+| Con contexto | <R key="example.con_contexto.verdict" /> | <R key="example.con_contexto.score" digits={0} /> |
+
+Sin referencia, una cifra concreta y bien explicada suena correcta. Con referencia, la cifra no coincide. Con contexto, la respuesta se apoya en un documento recuperado… el folleto antiguo. **El juez de contexto mide fidelidad, no corrección.**
+
+**En las <R key="n" digits={0} /> respuestas de v1 y v2.** Comparamos cada modalidad con la anotadora A, que suspende <R key="human.failed" digits={0} />. Lo que más importa es la **TNR**: de las respuestas que A suspende, cuántas suspende también el juez. Es lo que dice si el juez encuentra los fallos.
+
+| Modalidad | Acuerdo con A | κ | TNR (encuentra fallos) | TPR (aprueba lo bueno) |
+|---|---|---|---|---|
+| Sin referencia | <R key="sin_referencia.acuerdo" percent digits={0} /> | <R key="sin_referencia.kappa" digits={2} /> | <R key="sin_referencia.tnr" percent digits={0} /> | <R key="sin_referencia.tpr" percent digits={0} /> |
+| Con referencia | <R key="con_referencia.acuerdo" percent digits={0} /> | <R key="con_referencia.kappa" digits={2} /> | <R key="con_referencia.tnr" percent digits={0} /> | <R key="con_referencia.tpr" percent digits={0} /> |
+| Con contexto | <R key="con_contexto.acuerdo" percent digits={0} /> | <R key="con_contexto.kappa" digits={2} /> | <R key="con_contexto.tnr" percent digits={0} /> | <R key="con_contexto.tpr" percent digits={0} /> |
+
+- **Sin referencia**, el juez aprueba <R key="sin_referencia.passed" digits={0} /> de <R key="n" digits={0} />. Deja pasar el <R key="variant.wrong_number.sin_referencia" percent digits={0} /> de las cifras equivocadas y el <R key="variant.hallucinated.sin_referencia" percent digits={0} /> de los datos inventados. Un acuerdo del <R key="sin_referencia.acuerdo" percent digits={0} /> parece aceptable, pero el κ (<R key="sin_referencia.kappa" digits={2} />) dice que apenas coincide con A más que por azar.
+- **Con referencia** se parece mucho a una anotadora humana. Discrepa con A en <R key="con_referencia.disagree" digits={0} /> respuestas: casi todas incompletas, que el juez aprueba porque lo que dicen coincide con la referencia. Es el mismo desacuerdo que había entre las anotadoras A y B: el criterio no dice qué hacer con ellas.
+- **Con contexto** caza los datos inventados, pero aprueba el <R key="variant.wrong_number.con_contexto" percent digits={0} /> de las cifras equivocadas. Una es la del folleto antiguo. Las otras calculan la financiación de una hipoteca con el 80 % del precio, cuando la regla es el 80 % del menor valor entre precio y tasación: la cuenta parece salir de los documentos, y el juez no la rehace.
+
+**Por afirmaciones.** Una respuesta sobre cómo abrir la cuenta añade un requisito que no existe: domiciliar una nómina. Partida en <R key="claims.n" digits={0} /> afirmaciones, el juez respalda <R key="claims.supported" digits={0} /> y marca la de la nómina. La nota es <R key="claims.score" digits={2} />, y además dice **qué** está mal.
+
+Los veredictos de este ejemplo son **simulados**: los ha escrito el curso a mano, con los errores típicos de un juez real.
+
+### Lo que nos enseña
+
+- **Acierta** cuando lo que ve el juez basta para juzgar lo que preguntas: el tono sin referencia, los datos con referencia, la fidelidad con contexto.
+- **Engaña** si se usa un juez sin referencia para comprobar datos de negocio: aprueba lo que suena bien. Y si se toma la fidelidad por corrección: un documento antiguo da respuestas fieles y equivocadas.
+- Un acuerdo alto no basta: mira la **TNR**. Un juez que aprueba casi todo coincide mucho con un humano que también aprueba casi todo.
+
+**Úsalo así**: con referencia para comprobar datos, si tienes un dataset dorado; con contexto para vigilar invenciones en producción, donde no hay referencia; sin referencia solo para tono, formato o seguridad. Y antes de fiarte de cualquiera, compáralo con etiquetas humanas.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, el juez es un prompt. Lo que cambia es lo que se le añade:
+
+```python
+def judge_prompt(modality, question, answer, reference=None, context=None):
+    parts = [INSTRUCTIONS, f"Pregunta: {question}"]
+    if modality == "con_referencia":
+        parts.append(f"Respuesta correcta: {reference}")
+    if modality == "con_contexto":
+        parts.append("Documentos recuperados:\n" + "\n".join(context))
+    parts.append(f"Respuesta: {answer}")
+    return "\n\n".join(parts)
+```
+
+Con librerías, la modalidad sale de los campos que rellenas. En Ragas, `AspectCritic` usa la referencia o los documentos solo si están en la muestra:
+
+```python
+from ragas.metrics import AspectCritic
+
+correct = AspectCritic(
+    name="correcta",
+    definition="¿La respuesta da los mismos datos que la referencia?",
+    llm=llm,
+)
+await correct.single_turn_ascore(sample)  # sample con user_input, response y reference
+```
+
+En DeepEval, `GEval` recibe la lista de campos que ve el juez:
+
+```python
+from deepeval.metrics import GEval
+from deepeval.test_case import SingleTurnParams
+
+correct = GEval(
+    name="Correcta",
+    criteria="¿La respuesta da los mismos datos que la respuesta esperada?",
+    evaluation_params=[
+        SingleTurnParams.INPUT,
+        SingleTurnParams.ACTUAL_OUTPUT,
+        SingleTurnParams.EXPECTED_OUTPUT,  # o RETRIEVAL_CONTEXT, para juzgar con contexto
+    ],
+)
+```
+
+Las dos necesitan un LLM de verdad, que cuesta dinero. El laboratorio usa veredictos simulados: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/06_llm_as_a_judge/judge_modalities.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Sin referencia**, el juez solo sabe lo que sabe el modelo. Los datos de tu empresa no los sabe.
+- **Con referencia**, el juez es tan bueno como la referencia: si está incompleta o desactualizada, juzga mal.
+- **Con contexto**, mide fidelidad a los documentos recuperados, no corrección.
+- **El mismo prompt puede dar veredictos distintos** si se repite: ver [no determinismo](/statistics/nondeterminism/).
+- **Los veredictos del ejemplo son simulados.** Un juez real se equivocaría en otros casos, con patrones parecidos.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Evalúa lo que las métricas de texto no pueden: el significado, el tono, la fidelidad.
+- Escala a miles de respuestas, y da el motivo de cada veredicto.
+- Elegir la modalidad es elegir qué errores buscas.
+
+**Contras**
+
+- Cada llamada cuesta dinero y tiempo, y más si se juzga por afirmaciones.
+- Hereda los sesgos del modelo que juzga.
+- Hay que validarlo con etiquetas humanas antes de fiarse.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se valida con** el [acuerdo entre anotadores](/statistics/inter-annotator-agreement/): el acuerdo entre humanos es el techo realista del juez.
+- **Compite con** la [comprobación de cifras](/deterministic/figure-check/): si el dato se puede comprobar con código, es más barato y no se equivoca.
+- **Es uno de** los [tipos de evaluación](/fundamentals/eval-types/): el que usa un modelo para juzgar.
+- **Lleva a** diseñar un buen juez, a las rúbricas, a la comparación por pares y a evaluar al evaluador, en esta misma familia. Y a las métricas de RAG, que juzgan por afirmaciones con contexto.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Zheng et al. (2023). [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685). *NeurIPS*: juez de una respuesta, por pares y guiado por referencia.
+- Gu et al. (2024). [A Survey on LLM-as-a-Judge](https://arxiv.org/abs/2411.15594): repaso de modalidades, sesgos y cómo validar un juez.
+- Es et al. (2023). [Ragas: Automated Evaluation of Retrieval Augmented Generation](https://arxiv.org/abs/2309.15217): juzgar con contexto, afirmación por afirmación.
+- Min et al. (2023). [FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation](https://arxiv.org/abs/2305.14251). *EMNLP*: partir una respuesta en hechos atómicos y juzgar cada uno.
+
+</details>

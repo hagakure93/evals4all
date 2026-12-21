@@ -1,0 +1,35 @@
+# Ficha de metadatos de las modalidades de juez (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: qué se le enseña a un LLM juez y qué puede juzgar con ello.
+id: judge_modalities
+kind: concept
+family: 06_llm_as_a_judge
+name:
+  es: Modalidades de juez
+  en: LLM judge modalities
+tagline:
+  es: Lo que el juez ve decide lo que puede juzgar.
+summary:
+  es: >-
+    Un LLM juez evalúa las respuestas de otro sistema. Puede ver solo la pregunta y la
+    respuesta (sin referencia), también la respuesta correcta (con referencia) o los
+    documentos recuperados (con contexto); puede dar un veredicto global o juzgar cada
+    afirmación por separado; y puede puntuar una respuesta o elegir entre dos (por
+    pares). Cada modalidad caza unos errores y deja pasar otros.
+detects:
+  es: >-
+    Sin referencia, el tono, la pertinencia y la coherencia. Con referencia, los datos
+    equivocados. Con contexto, lo que no se apoya en los documentos recuperados.
+misses:
+  es: >-
+    Sin referencia, los datos concretos de la empresa (aprueba lo que suena bien). Con
+    contexto, las respuestas fieles a un documento equivocado. Ninguna modalidad corrige
+    un criterio de evaluación ambiguo.
+tools: [Ragas, DeepEval]
+relations:
+  complements: [inter_annotator_agreement, figure_check, eval_types]
+notebook: notebooks/06_llm_as_a_judge/judge_modalities.ipynb
+references:
+  - https://arxiv.org/abs/2306.05685
+  - https://arxiv.org/abs/2411.15594
+  - https://arxiv.org/abs/2309.15217
+  - https://arxiv.org/abs/2305.14251
