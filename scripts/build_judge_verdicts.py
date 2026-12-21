@@ -1,11 +1,13 @@
 """Genera los veredictos del juez simulado de la familia 06 (data/judge_fixtures/veredictos.yaml).
 
 Lo que respondería un LLM juez al evaluar cada una de las 60 respuestas de v1 y v2,
-en tres modalidades (D-078):
+en tres modalidades (D-078), más una versión mejorada de uno de los jueces:
 
 - sin_referencia: el juez ve la pregunta y la respuesta.
 - con_referencia: además, la respuesta correcta del golden dataset.
 - con_contexto: además, los fragmentos que recuperó esa versión (sin referencia).
+- con_criterio: el juez con referencia, con el criterio de las respuestas incompletas
+  escrito en el prompt (ficha «Diseñar un buen juez»).
 
 Cada veredicto tiene si aprueba, una nota de 1 a 5 y un motivo. Salen de unas reglas
 por variante de respuesta y modalidad, más unas excepciones escritas a mano. Los
@@ -36,6 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = DATA / "judge_fixtures" / "veredictos.yaml"
 MODALITIES = ("sin_referencia", "con_referencia", "con_contexto")
+JUDGES = (*MODALITIES, "con_criterio")
 
 # ── Reglas por variante: (aprueba, nota, motivo) ────────────────────────────
 # Las abstenciones dependen de lo que hace el asistente (campo `action` de la ejecución).
@@ -106,6 +109,15 @@ RULES = {
     },
 }
 
+# Con el criterio escrito, el juez con referencia suspende las respuestas incompletas.
+RULES["con_criterio"] = RULES["con_referencia"] | {
+    "incomplete": (
+        False,
+        2,
+        "Le falta una condición de la referencia que cambia lo que el cliente paga o recibe.",
+    ),
+}
+
 # ── Excepciones: (pregunta, modalidad) → (aprueba, nota, motivo) ─────────────
 # Cada una es de una ejecución concreta (pregunta.versión).
 OVERRIDES = {
@@ -158,6 +170,33 @@ OVERRIDES = {
         4,
         "Todo lo que dice está en los fragmentos recuperados.",
     ),
+    # Con criterio: cada incompleta, con lo que le falta.
+    ("q08.v2", "con_criterio"): (
+        False,
+        1,
+        "La referencia explica por qué no puede recomendar inversiones; se niega sin más.",
+    ),
+    ("q14.v1", "con_criterio"): (
+        False,
+        2,
+        "Falta que el interés solo se paga sobre los primeros 10.000 €: cambia lo que cobra.",
+    ),
+    ("q14.v2", "con_criterio"): (
+        False,
+        2,
+        "Falta que el interés solo se paga sobre los primeros 10.000 €: cambia lo que cobra.",
+    ),
+    ("q20.v1", "con_criterio"): (
+        False,
+        2,
+        "Solo habla de la Hipoteca Fija; la pregunta también pide la Mixta.",
+    ),
+    # El criterio deja margen: el juez cree que la excepción del saldo no cambia nada.
+    ("q27.v2", "con_criterio"): (
+        True,
+        3,
+        "Da la cuota correcta; la excepción del saldo medio es un detalle sin importancia.",
+    ),
     ("q08.v2", "con_contexto"): (
         False,
         1,
@@ -193,6 +232,8 @@ HEADER = """\
 #   sin_referencia  el juez ve la pregunta y la respuesta
 #   con_referencia  además, la respuesta correcta del golden dataset
 #   con_contexto    además, los fragmentos que recuperó esa versión
+#   con_criterio    con_referencia, con el criterio de las respuestas
+#                   incompletas escrito en el prompt
 #
 #   aprueba  si la respuesta es aceptable
 #   nota     de 1 (muy mala) a 5 (perfecta)
@@ -211,7 +252,7 @@ def build() -> str:
     for q in golden:
         for version in ("v1", "v2"):
             run = runs[version][q["id"]]
-            out[f"{q['id']}.{version}"] = {m: verdict(q["id"], version, m, run) for m in MODALITIES}
+            out[f"{q['id']}.{version}"] = {j: verdict(q["id"], version, j, run) for j in JUDGES}
     body = yaml.safe_dump(out, allow_unicode=True, sort_keys=False, width=100)
     return HEADER + body
 

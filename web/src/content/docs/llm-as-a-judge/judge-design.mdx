@@ -1,0 +1,166 @@
+---
+title: Diseñar un buen juez
+description: Un juez se escribe, se compara con humanos y se corrige.
+sidebar:
+  order: 2
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="judge_design" {...props} />;
+
+<MetricCard id="judge_design" />
+
+## La idea
+
+Un LLM juez es tan bueno como su prompt, y un prompt de juez no sale bien a la primera. Pedir «decide si la respuesta es aceptable» deja al modelo decidir qué es aceptable, y lo decidirá distinto que tú en los casos dudosos.
+
+Piensa en un examen corregido por varios profesores. La primera rúbrica dice «respuesta correcta: 1 punto». Al corregir aparecen respuestas correctas pero a medias, y cada profesor hace una cosa. La solución no es un profesor más listo: es reunirse, mirar esas respuestas y añadir a la rúbrica qué hacer con ellas. Con un juez LLM es igual, con una diferencia: el juez no avisa de que duda.
+
+{/* TODO animación (fase 2): un ciclo de cuatro pasos (escribir, comparar con humanos, leer desacuerdos, corregir) que gira y va bajando el número de desacuerdos. */}
+
+## Cómo se calcula
+
+Diseñar un juez es un ciclo:
+
+1. **Etiquetar** a mano unas respuestas (aprueba o suspende), y separarlas en dos partes: **desarrollo**, para ajustar, y **prueba**, para medir al final.
+2. **Escribir** el prompt del juez.
+3. **Comparar** sus veredictos con las etiquetas de desarrollo: acuerdo, κ, TNR (de las que el humano suspende, cuántas suspende el juez) y TPR.
+4. **Leer los desacuerdos** uno a uno y corregir el prompt. Volver al paso 3.
+5. **Medir una sola vez en prueba.**
+
+Las piezas de un buen prompt de juez:
+
+- **Un solo criterio**, con nombre: «correcta y completa», no «buena».
+- **Su definición, con los casos dudosos**: qué hacer con una respuesta incompleta, con un «no lo sé», con un dato de más.
+- **Algún ejemplo** etiquetado, sacado de desarrollo.
+- **El motivo antes del veredicto.** El modelo escribe en orden: si razona primero, decide con ese razonamiento delante.
+- **Una salida binaria** en un formato fijo (JSON). Si hace falta más detalle, mejor varios criterios binarios que una nota de 1 a 5.
+
+Decisiones que cambian el resultado:
+
+- **Cuántas respuestas se etiquetan, y cómo se reparten.** Por pregunta, para que dos respuestas a la misma pregunta no caigan una en cada parte.
+- **Cuándo se deja de ajustar.** Cada vuelta mejora desarrollo; solo prueba dice si mejora de verdad.
+- **Escala o binario.** Con escala, el umbral decide en silencio lo que el criterio no dice.
+
+## Ejemplo
+
+El juez con referencia de Banco Pycoin (ficha [modalidades de juez](/llm-as-a-judge/judge-modalities/)) tiene un prompt vago: «decide si la respuesta es aceptable». Separamos las respuestas de v1 y v2 en desarrollo (<R key="dev.n" digits={0} />, preguntas q01 a q15) y prueba (<R key="test.n" digits={0} />, q16 a q30).
+
+**Leer los desacuerdos.** En desarrollo, el juez discrepa de la anotadora A en <R key="v0.dev.disagree" digits={0} /> respuestas, y las dos son iguales: dan el interés correcto de la cuenta, pero no dicen que solo se paga sobre los primeros 10.000 €. A las suspende; el juez las aprueba porque «lo que dice coincide con la referencia». Nadie le había dicho qué hacer con una respuesta correcta pero incompleta.
+
+**Escribir el criterio.** El prompt nuevo dice: «suspende si le falta una condición o un dato de la respuesta correcta que cambia lo que el cliente paga, recibe o decide». Añade una de esas respuestas como ejemplo, pide el motivo antes del veredicto y quita la nota de 1 a 5.
+
+| Prompt | Acuerdo en desarrollo | Acuerdo en prueba | TNR en prueba |
+|---|---|---|---|
+| Vago | <R key="v0.dev.acuerdo" percent digits={0} /> | <R key="v0.test.acuerdo" percent digits={0} /> | <R key="v0.test.tnr" percent digits={0} /> |
+| Con criterio | <R key="v1.dev.acuerdo" percent digits={0} /> | <R key="v1.test.acuerdo" percent digits={0} /> | <R key="v1.test.tnr" percent digits={0} /> |
+
+En desarrollo, el juez nuevo coincide con A en todo. No tiene mérito: el criterio se escribió leyendo esas respuestas. En prueba mejora, pero quedan <R key="v1.test.disagree" digits={0} /> desacuerdos:
+
+- **«Pagas 4,00 € al mes»** omite que es gratis con un saldo medio de 3.000 €. El juez decide que es un detalle sin importancia; A, que no. El criterio todavía deja margen.
+- **Una financiación de hipoteca** calculada sobre el precio en lugar de la tasación. Aquí se equivoca A, que la aprueba. El juez tiene razón.
+
+**La nota del medio.** El juez vago también daba una nota de 1 a 5. Las respuestas que A aprueba sacan 4 o 5; las que suspende, 1 o 2. Hay dos excepciones: el error de A (que aprueba y el juez pone un 2) y las incompletas, <R key="scale.3.suspende" digits={0} /> respuestas con un 3. Es la nota de la duda. Con el umbral en 3, aprueban y el acuerdo es del <R key="threshold.3.acuerdo" percent digits={0} />. Con el umbral en 4, suspenden y sube al <R key="threshold.4.acuerdo" percent digits={0} />. Nadie ha decidido qué hacer con las incompletas: lo ha decidido el umbral.
+
+**Cuánto fiarse de la cifra de prueba.** Con <R key="test.n" digits={0} /> respuestas, cada desacuerdo mueve el acuerdo más de 3 puntos. El intervalo del 95 % va del <R key="v1.test.ci.low" percent digits={0} /> al <R key="v1.test.ci.high" percent digits={0} />: sirve para ver que el juez va en la buena dirección, no para dar su acuerdo exacto.
+
+Los veredictos de este ejemplo son **simulados**: los ha escrito el curso a mano, con los errores típicos de un juez real.
+
+### Lo que nos enseña
+
+- **Acierta** cuando el criterio sale de los desacuerdos con humanos y se mide en respuestas que no se leyeron para escribirlo.
+- **Engaña** si se mide en las mismas respuestas con las que se ajustó: aquí habría dado un juez perfecto. Y si se cambia el prompt para que coincida con un humano que se equivoca.
+- **El criterio cambia al leer las respuestas.** Es normal: al ver casos concretos, uno descubre lo que de verdad quiere evaluar. Por eso el criterio se escribe después de mirar datos, no antes.
+
+**Úsalo así**: etiqueta a mano entre 50 y 100 respuestas, sepáralas por pregunta en desarrollo y prueba, y ajusta el juez leyendo los desacuerdos de desarrollo hasta que queden solo los que no sabrías resolver tú. Mide una vez en prueba y da la cifra con su intervalo.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, comparar el juez con las etiquetas humanas:
+
+```python
+import numpy as np
+from evals4all.stats import cohen_kappa
+
+def measure(human, judge):
+    human, judge = np.array(human), np.array(judge)
+    return {
+        "acuerdo": (human == judge).mean(),
+        "κ": cohen_kappa(list(human), list(judge)),
+        "TNR": (~judge[~human]).mean(),  # encuentra los fallos
+        "TPR": judge[human].mean(),  # aprueba lo bueno
+    }
+
+dev = [r for r in refs if int(r[1:3]) <= 15]  # separar por pregunta, no por respuesta
+```
+
+Con librerías, el criterio va en la definición. En Ragas, `AspectCritic` da un veredicto binario con el criterio que le escribas:
+
+```python
+from ragas.metrics import AspectCritic
+
+correct = AspectCritic(
+    name="correcta_y_completa",
+    definition=(
+        "¿Dice lo mismo que la referencia? Suspende si le falta una condición "
+        "que cambia lo que el cliente paga, recibe o decide."
+    ),
+    llm=llm,
+)
+```
+
+En DeepEval, `GEval` recibe el criterio en `criteria` (ficha G-Eval). Las dos necesitan un LLM de verdad. El laboratorio recorre el ciclo con veredictos simulados: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/06_llm_as_a_judge/judge_design.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Las etiquetas humanas también fallan.** Antes de cambiar el prompt por un desacuerdo, comprueba quién tiene razón.
+- **Con pocas respuestas en prueba, la cifra es muy incierta**: ver [tamaño de muestra](/statistics/sample-size/).
+- **Una parte de prueba usada para decidir deja de ser prueba.** Si hay que volver a ajustar, hacen falta respuestas nuevas.
+- **Cambiar el prompt puede estropear lo que antes acertaba.** Hay que medir todo de nuevo, no solo lo que se quería arreglar.
+- **Los veredictos del ejemplo son simulados.**
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Convierte un juez opaco en uno con un criterio escrito, que se puede revisar y discutir.
+- Los desacuerdos dicen exactamente qué corregir.
+- Un criterio binario es más fácil de validar que una escala.
+
+**Contras**
+
+- Exige etiquetar respuestas a mano, y dos veces si se quiere medir el acuerdo entre humanos.
+- Cada vuelta del ciclo cuesta llamadas al LLM.
+- Con un modelo nuevo, hay que volver a medir.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Parte de** las [modalidades de juez](/llm-as-a-judge/judge-modalities/): primero se elige qué ve el juez, después cómo se le pregunta.
+- **Se parece al** [análisis de errores](/fundamentals/error-analysis/): leer los fallos uno a uno y agruparlos antes de decidir qué medir.
+- **Comparte problema con** el [acuerdo entre anotadores](/statistics/inter-annotator-agreement/): el mismo criterio ambiguo separaba a las anotadoras A y B.
+- **Lleva a** los criterios y rúbricas a medida, a G-Eval y a evaluar al evaluador, en esta misma familia.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Shankar et al. (2024). [Who Validates the Validators? Aligning LLM-Assisted Evaluation of LLM Outputs with Human Preferences](https://arxiv.org/abs/2404.12272): el criterio cambia al calificar respuestas (*criteria drift*), y el juez se alinea leyendo las calificaciones humanas.
+- Chiang y Lee (2023). [A Closer Look into Automatic Evaluation Using Large Language Models](https://arxiv.org/abs/2310.05657). *Findings of EMNLP*: pedir al juez que explique su nota mejora su acuerdo con los humanos.
+- Zheng et al. (2023). [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685). *NeurIPS*: razonamiento antes del veredicto y juez guiado por referencia.
+
+</details>

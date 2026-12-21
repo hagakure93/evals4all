@@ -12,7 +12,7 @@ from conftest import ROOT
 
 from evals4all import data
 from evals4all.judge.fixtures import FixtureError
-from evals4all.judge.verdicts import MODALITIES, load_verdicts, parse_verdicts
+from evals4all.judge.verdicts import JUDGES, load_verdicts, parse_verdicts
 from evals4all.stats import cohen_kappa
 
 VERDICTS = load_verdicts()
@@ -32,7 +32,7 @@ def test_file_is_up_to_date():
 def test_every_run_has_every_modality():
     expected = {f"{q.id}.{v}" for q in data.golden() for v in data.VERSIONS}
     assert set(VERDICTS) == expected
-    assert all(set(entry) == set(MODALITIES) for entry in VERDICTS.values())
+    assert all(set(entry) == set(JUDGES) for entry in VERDICTS.values())
 
 
 def test_same_input_same_verdict():
@@ -41,7 +41,7 @@ def test_same_input_same_verdict():
         v1, v2 = data.run(q.id, "v1"), data.run(q.id, "v2")
         if v1.answer != v2.answer:
             continue
-        for modality in ("sin_referencia", "con_referencia"):
+        for modality in ("sin_referencia", "con_referencia", "con_criterio"):
             assert VERDICTS[f"{q.id}.v1"][modality] == VERDICTS[f"{q.id}.v2"][modality]
         if data.context(q.id, "v1") == data.context(q.id, "v2"):
             assert VERDICTS[f"{q.id}.v1"]["con_contexto"] == VERDICTS[f"{q.id}.v2"]["con_contexto"]
@@ -69,12 +69,33 @@ def test_errors_are_realistic_not_random():
     assert sum(VERDICTS[r]["sin_referencia"].passed for r in wrong) >= len(wrong) - 2
 
 
+def test_criterion_fixes_incomplete_answers_only():
+    """«Diseñar un buen juez»: el criterio escrito solo cambia las respuestas incompletas,
+    arregla las de desarrollo (q01-q15) y deja dudas en prueba (q16-q30)."""
+    changed = {
+        ref
+        for ref, entry in VERDICTS.items()
+        if entry["con_criterio"].passed != entry["con_referencia"].passed
+    }
+    assert {data.run(*ref.split(".")).answer_variant for ref in changed} == {"incomplete"}
+
+    def disagree(refs):
+        return {
+            r for r in refs if VERDICTS[r]["con_criterio"].passed != LABELS[(*r.split("."), "A")]
+        }
+
+    dev = [r for r in VERDICTS if int(r[1:3]) <= 15]
+    test = [r for r in VERDICTS if int(r[1:3]) > 15]
+    assert disagree(dev) == set()
+    assert disagree(test) == {"q16.v2", "q27.v2"}
+
+
 def test_parse_rejects_bad_entries():
     good = {"aprueba": True, "nota": 4, "motivo": "Bien."}
-    with pytest.raises(FixtureError, match="modalidades"):
+    with pytest.raises(FixtureError, match="jueces"):
         parse_verdicts({"q01.v1": {"sin_referencia": good}})
-    entry = dict.fromkeys(MODALITIES, good) | {"con_contexto": {**good, "nota": 2}}
+    entry = dict.fromkeys(JUDGES, good) | {"con_contexto": {**good, "nota": 2}}
     with pytest.raises(FixtureError, match="nota 3 o más"):
         parse_verdicts({"q01.v1": entry})
     with pytest.raises(FixtureError, match="no es una ejecución"):
-        parse_verdicts({"q99.v1": dict.fromkeys(MODALITIES, good)})
+        parse_verdicts({"q99.v1": dict.fromkeys(JUDGES, good)})
