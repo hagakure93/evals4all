@@ -1,0 +1,34 @@
+# Ficha de metadatos del acuerdo entre anotadores (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: cuánto se puede fiar uno de unas etiquetas humanas.
+id: inter_annotator_agreement
+kind: concept
+family: 12_estadistica
+name:
+  es: Acuerdo entre anotadores
+  en: Inter-annotator agreement
+tagline:
+  es: Si otra persona etiqueta lo mismo, ¿pone las mismas etiquetas?
+summary:
+  es: >-
+    Las etiquetas humanas son la verdad con la que se validan las métricas, pero las
+    pone gente que se equivoca y entiende el criterio a su manera. El acuerdo bruto se
+    corrige por el azar con el κ de Cohen (dos anotadores), el κ de Fleiss (varios) o el
+    α de Krippendorff (varios, con etiquetas que faltan). Los desacuerdos señalan
+    criterios ambiguos en la guía de anotación.
+detects:
+  es: >-
+    Guías de anotación ambiguas, anotadores con criterios distintos (uno más indulgente)
+    y errores sueltos de etiquetado.
+misses:
+  es: >-
+    Quién tiene razón: dos anotadores pueden coincidir en el mismo error si siguen la
+    misma guía mal escrita.
+tools: [scikit-learn, statsmodels, krippendorff]
+relations:
+  complements: [confidence_intervals, paired_tests, dataset_design]
+notebook: notebooks/12_estadistica/inter_annotator_agreement.ipynb
+references:
+  - https://doi.org/10.1177/001316446002000104
+  - https://doi.org/10.1037/h0031619
+  - https://repository.upenn.edu/asc_papers/43
+  - https://doi.org/10.2307/2529310

@@ -14,7 +14,10 @@ from evals4all.stats import (
     clopper_pearson_ci,
     cluster_bootstrap_ci,
     cluster_difference_ci,
+    cohen_kappa,
+    fleiss_kappa,
     holm,
+    krippendorff_alpha,
     margin_of_error,
     mcnemar_test,
     minimum_detectable_effect,
@@ -284,3 +287,57 @@ def test_cluster_difference_ci_is_wider_with_clustered_users():
     naive_width = 2 * 1.96 * math.sqrt(p_a * (1 - p_a) / t_a + p_b * (1 - p_b) / t_b)
     assert ci.low < ci.estimate < ci.high
     assert ci.width > 1.2 * naive_width
+
+
+def test_cohen_kappa_same_as_sklearn():
+    from sklearn.metrics import cohen_kappa_score
+
+    rng = np.random.default_rng(10)
+    for categories in (2, 3):
+        a = rng.integers(0, categories, size=80)
+        b = np.where(rng.uniform(size=80) < 0.7, a, rng.integers(0, categories, size=80))
+        assert cohen_kappa(list(a), list(b)) == pytest.approx(cohen_kappa_score(a, b))
+    assert cohen_kappa([1, 1, 0, 0], [1, 1, 0, 0]) == pytest.approx(1.0)
+    assert math.isnan(cohen_kappa([1, 1], [1, 1]))
+
+
+def test_fleiss_kappa_classic_example():
+    # Fleiss (1971), el ejemplo de la Wikipedia: 10 casos, 14 anotadores, 5 etiquetas.
+    table = [
+        [0, 0, 0, 0, 14],
+        [0, 2, 6, 4, 2],
+        [0, 0, 3, 5, 6],
+        [0, 3, 9, 2, 0],
+        [2, 2, 8, 1, 1],
+        [7, 7, 0, 0, 0],
+        [3, 2, 6, 3, 0],
+        [2, 5, 3, 2, 2],
+        [6, 5, 2, 1, 0],
+        [0, 2, 2, 3, 7],
+    ]
+    assert fleiss_kappa(table) == pytest.approx(0.210, abs=0.001)
+    with pytest.raises(ValueError):
+        fleiss_kappa([[1, 1], [2, 1]])
+
+
+def test_krippendorff_alpha_published_example():
+    # Krippendorff (2011), «Computing Krippendorff's alpha-reliability»: 4 codificadores,
+    # 12 casos, datos que faltan. α nominal = 0,743.
+    none = None
+    ratings = [
+        [1, 2, 3, 3, 2, 1, 4, 1, 2, none, none, none],
+        [1, 2, 3, 3, 2, 2, 4, 1, 2, 5, none, 3],
+        [none, 3, 3, 3, 2, 3, 4, 2, 2, 5, 1, none],
+        [1, 2, 3, 3, 2, 4, 4, 1, 2, 5, 1, none],
+    ]
+    assert krippendorff_alpha(ratings) == pytest.approx(0.743, abs=0.001)
+
+
+def test_two_raters_alpha_is_close_to_kappa():
+    rng = np.random.default_rng(11)
+    a = rng.integers(0, 2, size=200)
+    b = np.where(rng.uniform(size=200) < 0.8, a, 1 - a)
+    alpha = krippendorff_alpha([list(a), list(b)])
+    counts = np.stack([(a == 0).astype(int) + (b == 0), (a == 1).astype(int) + (b == 1)], axis=1)
+    assert alpha == pytest.approx(fleiss_kappa(counts), abs=0.01)  # α ≈ π de Scott
+    assert alpha == pytest.approx(cohen_kappa(list(a), list(b)), abs=0.02)

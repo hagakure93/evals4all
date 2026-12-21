@@ -15,8 +15,9 @@
   de la misma pregunta, y el error estándar con n preguntas y k ejecuciones.
 - A/B testing online: asignar cada usuario a una versión, comprobar que el reparto
   es el previsto (SRM) y el intervalo de la diferencia remuestreando usuarios.
+- Acuerdo entre anotadores: κ de Cohen (dos anotadores), κ de Fleiss (varios, todos
+  etiquetan todo) y α de Krippendorff (varios, con etiquetas que faltan).
 
-El acuerdo entre anotadores llega con el resto de la familia.
 """
 
 import hashlib
@@ -541,3 +542,78 @@ def cluster_difference_ci(
     estimate = arms[1][0].sum() / arms[1][1].sum() - arms[0][0].sum() / arms[0][1].sum()
     low, high = np.quantile(diffs, [alpha, 1 - alpha])
     return ConfidenceInterval(float(estimate), float(low), float(high), level)
+
+
+# ─── Acuerdo entre anotadores ─────────────────────────────────────────────
+
+
+def cohen_kappa(labels_a: Sequence[Hashable], labels_b: Sequence[Hashable]) -> float:
+    """κ de Cohen: cuánto coinciden dos anotadores más allá de lo que coincidirían por azar.
+
+    κ = (acuerdo observado − acuerdo por azar) / (1 − acuerdo por azar). El acuerdo por
+    azar sale de cuántas veces usa cada anotador cada etiqueta. 1 es acuerdo perfecto;
+    0, el que darían dos anotadores que etiquetaran a ciegas con esas proporciones.
+    """
+    a, b = list(labels_a), list(labels_b)
+    if len(a) != len(b) or len(a) == 0:
+        raise ValueError("Hacen falta dos listas de etiquetas de la misma longitud")
+    n = len(a)
+    observed = sum(x == y for x, y in zip(a, b, strict=True)) / n
+    categories = set(a) | set(b)
+    chance = sum((a.count(c) / n) * (b.count(c) / n) for c in categories)
+    if chance == 1:
+        return math.nan  # los dos usan siempre la misma etiqueta: κ no está definido
+    return (observed - chance) / (1 - chance)
+
+
+def fleiss_kappa(counts: Sequence[Sequence[int]]) -> float:
+    """κ de Fleiss: el acuerdo de varios anotadores cuando todos etiquetan todos los casos.
+
+    `counts` tiene una fila por caso y una columna por etiqueta: cuántos anotadores
+    pusieron esa etiqueta a ese caso. Todas las filas deben sumar lo mismo.
+    """
+    table = np.asarray(counts, dtype=float)
+    if table.ndim != 2 or len(table) == 0:
+        raise ValueError("Hace falta una tabla casos × etiquetas")
+    raters = table.sum(axis=1)
+    if not np.allclose(raters, raters[0]) or raters[0] < 2:
+        raise ValueError("Cada caso necesita el mismo número de anotadores, al menos 2")
+    m = raters[0]
+    per_case = ((table**2).sum(axis=1) - m) / (m * (m - 1))
+    shares = table.sum(axis=0) / table.sum()
+    chance = float((shares**2).sum())
+    if chance == 1:
+        return math.nan
+    return (float(per_case.mean()) - chance) / (1 - chance)
+
+
+def krippendorff_alpha(ratings: Sequence[Sequence[Hashable | None]]) -> float:
+    """α de Krippendorff para etiquetas nominales: varios anotadores, y alguno puede no
+    haber etiquetado algún caso (None).
+
+    `ratings` tiene una fila por anotador y una columna por caso. α = 1 − desacuerdo
+    observado / desacuerdo esperado, contando todas las parejas de etiquetas de un mismo
+    caso. Los casos con una sola etiqueta no cuentan.
+    """
+    columns = list(zip(*ratings, strict=True))
+    pairs: dict[tuple[Hashable, Hashable], float] = {}
+    for column in columns:
+        values = [v for v in column if v is not None and v == v]  # quita None y nan
+        m = len(values)
+        if m < 2:
+            continue
+        for i, c in enumerate(values):
+            for j, k in enumerate(values):
+                if i != j:
+                    pairs[(c, k)] = pairs.get((c, k), 0.0) + 1 / (m - 1)
+    if not pairs:
+        raise ValueError("Ningún caso tiene al menos dos etiquetas")
+    totals: dict[Hashable, float] = {}
+    for (c, _), weight in pairs.items():
+        totals[c] = totals.get(c, 0.0) + weight
+    n = sum(totals.values())
+    observed = sum(w for (c, k), w in pairs.items() if c != k)
+    expected = sum(totals[c] * totals[k] for c in totals for k in totals if c != k) / (n - 1)
+    if expected == 0:
+        return math.nan
+    return 1 - observed / expected
