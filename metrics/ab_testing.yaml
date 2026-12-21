@@ -1,0 +1,33 @@
+# Ficha de metadatos del A/B testing online (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: cómo comparar dos versiones con clientes reales.
+id: ab_testing
+kind: concept
+family: 12_estadistica
+name:
+  es: A/B testing online
+  en: Online A/B testing
+tagline:
+  es: v2 gana offline, ¿funciona mejor con clientes de verdad?
+summary:
+  es: >-
+    Se reparte a los usuarios entre las dos versiones con un hash estable y se compara
+    una métrica principal que exista en todas las conversaciones. El análisis se hace
+    por usuario, la duración se decide antes, el reparto se comprueba con un test de
+    SRM y no se para en cuanto el p-valor baja de 0,05. Antes van el modo sombra y el
+    canary.
+detects:
+  es: >-
+    Diferencias reales con clientes que el golden dataset no ve, fallos de asignación o
+    de registro (SRM) y desastres de un despliegue (canary).
+misses:
+  es: >-
+    Mejoras pequeñas con poco tráfico, efectos que tardan en aparecer y lo que la métrica
+    principal no recoge: por eso hacen falta métricas de control.
+tools: [scipy]
+relations:
+  complements: [sample_size, multiple_comparisons, nondeterminism]
+notebook: notebooks/12_estadistica/ab_testing.ipynb
+references:
+  - https://doi.org/10.1017/9781108653985
+  - https://doi.org/10.1145/3097983.3097992
+  - https://doi.org/10.1145/3292500.3330722

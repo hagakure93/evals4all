@@ -1,4 +1,4 @@
-"""Estadística de la familia 12: intervalos, muestra, tests pareados y comparaciones múltiples."""
+"""Estadística de la familia 12: intervalos, muestra, tests, repeticiones y A/B testing."""
 
 import math
 from statistics import NormalDist
@@ -7,11 +7,13 @@ import numpy as np
 import pytest
 
 from evals4all.stats import (
+    assign_variant,
     benjamini_hochberg,
     bonferroni,
     bootstrap_ci,
     clopper_pearson_ci,
     cluster_bootstrap_ci,
+    cluster_difference_ci,
     holm,
     margin_of_error,
     mcnemar_test,
@@ -19,6 +21,7 @@ from evals4all.stats import (
     paired_permutation_test,
     power_two_proportions,
     rule_of_three,
+    sample_ratio_mismatch,
     sample_size_for_margin,
     sample_size_two_proportions,
     sign_test,
@@ -242,3 +245,42 @@ def test_standard_error_matches_simulation():
     )
     with pytest.raises(ValueError):
         variance_components([[1.0, 0.0]])
+
+
+def test_assign_variant_is_stable_and_balanced():
+    users = [f"u{i}" for i in range(20_000)]
+    first = [assign_variant(u, "prompt-v2") for u in users]
+    assert first == [assign_variant(u, "prompt-v2") for u in users]
+    assert first.count("B") / len(users) == pytest.approx(0.5, abs=0.01)
+    other = [assign_variant(u, "otro-experimento") for u in users]
+    agree = sum(a == b for a, b in zip(first, other, strict=True)) / len(users)
+    assert agree == pytest.approx(0.5, abs=0.02)  # repartos independientes
+    assert [assign_variant(u, "x", share_b=0.1) for u in users].count("B") / 20_000 == (
+        pytest.approx(0.1, abs=0.01)
+    )
+
+
+def test_sample_ratio_mismatch_same_as_scipy():
+    from scipy import stats
+
+    for n_a, n_b, share in ((10_050, 9_620, 0.5), (5_000, 5_000, 0.5), (900, 110, 0.1)):
+        ours = sample_ratio_mismatch(n_a, n_b, share_b=share)
+        total = n_a + n_b
+        theirs = stats.chisquare([n_a, n_b], [total * (1 - share), total * share])
+        assert ours.statistic == pytest.approx(theirs.statistic)
+        assert ours.p_value == pytest.approx(theirs.pvalue, rel=1e-6, abs=1e-15)
+
+
+def test_cluster_difference_ci_is_wider_with_clustered_users():
+    rng = np.random.default_rng(9)
+    arms = []
+    for _ in range(2):
+        rates = rng.beta(2, 1, size=2000)  # cada usuario tiene su propia tasa
+        trials = 1 + rng.poisson(3, size=2000)
+        arms += [rng.binomial(trials, rates), trials]
+    ci = cluster_difference_ci(*arms)
+    s_a, t_a, s_b, t_b = (a.sum() for a in arms)
+    p_a, p_b = s_a / t_a, s_b / t_b
+    naive_width = 2 * 1.96 * math.sqrt(p_a * (1 - p_a) / t_a + p_b * (1 - p_b) / t_b)
+    assert ci.low < ci.estimate < ci.high
+    assert ci.width > 1.2 * naive_width

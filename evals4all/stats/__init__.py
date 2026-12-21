@@ -13,10 +13,13 @@
   (Bonferroni, Holm y Benjamini-Hochberg).
 - No determinismo: separar el ruido entre preguntas del ruido entre ejecuciones
   de la misma pregunta, y el error estándar con n preguntas y k ejecuciones.
+- A/B testing online: asignar cada usuario a una versión, comprobar que el reparto
+  es el previsto (SRM) y el intervalo de la diferencia remuestreando usuarios.
 
 El acuerdo entre anotadores llega con el resto de la familia.
 """
 
+import hashlib
 import math
 from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
@@ -478,3 +481,63 @@ def variance_components(scores: Sequence[Sequence[float]]) -> VarianceComponents
     within = float(x.var(axis=1, ddof=1).mean())
     between = max(float(x.mean(axis=1).var(ddof=1)) - within / k, 0.0)
     return VarianceComponents(between, within, n, k)
+
+
+# ─── A/B testing online ───────────────────────────────────────────────────
+
+
+def assign_variant(unit_id: str, experiment: str, *, share_b: float = 0.5) -> str:
+    """Asigna un usuario a "A" o "B" con un hash: siempre la misma versión para el mismo
+    usuario en el mismo experimento, y repartos independientes entre experimentos.
+    """
+    if not 0 < share_b < 1:
+        raise ValueError("share_b va entre 0 y 1")
+    digest = hashlib.sha256(f"{experiment}:{unit_id}".encode()).digest()
+    bucket = int.from_bytes(digest[:8], "big") / 2**64
+    return "B" if bucket < share_b else "A"
+
+
+def sample_ratio_mismatch(n_a: int, n_b: int, *, share_b: float = 0.5) -> TestResult:
+    """¿Llegan a cada versión los usuarios previstos? Test χ² de bondad de ajuste con un
+    grado de libertad. Un p muy pequeño (se suele usar < 0,001) indica un fallo en la
+    asignación o en el registro, y entonces los resultados del experimento no valen.
+    """
+    total = n_a + n_b
+    if n_a < 0 or n_b < 0 or total == 0:
+        raise ValueError("Hacen falta recuentos no negativos y al menos un usuario")
+    expected_a, expected_b = total * (1 - share_b), total * share_b
+    chi2 = (n_a - expected_a) ** 2 / expected_a + (n_b - expected_b) ** 2 / expected_b
+    return TestResult(chi2, _two_sided_normal(math.sqrt(chi2)))
+
+
+def cluster_difference_ci(
+    successes_a: Sequence[int],
+    trials_a: Sequence[int],
+    successes_b: Sequence[int],
+    trials_b: Sequence[int],
+    *,
+    level: float = 0.95,
+    n_resamples: int = 2_000,
+    seed: int = 0,
+) -> ConfidenceInterval:
+    """Intervalo de la diferencia de tasas (B − A) cuando cada usuario aporta varios casos.
+
+    Cada posición es un usuario: sus éxitos y sus casos. Se remuestrean usuarios enteros
+    en cada grupo, porque las conversaciones de un mismo usuario se parecen entre sí.
+    """
+    arms = [
+        (np.asarray(s, dtype=float), np.asarray(t, dtype=float))
+        for s, t in ((successes_a, trials_a), (successes_b, trials_b))
+    ]
+    if any(len(s) != len(t) or len(s) == 0 for s, t in arms):
+        raise ValueError("Cada grupo necesita usuarios, con éxitos y casos de la misma longitud")
+    rng = np.random.default_rng(seed)
+    rates = []
+    for s, t in arms:
+        picks = rng.integers(0, len(s), size=(n_resamples, len(s)))
+        rates.append(s[picks].sum(axis=1) / t[picks].sum(axis=1))
+    diffs = rates[1] - rates[0]
+    alpha = (1 - level) / 2
+    estimate = arms[1][0].sum() / arms[1][1].sum() - arms[0][0].sum() / arms[0][1].sum()
+    low, high = np.quantile(diffs, [alpha, 1 - alpha])
+    return ConfidenceInterval(float(estimate), float(low), float(high), level)

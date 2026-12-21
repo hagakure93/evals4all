@@ -1,0 +1,161 @@
+---
+title: A/B testing online
+description: v2 gana offline, ¿funciona mejor con clientes de verdad?
+sidebar:
+  order: 6
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="ab_testing" {...props} />;
+
+<MetricCard id="ab_testing" />
+
+## La idea
+
+El golden dataset dice que v2 es mejor, pero sus preguntas las escribió el equipo: los clientes preguntan otras cosas y de otra manera. Antes de dar v2 a todos, se puede comprobar **con clientes reales**. En un **experimento A/B**, una parte de los usuarios usa v1 (A) y otra, v2 (B), al mismo tiempo, y se compara una métrica.
+
+Es lo mismo que un ensayo clínico. Para saber si un medicamento funciona no basta con preguntar a los pacientes si se sienten mejor: se reparten al azar entre el medicamento y el de siempre, se decide de antemano qué se mide y cuándo, y no se mira el resultado cada mañana hasta que salga lo que uno quiere.
+
+{/* TODO animación (fase 2): usuarios que entran, se reparten en dos filas por su hash y van acumulando conversaciones resueltas; un p-valor sube y baja cada día. */}
+
+## Cómo se calcula
+
+**1. Asignar usuarios, no peticiones.** Cada usuario va siempre a la misma versión. La forma habitual es un *hash* de su identificador junto con el nombre del experimento: sale siempre lo mismo, no hay que guardar ninguna tabla, y cada experimento reparte de forma independiente.
+
+**2. Una métrica principal que exista en todas las conversaciones**, decidida antes de empezar, y unas **métricas de control** (*guardrails*: latencia, coste, quejas) que no deben empeorar. El feedback de «me gusta» no sirve como métrica principal: casi nadie lo da y no mide lo correcto.
+
+**3. Cuántos usuarios y cuántos días**, con las fórmulas del [tamaño de muestra](/statistics/sample-size/). Como las conversaciones de un mismo usuario se parecen, hay que multiplicar por el **efecto de diseño**: cuántas veces más varianza hay de la que supone contar cada conversación como un caso independiente.
+
+**4. Comprobar el reparto (SRM).** Antes de mirar el resultado, un test χ² comprueba que cada versión recibió los usuarios previstos. Si no (*sample ratio mismatch*), algo falla en la asignación o en el registro, y el resultado no vale. Se usa un umbral muy exigente, p < 0,001.
+
+**5. Analizar por usuario.** El intervalo de la diferencia se calcula remuestreando usuarios enteros ([bootstrap por clústeres](/statistics/confidence-intervals/)) o con el método delta, que da lo mismo sin remuestrear.
+
+Decisiones que cambian el resultado:
+
+- **Mirar solo al final o usar un test secuencial.** Mirar el p-valor cada día y parar en cuanto baja de 0,05 dispara los falsos positivos.
+- **La unidad de análisis:** el usuario, la misma que la de asignación.
+- **La duración:** semanas completas, porque un lunes no se parece a un sábado.
+
+## Ejemplo
+
+**El feedback engaña.** En las ejecuciones del curso, v1 recibe <R key="feedback.v1.up" digits={0} /> «me gusta» y <R key="feedback.v1.down" digits={0} /> «no me gusta»; v2, <R key="feedback.v2.up" digits={0} /> y <R key="feedback.v2.down" digits={0} />. Por el feedback, v1 parece mejor. Pero la anotadora aprueba <R key="feedback.v2.passed" digits={0} /> respuestas de v2 y solo <R key="feedback.v1.passed" digits={0} /> de v1, y <R key="feedback.v1.up_failed" digits={0} /> de los «me gusta» de v1 son a respuestas suspendidas. La mayoría de las respuestas (<R key="feedback.v1.none" digits={0} /> y <R key="feedback.v2.none" digits={0} /> de 30) no tiene ningún voto.
+
+**El experimento (simulado).** Banco Pycoin reparte 10.000 usuarios durante 14 días, con unas 3 conversaciones cada uno. La métrica principal es si la conversación se resuelve sin pasar a un agente humano. v1 resuelve de media el 70 % y v2, el 72 %: una mejora real de 2 puntos.
+
+| | Usuarios | Conversaciones | Resueltas |
+|---|---|---|---|
+| A (v1) | <R key="exp.A.users" digits={0} /> | <R key="exp.A.conversations" digits={0} /> | <R key="exp.A.rate" percent digits={1} /> |
+| B (v2) | <R key="exp.B.users" digits={0} /> | <R key="exp.B.conversations" digits={0} /> | <R key="exp.B.rate" percent digits={1} /> |
+
+El reparto no es exactamente 50/50, pero el test de SRM no ve nada raro (p = <R key="srm.p" digits={2} />). La mejora medida es de <R key="diff" percent digits={1} />, con un intervalo del 95 % por usuario que va de <R key="ci.cluster.low" percent digits={1} /> a <R key="ci.cluster.high" percent digits={1} />: v2 es mejor. Contando cada conversación como independiente, el intervalo saldría más estrecho (<R key="ci.naive.low" percent digits={1} /> a <R key="ci.naive.high" percent digits={1} />). El efecto de diseño es de <R key="design_effect" digits={2} />. Por eso, aunque harían falta <R key="needed.conversations" digits={0} /> conversaciones por grupo si fueran independientes, en usuarios son unos <R key="needed.users" digits={0} /> por grupo, bastantes más que dividir entre 3.
+
+**Mirar cada día.** Simulando mil experimentos A/A (las dos versiones iguales, así que cualquier diferencia significativa es un falso positivo):
+
+| Cómo se decide | Falsos positivos |
+|---|---|
+| Mirar cada día y parar en cuanto p < 0,05 | <R key="aa.peeking" percent digits={0} /> |
+| Mirar solo el día 14, por usuario | <R key="aa.fixed" percent digits={0} /> |
+| Mirar solo el día 14, por conversación | <R key="aa.naive" percent digits={0} /> |
+
+Con catorce miradas, el ruido tiene catorce oportunidades de cruzar el umbral. Si hay que mirar cada día, el umbral de cada mirada tiene que ser más bajo: en esta simulación, p < <R key="aa.threshold" digits={4} /> mantiene el 5 %. Las plataformas usan tests secuenciales diseñados para eso.
+
+**Un fallo que solo ve el SRM.** Si v2 tiene un fallo que cierra la sesión a algunos usuarios descontentos y sus datos no llegan, B se queda con <R key="broken.users.B" digits={0} /> usuarios frente a <R key="broken.users.A" digits={0} /> en A. La mejora aparente sube a <R key="broken.diff" percent digits={1} />, porque se han perdido justo los descontentos. El test de SRM da un p-valor minúsculo y avisa antes de mirar el resultado.
+
+**Qué ve un canary.** Con el tráfico del ejemplo y el efecto de diseño descontado, la mejora más pequeña que se detecta con un 80 % de potencia es:
+
+| Plan | Conversaciones con v2 | Mejora mínima detectable |
+|---|---|---|
+| Canary del 5 %, 1 día | <R key="mde.canary1.n" digits={0} /> | <R key="mde.canary1" percent digits={0} /> |
+| Canary del 5 %, 7 días | <R key="mde.canary7.n" digits={0} /> | <R key="mde.canary7" percent digits={0} /> |
+| A/B al 50 %, 14 días | <R key="mde.ab.n" digits={0} /> | <R key="mde.ab" percent digits={1} /> |
+
+Un canary detecta desastres (errores, latencias disparadas), no mejoras de dos puntos.
+
+### Lo que nos enseña
+
+- **Acierta** al medir con clientes reales lo que el golden dataset no ve, si se asigna y se analiza por usuario y se comprueba el reparto.
+- **Engaña** si se mira cada día hasta que sale significativo, si se analiza por conversación, si se ignora un SRM o si la métrica principal es el feedback.
+- Cada fase tiene su papel: **modo sombra** para medir latencia, coste y respuestas sin enseñárselas a nadie; **canary** para detectar desastres con poco riesgo; **A/B** para medir mejoras.
+
+**Úsalo como último paso antes de desplegar**: después de evaluar offline sobre las mismas preguntas, con la duración, la métrica principal y las de control decididas de antemano.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/stats`):
+
+```python
+from evals4all.stats import (
+    assign_variant, cluster_difference_ci, sample_ratio_mismatch,
+    sample_size_two_proportions,
+)
+
+assign_variant("u00042", "asistente-v2")  # "A" o "B", siempre lo mismo
+sample_size_two_proportions(0.70, 0.72)  # por grupo, si los casos fueran independientes
+sample_ratio_mismatch(5017, 4983)  # p muy pequeño: no fiarse del resultado
+cluster_difference_ci(resolved_a, conversations_a, resolved_b, conversations_b)
+```
+
+Con `scipy`:
+
+```python
+from scipy import stats
+
+stats.chisquare([5017, 4983])  # el mismo test de SRM
+```
+
+Las plataformas de experimentación hacen la asignación, el SRM y el análisis por usuario, y muchas usan tests secuenciales para poder mirar cada día. Conviene saber qué calculan para leer bien sus paneles.
+
+El laboratorio simula el experimento, el *peeking*, el fallo de registro y el canary: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/12_estadistica/ab_testing.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Efecto novedad.** Al principio, los usuarios pueden usar más (o menos) lo nuevo solo porque es nuevo. Mira si la diferencia cambia con los días.
+- **Lo que no se registra no existe.** Si la métrica depende de que el usuario haga algo (dar feedback, volver), mide también cuántos lo hacen en cada versión.
+- **Muchas métricas y segmentos** multiplican los falsos positivos, como en las [comparaciones múltiples](/statistics/multiple-comparisons/).
+- **La mezcla de clientes cambia** con las semanas (la campaña de la renta): por eso las dos versiones se comparan al mismo tiempo, nunca una semana contra otra.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Mide con clientes reales y con la métrica que importa al negocio.
+- El reparto al azar y simultáneo protege de los cambios de mezcla y de temporada.
+- El test de SRM detecta fallos que de otra forma pasarían desapercibidos.
+
+**Contras**
+
+- Necesita mucho tráfico y tiempo para ver mejoras pequeñas.
+- Expone a parte de los clientes a una versión que puede ser peor.
+- No dice por qué una versión es mejor: para eso hace falta el análisis de errores offline.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se planifica con** el [tamaño de muestra](/statistics/sample-size/), multiplicado por el efecto de diseño.
+- **Se analiza como** los [intervalos de confianza](/statistics/confidence-intervals/) por clústeres: cada usuario es un clúster.
+- **Va después de** la evaluación offline con [tests pareados](/statistics/paired-tests/) y [ejecuciones repetidas](/statistics/nondeterminism/).
+- **Cuidado con** las [comparaciones múltiples](/statistics/multiple-comparisons/) al partir por segmentos y la paradoja de Simpson al comparar semanas distintas.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Kohavi, Tang y Xu (2020). [Trustworthy Online Controlled Experiments: A Practical Guide to A/B Testing](https://doi.org/10.1017/9781108653985). *Cambridge University Press*: el manual de referencia.
+- Johari, Koomen, Pekelis y Walsh (2017). [Peeking at A/B Tests: Why it matters, and what to do about it](https://doi.org/10.1145/3097983.3097992). *KDD*: el problema de mirar cada día y los p-valores siempre válidos.
+- Fabijan y otros (2019). [Diagnosing Sample Ratio Mismatch in Online Controlled Experiments](https://doi.org/10.1145/3292500.3330722). *KDD*: el test de SRM y sus causas.
+
+</details>
