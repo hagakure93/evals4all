@@ -44,8 +44,8 @@ def judge():
 
 def test_repository_fixtures_are_valid():
     for path in sorted((data.data_dir() / "judge_fixtures").glob("*.yaml")):
-        if path.stem == "veredictos":
-            continue  # otro formato (D-078): lo comprueba tests/test_judge_verdicts.py
+        if path.stem in ("veredictos", "criterios"):
+            continue  # otros formatos (D-078, D-079): tienen sus propios tests
         assert load_fixtures(path.stem), path.name
 
 
