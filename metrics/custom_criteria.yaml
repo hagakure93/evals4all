@@ -1,0 +1,33 @@
+# Ficha de metadatos de criterios y rúbricas a medida (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: cómo se escriben los criterios de un juez para un dominio concreto.
+id: custom_criteria
+kind: concept
+family: 06_llm_as_a_judge
+name:
+  es: Criterios y rúbricas a medida
+  en: Custom criteria and rubrics
+tagline:
+  es: Que el juez mida lo que te importa, con las palabras de tu dominio.
+summary:
+  es: >-
+    Un criterio a medida le dice al juez qué evaluar, qué valores puede dar y qué significa
+    cada uno. Puede ser binario (aprueba o suspende), con categorías (qué tipo de fallo
+    tiene la respuesta) o una rúbrica de 1 a 5 con cada nivel descrito. En Ragas se
+    escriben con DiscreteMetric (antes AspectCritic) y DomainSpecificRubrics.
+detects:
+  es: >-
+    Lo que de verdad importa en el dominio: aquí, que una cifra o una condición equivocada
+    es grave, y qué tipo de fallo tiene cada respuesta para saber qué arreglar.
+misses:
+  es: >-
+    Lo que el criterio no define: categorías vecinas que se confunden y niveles de una
+    rúbrica sin descripción concreta, que el juez interpreta a su manera.
+tools: [Ragas, DeepEval]
+relations:
+  complements: [judge_design, judge_modalities, multiclass, error_analysis]
+notebook: notebooks/06_llm_as_a_judge/custom_criteria.ipynb
+references:
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/general_purpose/
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/rubrics_based/
+  - https://arxiv.org/abs/2310.08491
+  - https://arxiv.org/abs/2307.10928

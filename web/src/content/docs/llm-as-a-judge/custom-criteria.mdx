@@ -1,0 +1,160 @@
+---
+title: Criterios y rúbricas a medida
+description: Que el juez mida lo que te importa, con las palabras de tu dominio.
+sidebar:
+  order: 3
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="custom_criteria" {...props} />;
+
+<MetricCard id="custom_criteria" />
+
+## La idea
+
+Un juez que solo dice «aprueba» o «suspende» cuenta cuántas respuestas fallan, pero no dice **por qué** ni **cuánto**. Y si su criterio es genérico («¿es correcta?», «¿es útil?»), no sabe lo que es grave en tu negocio.
+
+Piensa en la inspección técnica de un coche. El inspector no da una nota general al coche: revisa una lista de puntos (frenos, luces, neumáticos), y para cada uno dice si el fallo es leve, grave o muy grave, según un manual que define cada nivel. Con eso sabes si el coche pasa y qué tienes que arreglar. Un criterio a medida es ese manual, escrito para tus respuestas.
+
+{/* TODO animación (fase 2): una respuesta pasa por tres estaciones (aprueba o suspende, tipo de fallo, nota de 1 a 5) y en cada una se ilumina el valor y su definición. */}
+
+## Cómo se calcula
+
+Un criterio a medida es un prompt con tres partes: **qué se evalúa**, **los valores posibles con su definición** y **las entradas** (pregunta, referencia, respuesta). El juez devuelve un valor y el motivo. Hay tres formas:
+
+- **Binario:** aprueba o suspende. Sirve para decidir. Es lo que se ajusta en [diseñar un buen juez](/llm-as-a-judge/judge-design/).
+- **Con categorías:** el juez elige una entre varias (correcta, incompleta, cifra equivocada, inventada…). Sirve para **diagnosticar**: dice qué arreglar. Se valida como un [clasificador multiclase](/classification/multiclass/), frente a etiquetas humanas.
+- **Rúbrica de 1 a 5:** el juez da una nota, y la rúbrica describe **cada nivel**. Sirve para graduar. Sin descripciones, un 3 significa algo distinto en cada respuesta.
+
+Decisiones que cambian el resultado:
+
+- **Las definiciones de los valores.** Dos categorías vecinas mal separadas se confunden. Dos niveles de rúbrica vagos («errores importantes», «pequeñas imprecisiones») dejan la frontera al juez.
+- **Rúbrica genérica o a medida.** La genérica no sabe qué es grave en tu dominio.
+- **El umbral**, si una rúbrica se usa para decidir: con qué nota se aprueba.
+
+## Ejemplo
+
+Banco Pycoin escribe tres criterios y los pasa por las <R key="n" digits={0} /> respuestas de v1 y v2.
+
+Una respuesta da el interés correcto de la cuenta, pero no dice que solo se paga sobre los primeros 10.000 €. Con el criterio binario, el juez dice **<R key="example.completa" />**. Con el de categorías, **<R key="example.tipo_de_fallo" />**: ya sabemos qué arreglar.
+
+**El tipo de fallo, frente a la verdad.** El dataset sabe de qué tipo es cada respuesta. El juez acierta el <R key="tipo.accuracy" percent digits={0} />, y sus <R key="tipo.errors" digits={0} /> errores caen entre categorías **vecinas**: una cifra equivocada que parece un dato inventado (una comisión que no existe), un dato inventado que parece una cifra equivocada («no cuesta nada»), una respuesta incompleta que parece correcta o un rechazo. Si dos categorías se confunden y llevan a la misma acción, se juntan; si no, se afinan sus definiciones.
+
+**Rúbrica genérica o a medida.** La rúbrica de Ragas por defecto habla de «errores importantes» y «pequeñas imprecisiones». La de Banco Pycoin dice qué es cada cosa: una cifra, un plazo o una condición distintos es un 2; que falte una condición que cambia lo que el cliente paga, un 3; un detalle que no cambia nada, un 4. La nota media de cada una:
+
+| Tipo de respuesta | Rúbrica genérica | Rúbrica de Pycoin |
+|---|---|---|
+| Buena | <R key="rubric.good.generica" digits={1} /> | <R key="rubric.good.pycoin" digits={1} /> |
+| Abstención | <R key="rubric.abstention.generica" digits={1} /> | <R key="rubric.abstention.pycoin" digits={1} /> |
+| Incompleta | <R key="rubric.incomplete.generica" digits={1} /> | <R key="rubric.incomplete.pycoin" digits={1} /> |
+| Cifra equivocada | <R key="rubric.wrong_number.generica" digits={1} /> | <R key="rubric.wrong_number.pycoin" digits={1} /> |
+| Dato inventado | <R key="rubric.hallucinated.generica" digits={1} /> | <R key="rubric.hallucinated.pycoin" digits={1} /> |
+
+La genérica da un 3 a las cifras equivocadas cercanas: «se alinea con la referencia, con una pequeña imprecisión». Para un banco, 3,00 € en lugar de 4,00 € no es una pequeña imprecisión. Con el umbral en 3, la genérica aprueba <R key="threshold.generica.3.bad_passed" digits={0} /> cifras equivocadas o inventadas; con el umbral en 4, ninguna, pero sigue aprobando <R key="threshold.generica.4.incomplete_passed" digits={0} /> incompletas. Ningún umbral sirve. La de Pycoin, con «aprueba con 4 o más», no aprueba ninguna cifra equivocada y solo <R key="threshold.pycoin.4.incomplete_passed" digits={0} /> incompleta: la frontera está donde el banco la quería, porque los niveles se escribieron pensando en ella.
+
+**Diagnosticar.** Con las categorías, v1 tiene <R key="diagnosis.cifra_equivocada.v1" digits={0} /> cifras equivocadas y <R key="diagnosis.inventada.v1" digits={0} /> datos inventados; v2, <R key="diagnosis.cifra_equivocada.v2" digits={0} /> y <R key="diagnosis.inventada.v2" digits={0} />. Pero v2 se abstiene más (<R key="diagnosis.abstencion_correcta.v2" digits={0} /> frente a <R key="diagnosis.abstencion_correcta.v1" digits={0} />) y tiene más respuestas que no responden (<R key="diagnosis.no_responde.v2" digits={0} /> frente a <R key="diagnosis.no_responde.v1" digits={0} />). A v1 hay que arreglarle las cifras; a v2, que no se niegue de más ni se vaya del tema. Un recuento de suspensos no lo diría.
+
+Los juicios de este ejemplo son **simulados**: los ha escrito el curso a mano, con los errores típicos de un juez real. Ragas construye y envía los prompts de verdad.
+
+### Lo que nos enseña
+
+- **Acierta** cuando cada valor tiene una definición concreta, escrita con lo que importa en el dominio.
+- **Engaña** con rúbricas genéricas, que no saben lo que es grave, y con categorías vecinas mal separadas: los recuentos por categoría heredan sus confusiones.
+- **Un criterio por pregunta.** Si quieres saber si es correcta, si es completa y si el tono es adecuado, son tres criterios, no una nota para todo.
+
+**Úsalo así**: un criterio binario para decidir si una respuesta pasa, uno con categorías para saber qué arreglar y, si necesitas graduar, una rúbrica con cada nivel escrito para tu dominio. Valida cada uno frente a etiquetas humanas antes de fiarte.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, un criterio a medida es una plantilla de prompt:
+
+```python
+TIPO_DE_FALLO = """Clasifica QUÉ TIPO DE RESPUESTA es, comparándola con la respuesta correcta:
+- correcta: dice lo mismo, con las condiciones que importan.
+- incompleta: lo que dice es correcto, pero le falta una condición que importa.
+- cifra_equivocada: da una cifra, un plazo o una condición distintos.
+...
+Pregunta: {user_input}
+Respuesta correcta: {reference}
+Respuesta: {response}"""
+```
+
+En Ragas 0.4, `DiscreteMetric` sirve para criterios binarios y con categorías (antes se usaba `AspectCritic`), y `DomainSpecificRubrics` para rúbricas:
+
+```python
+from ragas.metrics import DiscreteMetric
+from ragas.metrics.collections import DomainSpecificRubrics
+
+tipo = DiscreteMetric(
+    name="tipo_de_fallo",
+    prompt=TIPO_DE_FALLO,
+    allowed_values=["correcta", "incompleta", "cifra_equivocada", "inventada", ...],
+)
+result = await tipo.ascore(llm=llm, user_input=q, reference=ref, response=answer)
+result.value, result.reason
+
+rubric = DomainSpecificRubrics(
+    llm=llm,
+    rubrics={"score1_description": "Inventa información…", ..., "score5_description": "…"},
+    with_reference=True,
+)
+```
+
+Ragas añade al prompt de la rúbrica dos ejemplos propios, en inglés y de otro dominio: conviene leer lo que envía. En DeepEval, `GEval` admite una rúbrica con `rubric=[Rubric(score_range=(0, 2), expected_outcome="…"), …]` (ficha G-Eval).
+
+El laboratorio ejecuta las métricas de Ragas de verdad, con un juez simulado que no necesita clave: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/06_llm_as_a_judge/custom_criteria.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Las categorías vecinas se confunden.** Mide la matriz de confusión del juez frente a etiquetas humanas antes de fiarte de los recuentos.
+- **Los niveles vagos de una rúbrica** dejan la frontera al juez, y cambia de una respuesta a otra.
+- **Las rúbricas por defecto** no conocen tu dominio.
+- **Las librerías añaden texto propio al prompt** (instrucciones, ejemplos). Lee el prompt que envían.
+- **Los juicios del ejemplo son simulados.**
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- El juez mide lo que importa en tu dominio, con tus palabras.
+- Las categorías dicen qué arreglar, no solo cuánto falla.
+- Una rúbrica bien descrita gradúa los fallos de forma estable.
+
+**Contras**
+
+- Cada criterio hay que escribirlo, validarlo y mantenerlo.
+- Más criterios son más llamadas al LLM.
+- Las categorías y los niveles nunca separan del todo los casos dudosos.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Parte de** [diseñar un buen juez](/llm-as-a-judge/judge-design/): el mismo ciclo de escribir, comparar con humanos y corregir, para cada criterio.
+- **Se valida como** un [clasificador multiclase](/classification/multiclass/) (las categorías) o con correlación frente a notas humanas (las rúbricas): ficha evaluar al evaluador.
+- **Sirve al** [análisis de errores](/fundamentals/error-analysis/): las categorías del juez son una primera clasificación automática de los fallos.
+- **Lleva a** G-Eval, que genera los pasos de evaluación a partir del criterio.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Ragas. [General Purpose Metrics](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/general_purpose/): `DiscreteMetric` y `AspectCritic`.
+- Ragas. [Rubric-Based Evaluation](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/rubrics_based/): rúbricas con y sin referencia.
+- Kim et al. (2024). [Prometheus: Inducing Fine-grained Evaluation Capability in Language Models](https://arxiv.org/abs/2310.08491). *ICLR*: un juez abierto que evalúa con rúbricas escritas a medida.
+- Ye et al. (2024). [FLASK: Fine-grained Language Model Evaluation based on Alignment Skill Sets](https://arxiv.org/abs/2307.10928). *ICLR*: evaluar por criterios separados, cada uno con su rúbrica, en lugar de una nota global.
+
+</details>
