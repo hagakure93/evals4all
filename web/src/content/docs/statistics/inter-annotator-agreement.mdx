@@ -1,0 +1,156 @@
+---
+title: Acuerdo entre anotadores
+description: Si otra persona etiqueta lo mismo, ¿pone las mismas etiquetas?
+sidebar:
+  order: 7
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="inter_annotator_agreement" {...props} />;
+
+<MetricCard id="inter_annotator_agreement" />
+
+## La idea
+
+Casi todas las fichas comparan sus métricas con unas etiquetas humanas: aprobado o suspenso para cada respuesta. Son la «verdad». Pero las pone una persona, que se equivoca a veces y entiende el criterio a su manera. Antes de usarlas como verdad, hay que comprobar que **otra persona, con la misma guía, pondría las mismas etiquetas**.
+
+Piensa en dos profesores que corrigen el mismo examen. Si uno pone un 7 y el otro un 4, el problema no es el alumno: es que la rúbrica deja demasiado a la interpretación. Y si los dos aprueban a casi todos, coincidir no tiene mucho mérito: lo harían aunque corrigieran sin leer. Medir el acuerdo es separar esas dos cosas.
+
+{/* TODO animación (fase 2): dos columnas de etiquetas que se van emparejando; las coincidencias se apagan y los desacuerdos se agrupan por tipo de respuesta. */}
+
+## Cómo se calcula
+
+**Acuerdo bruto:** la proporción de casos en los que los dos anotadores ponen la misma etiqueta.
+
+**κ de Cohen (dos anotadores).** Descuenta el acuerdo que habría por azar, si cada uno etiquetara a ciegas con su propia proporción de aprobados:
+
+```
+κ = (acuerdo observado − acuerdo por azar) / (1 − acuerdo por azar)
+```
+
+Vale 1 si coinciden siempre, 0 si coinciden lo mismo que por azar, y puede ser negativo.
+
+**κ de Fleiss (varios anotadores, todos etiquetan todo).** Generaliza la misma idea: en cada caso se cuenta qué proporción de parejas de anotadores coincide, y se compara con lo que daría el azar según la proporción global de cada etiqueta.
+
+**α de Krippendorff (varios anotadores, con etiquetas que faltan).** Compara el desacuerdo observado entre todas las parejas de etiquetas de un mismo caso con el esperado por azar: α = 1 − observado / esperado. Admite que alguien no haya etiquetado algún caso y, con otras distancias, etiquetas ordinales o numéricas.
+
+Decisiones que cambian el resultado:
+
+- **Qué coeficiente:** Cohen para dos, Fleiss para varios con todo etiquetado, Krippendorff si faltan etiquetas o no son categorías.
+- **Cuántos casos se etiquetan dos veces.** Con pocos, el κ es muy incierto.
+- **La guía de anotación.** Casi todo el desacuerdo sale de los casos que la guía no resuelve.
+
+## Ejemplo
+
+Las anotadoras A y B etiquetaron por separado las <R key="n" digits={0} /> respuestas de v1 y v2 de Banco Pycoin.
+
+| | B aprueba | B suspende |
+|---|---|---|
+| **A aprueba** | <R key="both_pass" digits={0} /> | <R key="only_a" digits={0} /> |
+| **A suspende** | <R key="only_b" digits={0} /> | <R key="both_fail" digits={0} /> |
+
+Coinciden en <R key="agree" digits={0} /> de <R key="n" digits={0} /> (<R key="agreement" percent digits={0} />). Pero como las dos aprueban mucho, por azar ya coincidirían el <R key="chance" percent digits={0} /> de las veces. El κ de Cohen es <R key="kappa" digits={2} />, con un intervalo del 95 % de <R key="kappa.low" digits={2} /> a <R key="kappa.high" digits={2} />. Muy ancho: con <R key="n" digits={0} /> casos, el κ es incierto.
+
+**Los desacuerdos no son al azar.**
+
+- **B es más indulgente:** en <R key="only_b" digits={0} /> de los <R key="disagree" digits={0} />, B aprueba lo que A suspende.
+- **<R key="disagree.incomplete" digits={0} /> son respuestas incompletas,** correctas pero sin algo importante. En la pregunta sobre el interés de la cuenta, por ejemplo, el tipo es el correcto, pero falta que solo se paga sobre los primeros 10.000 €. A las suspende y B las aprueba. La guía no dice qué hacer con una respuesta correcta pero incompleta: **el problema es el criterio, no las anotadoras**.
+- **Una es un error de A:** aprueba una respuesta con la cifra equivocada.
+
+La solución es reunir a las anotadoras, aclarar la guía («una respuesta incompleta suspende si le falta algo que cambia la decisión del cliente») y volver a etiquetar.
+
+**Con una tercera anotadora.** El laboratorio simula a C, que solo etiqueta <R key="c.labelled" digits={0} /> de las <R key="n" digits={0} /> respuestas y coincide menos con las otras dos. El κ de Fleiss solo puede usar las <R key="c.labelled" digits={0} /> con tres etiquetas (<R key="fleiss" digits={2} />). El α de Krippendorff usa las <R key="n" digits={0} /> (<R key="alpha.three" digits={2} />). Con solo A y B, el α (<R key="alpha.two" digits={2} />) sale prácticamente igual que el κ de Cohen.
+
+**La paradoja del κ.** Dos parejas de anotadoras coinciden las dos en el 90 % de 100 respuestas. Si la mitad de las respuestas son buenas, κ = <R key="paradox.balanced" digits={2} />. Si casi todas lo son, κ = <R key="paradox.skewed" digits={2} />: por azar ya coincidirían mucho. Hay que dar siempre el acuerdo bruto, el κ y la proporción de aprobados.
+
+**¿Cambian las conclusiones?** Con las etiquetas de A, v1 aprueba <R key="A.v1" digits={0} /> y v2, <R key="A.v2" digits={0} /> (McNemar, p = <R key="A.p" digits={3} />). Con las de B, <R key="B.v1" digits={0} /> y <R key="B.v2" digits={0} /> (p = <R key="B.p" digits={4} />). Con las dos, v2 es mejor, pero las tasas dependen de quién etiquete. Una comparación hecha por las mismas anotadoras aguanta mejor que una cifra suelta.
+
+### Lo que nos enseña
+
+- **Acierta** al decir cuánto se puede fiar uno de unas etiquetas, y al señalar, con los desacuerdos, qué parte de la guía es ambigua.
+- **Engaña** si se da el acuerdo bruto sin corregir por el azar, si se comparan κ de datasets con proporciones muy distintas, o si se toma un acuerdo alto como prueba de que las etiquetas son correctas.
+- El acuerdo entre humanos es el **techo realista** de cualquier juez automático: no tiene sentido exigirle a un juez que coincida con A más de lo que coincide B.
+
+**Úsalo antes de dar unas etiquetas por buenas**: que al menos dos personas etiqueten una parte del dataset, mide el κ (o el α) con su intervalo y lee los desacuerdos uno a uno.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/stats`):
+
+```python
+from evals4all.stats import cohen_kappa, fleiss_kappa, krippendorff_alpha
+
+cohen_kappa(labels_a, labels_b)  # dos listas de etiquetas
+fleiss_kappa(counts)  # una fila por caso: cuántos anotadores pusieron cada etiqueta
+krippendorff_alpha([labels_a, labels_b, labels_c])  # None donde falta una etiqueta
+```
+
+Con librerías:
+
+```python
+from sklearn.metrics import cohen_kappa_score
+from statsmodels.stats.inter_rater import fleiss_kappa
+import krippendorff
+
+cohen_kappa_score(labels_a, labels_b)  # weights="quadratic" para etiquetas ordinales
+fleiss_kappa(counts)
+krippendorff.alpha(reliability_data=ratings, level_of_measurement="nominal")
+```
+
+El κ de Cohen del curso coincide con el de `scikit-learn`. El de Fleiss y el α de Krippendorff reproducen los ejemplos publicados por sus autores (0,210 y 0,743).
+
+El laboratorio calcula todo, lista los desacuerdos y simula a la tercera anotadora: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/12_estadistica/inter_annotator_agreement.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Con pocos casos, el κ es muy incierto.** Con <R key="n" digits={0} />, su intervalo va de acuerdo moderado a casi perfecto.
+- **Depende de la proporción de cada etiqueta** (la paradoja): compara κ solo entre datasets parecidos.
+- **No dice quién tiene razón.** Dos anotadores pueden coincidir en el mismo error.
+- **Las escalas («moderado», «sustancial») son convenciones** sin más fundamento. Lo útil son los desacuerdos concretos.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Dice si unas etiquetas son lo bastante estables para usarlas como verdad.
+- Los desacuerdos señalan qué aclarar en la guía de anotación.
+- Da el techo realista con el que comparar un juez automático.
+
+**Contras**
+
+- Obliga a etiquetar al menos una parte del dataset dos veces.
+- Un solo número esconde de qué tipo son los desacuerdos.
+- Sensible a la proporción de cada etiqueta.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Afecta a** todas las fichas que comparan con etiquetas humanas, y al [diseño del dataset](/fundamentals/dataset-design/): cuántas respuestas etiquetar dos veces y con qué guía.
+- **Se mide con** [intervalos de confianza](/statistics/confidence-intervals/): el κ también es una estimación.
+- **Usa** la misma idea que los [tests pareados](/statistics/paired-tests/): con aprobado o suspenso, McNemar dice si un anotador es más indulgente que otro.
+- **Lleva a** evaluar al evaluador: comparar un juez LLM con las etiquetas humanas, con el acuerdo entre humanos como techo.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Cohen (1960). [A Coefficient of Agreement for Nominal Scales](https://doi.org/10.1177/001316446002000104). *Educational and Psychological Measurement*: el κ de Cohen.
+- Fleiss (1971). [Measuring nominal scale agreement among many raters](https://doi.org/10.1037/h0031619). *Psychological Bulletin*: el κ de Fleiss.
+- Krippendorff (2011). [Computing Krippendorff's Alpha-Reliability](https://repository.upenn.edu/asc_papers/43). *Annenberg School for Communication*: cómo calcular el α, con el ejemplo que reproduce el curso.
+- Landis y Koch (1977). [The Measurement of Observer Agreement for Categorical Data](https://doi.org/10.2307/2529310). *Biometrics*: la escala de interpretación más citada.
+
+</details>
