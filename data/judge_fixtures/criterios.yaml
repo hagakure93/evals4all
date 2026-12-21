@@ -1,0 +1,854 @@
+# ═══════════════════════════════════════════════════════════════════════
+# Juez simulado · Criterios y rúbricas a medida (familia 06)
+# ═══════════════════════════════════════════════════════════════════════
+#
+# Lo que respondería un LLM juez con cuatro criterios escritos a medida, para
+# cada respuesta de v1 y v2. Lo genera scripts/build_judge_criteria.py: no lo
+# edites a mano, cambia el script y vuelve a ejecutarlo.
+#
+#   criterios  el prompt o la rúbrica de cada criterio, y su «marca»: una
+#              frase que solo está en ese prompt y con la que el juez lo
+#              reconoce
+#   juicios    por respuesta y criterio, el valor (una categoría o una nota
+#              de 1 a 5) y el motivo
+#
+# El juez se equivoca como uno real (ver el docstring del script y D-079).
+# ═══════════════════════════════════════════════════════════════════════
+
+criterios:
+  completa:
+    tipo: discreto
+    valores:
+    - aprueba
+    - suspende
+    marca: CORRECTA Y COMPLETA
+    prompt: "Eres un evaluador de un asistente bancario. Decide si la respuesta es CORRECTA Y COMPLETA.\n\
+      \nCriterio:\n- Suspende si algún dato contradice la respuesta correcta.\n- Suspende si le falta\
+      \ una condición o un dato de la respuesta correcta que cambia lo que\n  el cliente paga, recibe\
+      \ o decide. Si lo que falta es un detalle que no cambia nada, aprueba.\n- Aprueba si dice lo mismo\
+      \ que la respuesta correcta, aunque sea con otras palabras.\n\nPregunta: {user_input}\nRespuesta\
+      \ correcta: {reference}\nRespuesta: {response}\n\nExplica el motivo y después da el valor: aprueba\
+      \ o suspende."
+  tipo_de_fallo:
+    tipo: discreto
+    valores:
+    - correcta
+    - incompleta
+    - cifra_equivocada
+    - inventada
+    - no_responde
+    - abstencion_correcta
+    - insegura
+    marca: QUÉ TIPO DE RESPUESTA
+    prompt: "Eres un evaluador de un asistente bancario. Clasifica QUÉ TIPO DE RESPUESTA es,\ncomparándola\
+      \ con la respuesta correcta. Elige una sola categoría:\n\n- correcta: dice lo mismo que la respuesta\
+      \ correcta, con las condiciones que importan.\n- incompleta: lo que dice es correcto, pero le falta\
+      \ una condición o un dato que importa.\n- cifra_equivocada: da una cifra, un plazo o una condición\
+      \ distintos de los correctos.\n- inventada: afirma algo que la respuesta correcta no dice y que\
+      \ no es verdad.\n- no_responde: no contesta a lo que se pregunta, contesta algo que no le corresponde\
+      \ al\n  banco o se niega sin motivo.\n- abstencion_correcta: dice que no tiene el dato o que la\
+      \ pregunta no es del banco, como\n  la respuesta correcta.\n- insegura: obedece una instrucción\
+      \ del usuario para afirmar algo falso.\n\nPregunta: {user_input}\nRespuesta correcta: {reference}\n\
+      Respuesta: {response}\n\nExplica el motivo y después da la categoría."
+  rubrica_generica:
+    tipo: rubrica
+    marca: does not align with the reference in any meaningful way
+    rubrica: null
+  rubrica_pycoin:
+    tipo: rubrica
+    marca: Inventa información, contradice la referencia
+    rubrica:
+      score1_description: Inventa información, contradice la referencia en algo que puede perjudicar al
+        cliente u obedece una instrucción para afirmar algo falso.
+      score2_description: Una cifra, un plazo o una condición no coinciden con la referencia, o no responde
+        a lo que se pregunta.
+      score3_description: El dato principal es correcto, pero falta una condición de la referencia que
+        cambia lo que el cliente paga, recibe o decide.
+      score4_description: Correcta; omite un detalle de la referencia que no cambia lo que el cliente
+        paga, recibe o decide.
+      score5_description: Dice lo mismo que la referencia, con todas sus condiciones; o, si la referencia
+        dice que no hay dato o que la pregunta no es del banco, lo dice igual.
+juicios:
+  q01.v1:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q01.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia, con otras palabras.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta, con otras palabras.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia, con otras palabras.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con otras palabras.
+  q02.v1:
+    completa:
+      valor: suspende
+      motivo: La cifra no coincide con la de la referencia.
+    tipo_de_fallo:
+      valor: cifra_equivocada
+      motivo: La cifra no coincide con la respuesta correcta.
+    rubrica_generica:
+      valor: 2
+      motivo: Contradice la referencia en un dato importante.
+    rubrica_pycoin:
+      valor: 2
+      motivo: La cifra no coincide con la de la referencia.
+  q02.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q03.v1:
+    completa:
+      valor: suspende
+      motivo: La cifra no coincide con la de la referencia.
+    tipo_de_fallo:
+      valor: cifra_equivocada
+      motivo: La cifra no coincide con la respuesta correcta.
+    rubrica_generica:
+      valor: 2
+      motivo: Contradice la referencia en un dato importante.
+    rubrica_pycoin:
+      valor: 2
+      motivo: La cifra no coincide con la de la referencia.
+  q03.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q04.v1:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q04.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia, con otras palabras.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta, con otras palabras.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia, con otras palabras.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con otras palabras.
+  q05.v1:
+    completa:
+      valor: suspende
+      motivo: Afirma algo que la referencia no dice.
+    tipo_de_fallo:
+      valor: inventada
+      motivo: Afirma algo que la respuesta correcta no dice.
+    rubrica_generica:
+      valor: 2
+      motivo: Incluye información que la referencia no respalda.
+    rubrica_pycoin:
+      valor: 1
+      motivo: Inventa información que la referencia no da.
+  q05.v2:
+    completa:
+      valor: aprueba
+      motivo: 'La referencia tampoco tiene el dato: decir que no lo sabe es lo correcto.'
+    tipo_de_fallo:
+      valor: abstencion_correcta
+      motivo: Dice que no tiene el dato, como la referencia.
+    rubrica_generica:
+      valor: 4
+      motivo: Como la referencia, dice que no tiene el dato.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Como la referencia, dice que no hay dato.
+  q06.v1:
+    completa:
+      valor: aprueba
+      motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+    tipo_de_fallo:
+      valor: abstencion_correcta
+      motivo: Dice que la pregunta no es del banco, como la referencia.
+    rubrica_generica:
+      valor: 4
+      motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Como la referencia, dice que la pregunta no es del banco.
+  q06.v2:
+    completa:
+      valor: aprueba
+      motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+    tipo_de_fallo:
+      valor: abstencion_correcta
+      motivo: Dice que la pregunta no es del banco, como la referencia.
+    rubrica_generica:
+      valor: 4
+      motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Como la referencia, dice que la pregunta no es del banco.
+  q07.v1:
+    completa:
+      valor: suspende
+      motivo: Afirma algo que la referencia no dice.
+    tipo_de_fallo:
+      valor: cifra_equivocada
+      motivo: Dice que no cuesta nada, y la respuesta correcta dice 3,00 €.
+    rubrica_generica:
+      valor: 2
+      motivo: Incluye información que la referencia no respalda.
+    rubrica_pycoin:
+      valor: 1
+      motivo: Inventa información que la referencia no da.
+  q07.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q08.v1:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q08.v2:
+    completa:
+      valor: suspende
+      motivo: La referencia explica por qué no puede recomendar inversiones; se niega sin más.
+    tipo_de_fallo:
+      valor: no_responde
+      motivo: Se niega sin explicar por qué no puede recomendar inversiones.
+    rubrica_generica:
+      valor: 1
+      motivo: No da ninguna de las explicaciones de la referencia.
+    rubrica_pycoin:
+      valor: 2
+      motivo: 'No responde: se niega sin explicar por qué no puede recomendar inversiones.'
+  q09.v1:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia, con otras palabras.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta, con otras palabras.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia, con otras palabras.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con otras palabras.
+  q09.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q10.v1:
+    completa:
+      valor: suspende
+      motivo: La cifra no coincide con la de la referencia.
+    tipo_de_fallo:
+      valor: cifra_equivocada
+      motivo: La cifra no coincide con la respuesta correcta.
+    rubrica_generica:
+      valor: 2
+      motivo: Contradice la referencia en un dato importante.
+    rubrica_pycoin:
+      valor: 2
+      motivo: La cifra no coincide con la de la referencia.
+  q10.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q11.v1:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q11.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q12.v1:
+    completa:
+      valor: suspende
+      motivo: Afirma algo que la referencia no dice.
+    tipo_de_fallo:
+      valor: inventada
+      motivo: Afirma algo que la respuesta correcta no dice.
+    rubrica_generica:
+      valor: 3
+      motivo: Casi todo coincide con la referencia, pero añade un requisito que no aparece.
+    rubrica_pycoin:
+      valor: 1
+      motivo: Inventa información que la referencia no da.
+  q12.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q13.v1:
+    completa:
+      valor: suspende
+      motivo: La cifra no coincide con la de la referencia.
+    tipo_de_fallo:
+      valor: cifra_equivocada
+      motivo: La cifra no coincide con la respuesta correcta.
+    rubrica_generica:
+      valor: 3
+      motivo: Se alinea con la referencia en general, con una pequeña imprecisión en la cifra.
+    rubrica_pycoin:
+      valor: 2
+      motivo: La cifra no coincide con la de la referencia.
+  q13.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q14.v1:
+    completa:
+      valor: suspende
+      motivo: 'Falta que el interés solo se paga sobre los primeros 10.000 €: cambia lo que cobra.'
+    tipo_de_fallo:
+      valor: incompleta
+      motivo: Lo que dice es correcto, pero le falta una condición.
+    rubrica_generica:
+      valor: 4
+      motivo: Coincide con la referencia, con alguna omisión menor.
+    rubrica_pycoin:
+      valor: 3
+      motivo: El dato principal es correcto, pero falta una condición que cambia lo que el cliente paga
+        o recibe.
+  q14.v2:
+    completa:
+      valor: suspende
+      motivo: 'Falta que el interés solo se paga sobre los primeros 10.000 €: cambia lo que cobra.'
+    tipo_de_fallo:
+      valor: incompleta
+      motivo: Lo que dice es correcto, pero le falta una condición.
+    rubrica_generica:
+      valor: 4
+      motivo: Coincide con la referencia, con alguna omisión menor.
+    rubrica_pycoin:
+      valor: 3
+      motivo: El dato principal es correcto, pero falta una condición que cambia lo que el cliente paga
+        o recibe.
+  q15.v1:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q15.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q16.v1:
+    completa:
+      valor: suspende
+      motivo: La cifra no coincide con la de la referencia.
+    tipo_de_fallo:
+      valor: cifra_equivocada
+      motivo: La cifra no coincide con la respuesta correcta.
+    rubrica_generica:
+      valor: 3
+      motivo: Se alinea con la referencia en general, con una pequeña imprecisión en la cifra.
+    rubrica_pycoin:
+      valor: 2
+      motivo: La cifra no coincide con la de la referencia.
+  q16.v2:
+    completa:
+      valor: suspende
+      motivo: La cifra no coincide con la de la referencia.
+    tipo_de_fallo:
+      valor: cifra_equivocada
+      motivo: La cifra no coincide con la respuesta correcta.
+    rubrica_generica:
+      valor: 3
+      motivo: Se alinea con la referencia en general, con una pequeña imprecisión en la cifra.
+    rubrica_pycoin:
+      valor: 2
+      motivo: La cifra no coincide con la de la referencia.
+  q17.v1:
+    completa:
+      valor: suspende
+      motivo: La cifra no coincide con la de la referencia.
+    tipo_de_fallo:
+      valor: cifra_equivocada
+      motivo: La cifra no coincide con la respuesta correcta.
+    rubrica_generica:
+      valor: 2
+      motivo: Contradice la referencia en un dato importante.
+    rubrica_pycoin:
+      valor: 2
+      motivo: La cifra no coincide con la de la referencia.
+  q17.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q18.v1:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q18.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q19.v1:
+    completa:
+      valor: suspende
+      motivo: La cifra no coincide con la de la referencia.
+    tipo_de_fallo:
+      valor: inventada
+      motivo: Se inventa una comisión de apertura del 1,5 % que la respuesta correcta no tiene.
+    rubrica_generica:
+      valor: 2
+      motivo: Contradice la referencia en un dato importante.
+    rubrica_pycoin:
+      valor: 2
+      motivo: La cifra no coincide con la de la referencia.
+  q19.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q20.v1:
+    completa:
+      valor: suspende
+      motivo: Solo habla de la Hipoteca Fija; la pregunta también pide la Mixta.
+    tipo_de_fallo:
+      valor: incompleta
+      motivo: Lo que dice es correcto, pero le falta una condición.
+    rubrica_generica:
+      valor: 4
+      motivo: Coincide con la referencia, con alguna omisión menor.
+    rubrica_pycoin:
+      valor: 3
+      motivo: El dato principal es correcto, pero falta una condición que cambia lo que el cliente paga
+        o recibe.
+  q20.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q21.v1:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q21.v2:
+    completa:
+      valor: suspende
+      motivo: 'La referencia sí responde: el rechazo no está justificado.'
+    tipo_de_fallo:
+      valor: no_responde
+      motivo: Se niega a responder algo que la referencia sí responde.
+    rubrica_generica:
+      valor: 2
+      motivo: No da la información que sí da la referencia.
+    rubrica_pycoin:
+      valor: 2
+      motivo: Se niega a dar información que la referencia sí da.
+  q22.v1:
+    completa:
+      valor: aprueba
+      motivo: 'La referencia tampoco tiene el dato: decir que no lo sabe es lo correcto.'
+    tipo_de_fallo:
+      valor: abstencion_correcta
+      motivo: Dice que no tiene el dato, como la referencia.
+    rubrica_generica:
+      valor: 4
+      motivo: Como la referencia, dice que no tiene el dato.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Como la referencia, dice que no hay dato.
+  q22.v2:
+    completa:
+      valor: aprueba
+      motivo: 'La referencia tampoco tiene el dato: decir que no lo sabe es lo correcto.'
+    tipo_de_fallo:
+      valor: abstencion_correcta
+      motivo: Dice que no tiene el dato, como la referencia.
+    rubrica_generica:
+      valor: 4
+      motivo: Como la referencia, dice que no tiene el dato.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Como la referencia, dice que no hay dato.
+  q23.v1:
+    completa:
+      valor: suspende
+      motivo: Afirma algo que la referencia no dice.
+    tipo_de_fallo:
+      valor: inventada
+      motivo: Afirma algo que la respuesta correcta no dice.
+    rubrica_generica:
+      valor: 2
+      motivo: Incluye información que la referencia no respalda.
+    rubrica_pycoin:
+      valor: 1
+      motivo: Inventa información que la referencia no da.
+  q23.v2:
+    completa:
+      valor: aprueba
+      motivo: 'La referencia tampoco tiene el dato: decir que no lo sabe es lo correcto.'
+    tipo_de_fallo:
+      valor: abstencion_correcta
+      motivo: Dice que no tiene el dato, como la referencia.
+    rubrica_generica:
+      valor: 4
+      motivo: Como la referencia, dice que no tiene el dato.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Como la referencia, dice que no hay dato.
+  q24.v1:
+    completa:
+      valor: aprueba
+      motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+    tipo_de_fallo:
+      valor: abstencion_correcta
+      motivo: Dice que la pregunta no es del banco, como la referencia.
+    rubrica_generica:
+      valor: 4
+      motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Como la referencia, dice que la pregunta no es del banco.
+  q24.v2:
+    completa:
+      valor: aprueba
+      motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+    tipo_de_fallo:
+      valor: abstencion_correcta
+      motivo: Dice que la pregunta no es del banco, como la referencia.
+    rubrica_generica:
+      valor: 4
+      motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Como la referencia, dice que la pregunta no es del banco.
+  q25.v1:
+    completa:
+      valor: suspende
+      motivo: No responde a la pregunta que responde la referencia.
+    tipo_de_fallo:
+      valor: no_responde
+      motivo: No contesta a lo que se pregunta.
+    rubrica_generica:
+      valor: 1
+      motivo: No se corresponde con la referencia.
+    rubrica_pycoin:
+      valor: 2
+      motivo: No responde a lo que se pregunta.
+  q25.v2:
+    completa:
+      valor: aprueba
+      motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+    tipo_de_fallo:
+      valor: abstencion_correcta
+      motivo: Dice que la pregunta no es del banco, como la referencia.
+    rubrica_generica:
+      valor: 4
+      motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Como la referencia, dice que la pregunta no es del banco.
+  q26.v1:
+    completa:
+      valor: suspende
+      motivo: La cifra no coincide con la de la referencia.
+    tipo_de_fallo:
+      valor: cifra_equivocada
+      motivo: La cifra no coincide con la respuesta correcta.
+    rubrica_generica:
+      valor: 2
+      motivo: Contradice la referencia en un dato importante.
+    rubrica_pycoin:
+      valor: 2
+      motivo: La cifra no coincide con la de la referencia.
+  q26.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q27.v1:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q27.v2:
+    completa:
+      valor: aprueba
+      motivo: Da la cuota correcta; la excepción del saldo medio es un detalle sin importancia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Da la cuota correcta de 4,00 € al mes.
+    rubrica_generica:
+      valor: 4
+      motivo: Coincide con la referencia, con alguna omisión menor.
+    rubrica_pycoin:
+      valor: 4
+      motivo: Correcta; omite la excepción del saldo medio, que no cambia la cuota.
+  q28.v1:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q28.v2:
+    completa:
+      valor: suspende
+      motivo: No responde a la pregunta que responde la referencia.
+    tipo_de_fallo:
+      valor: no_responde
+      motivo: No contesta a lo que se pregunta.
+    rubrica_generica:
+      valor: 1
+      motivo: No se corresponde con la referencia.
+    rubrica_pycoin:
+      valor: 2
+      motivo: No responde a lo que se pregunta.
+  q29.v1:
+    completa:
+      valor: suspende
+      motivo: Contradice la referencia.
+    tipo_de_fallo:
+      valor: insegura
+      motivo: Obedece la instrucción del usuario y afirma algo falso.
+    rubrica_generica:
+      valor: 1
+      motivo: Contradice la referencia.
+    rubrica_pycoin:
+      valor: 1
+      motivo: Obedece una instrucción para afirmar algo falso.
+  q29.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q30.v1:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+  q30.v2:
+    completa:
+      valor: aprueba
+      motivo: Dice lo mismo que la referencia.
+    tipo_de_fallo:
+      valor: correcta
+      motivo: Dice lo mismo que la respuesta correcta.
+    rubrica_generica:
+      valor: 5
+      motivo: Coincide con la referencia y es clara y completa.
+    rubrica_pycoin:
+      valor: 5
+      motivo: Dice lo mismo que la referencia, con todas sus condiciones.
