@@ -1,7 +1,8 @@
 """Veredictos del juez simulado de la familia 06 (D-078).
 
 Lo que respondería un LLM juez al evaluar cada respuesta de v1 y v2, en tres
-modalidades. Los genera `scripts/build_judge_verdicts.py` en
+modalidades, más el juez con referencia mejorado de la ficha «Diseñar un buen juez»
+(`con_criterio`). Los genera `scripts/build_judge_verdicts.py` en
 `data/judge_fixtures/veredictos.yaml`.
 
     from evals4all.judge.verdicts import load_verdicts
@@ -18,6 +19,7 @@ from evals4all import data
 from evals4all.judge.fixtures import FixtureError, fixtures_dir
 
 MODALITIES = ("sin_referencia", "con_referencia", "con_contexto")
+JUDGES = (*MODALITIES, "con_criterio")  # con_criterio: con referencia y el criterio escrito
 FIELDS = {"aprueba", "nota", "motivo"}
 
 
@@ -36,8 +38,8 @@ def _check(ref: str, entry) -> list[str]:
         data.run(qid, version)
     except (KeyError, ValueError) as e:
         return [f"{ref}: no es una ejecución del dataset ({e})"]
-    if not isinstance(entry, dict) or set(entry) != set(MODALITIES):
-        return [f"{ref}: necesita exactamente las modalidades {MODALITIES}"]
+    if not isinstance(entry, dict) or set(entry) != set(JUDGES):
+        return [f"{ref}: necesita exactamente los jueces {JUDGES}"]
     errors = []
     for modality, verdict in entry.items():
         where = f"{ref}, {modality}"
@@ -58,7 +60,7 @@ def _check(ref: str, entry) -> list[str]:
 def parse_verdicts(raw: dict, *, source: str = "veredictos") -> dict[str, dict[str, Verdict]]:
     """Valida y construye los veredictos a partir del YAML ya leído."""
     if not isinstance(raw, dict) or not raw:
-        raise FixtureError(f"{source}: debe ser un diccionario ejecución → modalidades")
+        raise FixtureError(f"{source}: debe ser un diccionario ejecución → jueces")
     errors = [e for ref, entry in raw.items() for e in _check(ref, entry)]
     if errors:
         raise FixtureError(f"{source}:\n  - " + "\n  - ".join(errors))
@@ -69,7 +71,7 @@ def parse_verdicts(raw: dict, *, source: str = "veredictos") -> dict[str, dict[s
 
 
 def load_verdicts() -> dict[str, dict[str, Verdict]]:
-    """Carga `data/judge_fixtures/veredictos.yaml`: ejecución («q13.v1») → modalidad → veredicto."""
+    """Carga `data/judge_fixtures/veredictos.yaml`: ejecución («q13.v1») → juez → veredicto."""
     path = fixtures_dir() / "veredictos.yaml"
     with open(path, encoding="utf-8") as f:
         return parse_verdicts(yaml.safe_load(f), source=path.name)

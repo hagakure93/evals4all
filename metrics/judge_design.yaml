@@ -1,0 +1,33 @@
+# Ficha de metadatos de diseñar un buen juez (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: cómo se escribe y se ajusta el prompt de un LLM juez.
+id: judge_design
+kind: concept
+family: 06_llm_as_a_judge
+name:
+  es: Diseñar un buen juez
+  en: Designing an LLM judge
+tagline:
+  es: Un juez se escribe, se compara con humanos y se corrige.
+summary:
+  es: >-
+    Un buen prompt de juez tiene un solo criterio, su definición con los casos dudosos,
+    algún ejemplo, el motivo antes del veredicto y una salida binaria. El criterio sale de
+    leer los desacuerdos del juez con etiquetas humanas, y la mejora se mide con
+    respuestas que no se usaron para ajustarlo.
+detects:
+  es: >-
+    Criterios que el prompt no define (qué hacer con una respuesta incompleta), jueces
+    ajustados de más a las respuestas que se leyeron y escalas que esconden las dudas
+    del juez en la nota del medio.
+misses:
+  es: >-
+    Los errores de las etiquetas humanas con las que se compara, y los sesgos del modelo
+    que juzga (posición, longitud, autopreferencia), que tienen su propia ficha.
+tools: [Ragas, DeepEval]
+relations:
+  complements: [judge_modalities, inter_annotator_agreement, error_analysis, sample_size]
+notebook: notebooks/06_llm_as_a_judge/judge_design.ipynb
+references:
+  - https://arxiv.org/abs/2404.12272
+  - https://arxiv.org/abs/2310.05657
+  - https://arxiv.org/abs/2306.05685
