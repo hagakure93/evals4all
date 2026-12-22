@@ -1,0 +1,34 @@
+# Ficha de metadatos de evaluar al evaluador (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: cómo medir un LLM juez frente a etiquetas humanas.
+id: judge_evaluation
+kind: concept
+family: 06_llm_as_a_judge
+name:
+  es: Evaluar al evaluador
+  en: Evaluating the judge
+tagline:
+  es: Cuánto se equivoca el juez, en qué dirección, y cómo corregir sus cifras.
+summary:
+  es: >-
+    Antes de fiarse de un LLM juez, se mide como un clasificador frente a etiquetas
+    humanas: la TPR (de las respuestas buenas, cuántas aprueba) y la TNR (de las malas,
+    cuántas suspende), y la κ de Cohen comparada con el acuerdo entre personas. Con notas
+    graduadas, la correlación de Spearman. Con la TPR y la TNR, la corrección de
+    Rogan–Gladen quita el sesgo de la tasa de aprobados que da el juez.
+detects:
+  es: >-
+    Jueces que dejan pasar respuestas malas (TNR baja) o que suspenden las buenas (TPR
+    baja), acuerdos inflados por haber ajustado el juez a las mismas etiquetas con las que
+    se mide, y tasas de aprobados sesgadas por los errores del juez.
+misses:
+  es: >-
+    Los errores del juez en respuestas distintas de las etiquetadas. Con pocas respuestas
+    malas etiquetadas, la TNR tiene mucha incertidumbre, y la corrección de Rogan–Gladen
+    no funciona si el juez apenas distingue las buenas de las malas.
+relations:
+  complements: [confusion_matrix, inter_annotator_agreement, judge_design, confidence_intervals]
+notebook: notebooks/06_llm_as_a_judge/judge_evaluation.ipynb
+references:
+  - https://arxiv.org/abs/2306.05685
+  - https://doi.org/10.1093/oxfordjournals.aje.a112510
+  - https://arxiv.org/abs/2411.15594

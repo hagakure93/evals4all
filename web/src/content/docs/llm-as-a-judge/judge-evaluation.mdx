@@ -1,0 +1,155 @@
+---
+title: Evaluar al evaluador
+description: Cuánto se equivoca el juez, en qué dirección, y cómo corregir sus cifras.
+sidebar:
+  order: 7
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="judge_evaluation" {...props} />;
+
+<MetricCard id="judge_evaluation" />
+
+## La idea
+
+Un LLM juez es un clasificador más: lee una respuesta y dice «aprueba» o «suspende». Y como cualquier clasificador, se equivoca. Antes de usar sus cifras para decidir, hay que saber **cuánto se equivoca y en qué dirección**: si deja pasar respuestas malas o si suspende las buenas.
+
+Piensa en un test rápido de antígenos. Antes de fiarse de él, se compara con una prueba de laboratorio en un grupo de pacientes: cuántos enfermos detecta y cuántos sanos da por sanos. Y si el test da un 20 % de positivos en una ciudad, sabiendo cómo se equivoca se puede estimar cuántos enfermos hay de verdad. Con un juez, la prueba de laboratorio son las etiquetas humanas.
+
+{/* TODO animación (fase 2): una tabla de 2×2 se llena con los veredictos del juez frente a los de una persona; las dos casillas de error se iluminan; después, una barra de «tasa de aprobados» del juez se encoge hasta la real. */}
+
+## Cómo se calcula
+
+**El juez como clasificador.** Con las etiquetas humanas como verdad, cada veredicto cae en una casilla de la [matriz de confusión](/classification/confusion-matrix/):
+
+- **TPR** (sensibilidad): de las respuestas que la persona aprueba, cuántas aprueba el juez. Si es baja, el juez es demasiado duro.
+- **TNR** (especificidad): de las que la persona suspende, cuántas suspende el juez. Si es baja, se le cuelan errores.
+- **κ de Cohen**: el acuerdo descontando el azar ([acuerdo entre anotadores](/statistics/inter-annotator-agreement/)). Se compara con el acuerdo entre dos personas.
+
+**Notas graduadas.** Si el juez da una nota, la **correlación de Spearman** compara su orden con el de otra nota (una persona u otro juez).
+
+**Corregir la tasa de aprobados.** El juez aprueba las buenas que detecta más las malas que se le cuelan:
+
+```
+tasa observada = TPR × p + (1 − TNR) × (1 − p)
+p = (tasa observada + TNR − 1) / (TPR + TNR − 1)       (Rogan y Gladen, 1978)
+```
+
+Se etiqueta a mano una parte de las respuestas, se miden TPR y TNR en ella y se corrige la tasa en el resto.
+
+Decisiones que cambian el resultado:
+
+- **Con qué etiquetas se mide.** Si son las mismas con las que se ajustó el juez, su acuerdo sale inflado.
+- **Cuántas respuestas malas hay etiquetadas.** La TNR, la que más importa, depende de ellas.
+- **El umbral**, si el juez da notas: Spearman no lo mira, TPR y TNR sí.
+
+## Ejemplo
+
+Banco Pycoin mide sus cuatro jueces (sin referencia, con referencia, con los fragmentos recuperados y con un criterio escrito) frente a la anotadora A, que aprueba <R key="a.pass" digits={0} /> de las <R key="n" digits={0} /> respuestas y suspende <R key="a.fail" digits={0} />.
+
+**La exactitud engaña.** Un «juez» que lo aprueba todo acierta el <R key="judge.aprueba_todo.accuracy" percent digits={0} />. El juez sin referencia acierta menos, el <R key="judge.sin_referencia.accuracy" percent digits={0} />: su TPR es del <R key="judge.sin_referencia.tpr" percent digits={0} />, pero su TNR es del <R key="judge.sin_referencia.tnr" percent digits={0} />, y su κ, <R key="judge.sin_referencia.kappa" digits={2} />. El juez con contexto aprueba todas las buenas (TPR del <R key="judge.con_contexto.tpr" percent digits={0} />), pero solo suspende el <R key="judge.con_contexto.tnr" percent digits={0} /> de las malas.
+
+**Comparado con qué.** A y B, dos personas, tienen una κ de <R key="kappa.ab" digits={2} />. El juez con criterio llega a <R key="judge.con_criterio.kappa" digits={2} /> con A: más que B. Pero su criterio se escribió mirando las etiquetas de A. Con B, que no se usó para ajustarlo, baja a <R key="judge.con_criterio.kappa_b" digits={2} />, cerca del acuerdo entre personas.
+
+**Pocas respuestas malas, mucha incertidumbre.** La TNR del juez con criterio es del <R key="judge.con_criterio.tnr" percent digits={0} />, pero con <R key="a.fail" digits={0} /> respuestas malas su intervalo de confianza al 95 % va del <R key="ci.con_criterio.tnr_low" percent digits={0} /> al <R key="ci.con_criterio.tnr_high" percent digits={0} />.
+
+**Ordenar igual no es aprobar lo mismo.** La rúbrica genérica de Ragas y la de Pycoin tienen una correlación de Spearman de <R key="spearman" digits={2} />: ordenan casi igual. Pero aprobando con un 3, no coinciden en <R key="spearman.differ_3" digits={0} /> respuestas, porque la genérica da un 3 a cifras equivocadas.
+
+**Corregir la tasa de aprobados.** En producción no hay respuesta esperada, así que el juez práctico es el de los fragmentos recuperados. Se mide con las 15 preguntas de desarrollo (TPR del <R key="rg.tpr" percent digits={0} />, TNR del <R key="rg.tnr" percent digits={0} />) y se corrige la tasa en las 15 de prueba. Para v1, el juez da un <R key="rg.v1.observed" percent digits={0} />; corregida, un <R key="rg.v1.corrected" percent digits={0} />; la real (según A) es del <R key="rg.v1.real" percent digits={0} />. Para v2: <R key="rg.v2.observed" percent digits={0} />, <R key="rg.v2.corrected" percent digits={0} /> y <R key="rg.v2.real" percent digits={0} />. La corrección quita el sesgo, pero no la incertidumbre: con 15 preguntas, el intervalo de v1 va del <R key="rg.v1.low" percent digits={0} /> al <R key="rg.v1.high" percent digits={0} />.
+
+**Cuándo no funciona.** El juez sin referencia apenas distingue: su TPR + TNR − 1 en desarrollo es <R key="rg.bad.youden" digits={2} />. La «corrección» divide por casi nada y da una tasa del <R key="rg.bad.corrected" percent digits={0} />, que no tiene sentido. Ninguna fórmula saca información de un juez que no la tiene.
+
+Los veredictos y notas de este ejemplo son **simulados**: los ha escrito el curso a mano, con los errores típicos de un juez real. Las etiquetas de A y B son las del dataset del curso.
+
+### Lo que nos enseña
+
+- Mide el juez con **TPR y TNR por separado**; la exactitud mezcla las dos y depende de cuántas respuestas buenas haya.
+- Compara su κ con el **acuerdo entre personas**, y mídelo con etiquetas que no usaste para ajustarlo.
+- Para medir bien la TNR hacen falta **muchas respuestas malas etiquetadas**.
+- La tasa de aprobados de un juez está **sesgada**; Rogan–Gladen la corrige si el juez distingue de verdad.
+
+**Úsalo así**: etiqueta a mano una muestra con bastantes respuestas malas, guarda una parte que no uses para diseñar el juez y mide en ella TPR, TNR y κ. Publica las tasas del juez corregidas y con intervalo, y vuelve a medir el juez cuando cambie el sistema.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero:
+
+```python
+def judge_rates(human, judge):  # listas de True (aprueba) / False (suspende)
+    tp = sum(h and j for h, j in zip(human, judge))
+    tn = sum(not h and not j for h, j in zip(human, judge))
+    tpr = tp / sum(human)
+    tnr = tn / (len(human) - sum(human))
+    return tpr, tnr
+
+
+def rogan_gladen(observed, tpr, tnr):
+    youden = tpr + tnr - 1
+    if youden <= 0.1:
+        raise ValueError("El juez apenas distingue: la corrección no es fiable")
+    return min(max((observed + tnr - 1) / youden, 0.0), 1.0)
+```
+
+Con pandas y scikit-learn:
+
+```python
+from sklearn.metrics import cohen_kappa_score, confusion_matrix
+
+tn, fp, fn, tp = confusion_matrix(human, judge).ravel()
+kappa = cohen_kappa_score(human, judge)
+rho = pd.Series(notes_a).corr(pd.Series(notes_b), method="spearman")
+```
+
+El laboratorio mide los cuatro jueces de las fichas anteriores: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/06_llm_as_a_judge/judge_evaluation.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Las etiquetas humanas también se equivocan.** El juez no puede coincidir con una persona más de lo que coinciden dos personas entre sí, salvo que se haya ajustado a ella.
+- **TPR y TNR dependen de las respuestas.** Si cambia el sistema o el tipo de preguntas, pueden cambiar: vuelve a medirlas.
+- **Rogan–Gladen supone que TPR y TNR son las mismas** en la parte etiquetada y en el resto, y necesita que el juez distinga de verdad.
+- **Los juicios del ejemplo son simulados.**
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Dice cuánto se equivoca el juez y en qué dirección, con medidas conocidas.
+- Una muestra etiquetada pequeña permite corregir las tasas del juez en todo lo demás.
+- Las mismas medidas sirven para decidir si un juez nuevo puede sustituir al anterior.
+
+**Contras**
+
+- Necesita etiquetas humanas, y bastantes respuestas malas entre ellas.
+- Las medidas valen para las respuestas parecidas a las etiquetadas.
+- La corrección añade incertidumbre: hay que acompañarla de intervalos.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Usa** la [matriz de confusión](/classification/confusion-matrix/), el [acuerdo entre anotadores](/statistics/inter-annotator-agreement/) y los [intervalos de confianza](/statistics/confidence-intervals/).
+- **Cierra** el ciclo de [diseñar un buen juez](/llm-as-a-judge/judge-design/): primero se ajusta, después se mide con etiquetas nuevas.
+- **Complementa** [los siete sesgos del juez](/llm-as-a-judge/judge-biases/): un juez puede coincidir con las personas y seguir teniendo sesgos.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Zheng et al. (2023). [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685). *NeurIPS*: comparan el acuerdo del juez con el acuerdo entre personas.
+- Rogan y Gladen (1978). [Estimating Prevalence from the Results of a Screening Test](https://doi.org/10.1093/oxfordjournals.aje.a112510). *American Journal of Epidemiology*, 107(1), 71–76: la corrección de la tasa con una prueba imperfecta.
+- Gu et al. (2024). [A Survey on LLM-as-a-Judge](https://arxiv.org/abs/2411.15594): cómo validar un juez frente a personas.
+
+</details>
