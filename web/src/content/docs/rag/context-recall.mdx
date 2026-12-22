@@ -34,7 +34,7 @@ Decisiones que cambian el resultado:
 
 Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones, con una llamada al juez por respuesta (<R key="calls" digits={0} /> en total). v1 saca de media <R key="v1.mean" /> y v2, <R key="v2.mean" />.
 
-**Lo que Context Precision no veía.** A «cobro 1.100 euros de nomina. pago mantenimiento? y me dais el 2 % el primer año?», v1 sacaba un 1 en Context Precision. En Context Recall saca <R key="q17.v1.recall" />: las dos afirmaciones de la referencia sobre el 2 % no están en el contexto, porque la tabla de intereses no se recuperó.
+**Lo que Context Precision no veía.** A «cobro 1.100 euros de nomina. pago mantenimiento? y me dais el 2 % el primer año?», v1 sacaba la nota máxima en Context Precision. En Context Recall saca <R key="q17.v1.recall" />: las dos afirmaciones de la referencia sobre el 2 % no están en el contexto, porque la tabla de intereses no se recuperó.
 
 **¿El buscador o el generador?** De las <R key="bad.n" digits={0} /> respuestas que la anotadora A suspende, <R key="bad.generation" digits={0} /> tienen un Context Recall de 1: el contexto tenía todo lo necesario y falló la generación. Por ejemplo, a «cuanto me cuesta la cuenta al mes si no tengo nomina?», v1 recibió el folleto de 2026 y copió la tarifa del de 2025. Mejorar el buscador no arreglaría esas respuestas.
 

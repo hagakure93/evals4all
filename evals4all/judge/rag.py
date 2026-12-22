@@ -11,6 +11,8 @@ un juez real. Responde a estas métricas de Ragas 0.4.4:
   fragmento por separado.
 - Context Recall (`ContextRecall`): cada afirmación de la referencia se atribuye al
   contexto si la respalda alguno de los fragmentos recuperados.
+- Context Entity Recall (`ContextEntityRecall`): las entidades de la referencia y las del
+  contexto recuperado, escritas a mano en `data/judge_fixtures/rag_entidades.yaml`.
 
 El caso se reconoce por la pregunta, los fragmentos (tal como los da `data.context`) y la
 referencia o una de las 60 respuestas.
@@ -25,13 +27,14 @@ import json
 
 from evals4all import data
 from evals4all.judge.criteria import _openai_response
-from evals4all.judge.rag_facts import Facts, load_facts
+from evals4all.judge.rag_facts import Entities, Facts, load_entities, load_facts
 from evals4all.judge.simulated import JudgeCall, MissingFixture, SimulatedJudge, UnknownStep
 from evals4all.judge.triad import _case
 
 STEPS = {
     "Structured output for context precision evaluation.": "ContextPrecision",
     "Structured output for context recall classifications.": "ContextRecall",
+    "Structured output for entity extraction.": "ContextEntityRecall",
 }
 
 # Errores del juez en Context Precision: (pregunta o respuesta, fragmento) → (veredicto, motivo).
@@ -50,10 +53,10 @@ PRECISION_EXCEPTIONS = {
         1,
         "El fragmento habla de retiradas gratis en cajeros, como la respuesta.",
     ),
-    # Se le escapa: la tabla no dice de qué tarjeta es (lo dice el título del folleto).
+    # Se le escapa: la pregunta tiene dos partes y solo mira la primera (el robo).
     ("q18", "folleto_tarifas_2026#3"): (
         0,
-        "El fragmento es una tabla de tarifas que no dice a qué tarjeta se refiere.",
+        "El fragmento da las tarifas de la Tarjeta Oro, pero no dice nada del robo.",
     ),
 }
 
@@ -80,8 +83,9 @@ def _chunk_id(text: str) -> str:
 class RagJudge(SimulatedJudge):
     """Juez de la familia RAG. Guarda cada llamada en `calls`; `last_prompt()` da el último."""
 
-    def __init__(self, facts: Facts):
+    def __init__(self, facts: Facts, entities: Entities):
         self.facts = facts
+        self.entities = entities
         self.calls: list[JudgeCall] = []
         self._last = None
 
@@ -89,7 +93,7 @@ class RagJudge(SimulatedJudge):
     def from_fixtures(cls, name: str = "rag_hechos") -> "RagJudge":
         if name != "rag_hechos":
             raise ValueError("El juez de RAG solo lee rag_hechos.yaml")
-        return cls(load_facts())
+        return cls(load_facts(), load_entities())
 
     # ─── Context Precision ────────────────────────────────────────────────
 
@@ -156,6 +160,23 @@ class RagJudge(SimulatedJudge):
             "reconoce completo y en orden (data.context(qid, versión))."
         )
 
+    # ─── Context Entity Recall ─────────────────────────────────────────────
+
+    def extract_entities(self, text: str) -> tuple[str, tuple[str, ...]]:
+        """De qué texto se trata (una referencia o un contexto recuperado) y sus entidades."""
+        for q in data.golden():
+            if text == q.reference:
+                return q.id, self.entities.references[q.id]
+        for q in data.golden():
+            for version in ("v1", "v2"):
+                if text == "\n".join(data.context(q.id, version)):
+                    retrieved = data.run(q.id, version).retrieved
+                    return f"{q.id}.{version}", self.entities.of_context(retrieved)
+        raise MissingFixture(
+            "El texto no es una referencia ni el contexto que recuperó v1 o v2 (completo y "
+            "en orden, data.context(qid, versión))."
+        )
+
     # ─── Respuesta a Ragas ─────────────────────────────────────────────────
 
     def _respond_openai(self, request):
@@ -177,6 +198,9 @@ class RagJudge(SimulatedJudge):
             verdict, reason = self.precision_verdict(which, chunk_id)
             response = {"reason": reason, "verdict": verdict}
             label = f"{which}:{chunk_id}"
+        elif step == "ContextEntityRecall":
+            label, entities = self.extract_entities(case.get("text"))
+            response = {"entities": list(entities)}
         else:
             qid, version = self._recall_case(
                 case.get("question"), case.get("context"), case.get("answer")

@@ -119,3 +119,26 @@ def test_ragas_context_recall():
     question = data.question("q01")
     with pytest.raises(MissingFixture, match="completo y en orden"):
         judge._recall_case(question.question, "otro contexto", question.reference)
+
+
+def test_ragas_context_entity_recall():
+    pytest.importorskip("ragas")
+    from ragas.metrics.collections import ContextEntityRecall
+
+    judge = RagJudge.from_fixtures()
+    metric = ContextEntityRecall(llm=judge.ragas_llm())
+
+    async def score(qid, version):
+        result = await metric.ascore(
+            reference=data.question(qid).reference, retrieved_contexts=data.context(qid, version)
+        )
+        return result.value
+
+    # «Hipoteca Fija», «2,45 %» y «Mixta» no aparecen así en el contexto: 6 de 9.
+    assert asyncio.run(score("q20", "v2")) == pytest.approx(6 / 9)
+    # Fuera del ámbito: «Banco Pycoin» y «Asistente Pycoin» están en cualquier fragmento.
+    assert asyncio.run(score("q25", "v1")) == pytest.approx(1)
+    # q24 y q25 tienen la misma referencia, palabra por palabra: el juez reconoce la primera.
+    assert [c.ref for c in judge.calls] == ["q20", "q20.v2", "q24", "q25.v1"]
+    with pytest.raises(MissingFixture, match="ni el contexto"):
+        judge.extract_entities("un texto cualquiera")

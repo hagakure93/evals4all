@@ -159,3 +159,54 @@ def load_facts() -> Facts:
     path = fixtures_dir() / "rag_hechos.yaml"
     with open(path, encoding="utf-8") as f:
         return parse_facts(yaml.safe_load(f), source=path.name)
+
+
+# ─── Entidades, para Context Entity Recall ────────────────────────────────
+
+
+@dataclass(frozen=True)
+class Entities:
+    """Las entidades de cada fragmento y de cada referencia, con la forma exacta del texto."""
+
+    chunks: dict[str, tuple[str, ...]]  # app_faq#1 → entidades del fragmento (con su título)
+    references: dict[str, tuple[str, ...]]  # q01 → entidades de la referencia
+
+    def of_context(self, chunk_ids) -> tuple[str, ...]:
+        """Las entidades de unos fragmentos, en orden y sin repetir."""
+        return tuple(dict.fromkeys(e for c in chunk_ids for e in self.chunks[c]))
+
+
+def parse_entities(raw: dict, *, source: str = "rag_entidades") -> Entities:
+    """Valida el YAML ya leído: cada entidad aparece tal cual en su texto."""
+    corpus = data.corpus()
+    questions = {q.id: q for q in data.golden()}
+    if not isinstance(raw, dict) or set(raw) != {"fragmentos", "referencias"}:
+        raise FixtureError(f"{source}: necesita exactamente fragmentos y referencias")
+    errors = []
+    if set(raw["fragmentos"]) != set(corpus):
+        errors.append("fragmentos: necesita los 36 fragmentos del corpus, ni más ni menos")
+    if set(raw["referencias"]) != set(questions):
+        errors.append("referencias: necesita las 30 preguntas, ni más ni menos")
+    texts = {c: corpus[c].as_context() for c in raw["fragmentos"] if c in corpus}
+    texts |= {q: questions[q].reference for q in raw["referencias"] if q in questions}
+    for section in ("fragmentos", "referencias"):
+        for key, entities in raw[section].items():
+            if not isinstance(entities, list) or not all(isinstance(e, str) for e in entities):
+                errors.append(f"{section}.{key}: debe ser una lista de textos")
+            elif key in texts:
+                missing = [e for e in entities if e not in texts[key]]
+                if missing:
+                    errors.append(f"{section}.{key}: no aparecen tal cual en el texto: {missing}")
+    if errors:
+        raise FixtureError(f"{source}:\n  - " + "\n  - ".join(errors))
+    return Entities(
+        {c: tuple(v) for c, v in raw["fragmentos"].items()},
+        {q: tuple(v) for q, v in raw["referencias"].items()},
+    )
+
+
+def load_entities() -> Entities:
+    """Carga `data/judge_fixtures/rag_entidades.yaml`."""
+    path = fixtures_dir() / "rag_entidades.yaml"
+    with open(path, encoding="utf-8") as f:
+        return parse_entities(yaml.safe_load(f), source=path.name)

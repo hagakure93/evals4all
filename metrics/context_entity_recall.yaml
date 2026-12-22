@@ -1,0 +1,40 @@
+# Ficha de metadatos de Context Entity Recall (esquema en evals4all/metric_sheet.py).
+id: context_entity_recall
+family: 08_rag
+underlying: recall
+name:
+  es: Context Entity Recall
+  en: Context Entity Recall
+tagline:
+  es: ¿Están en el contexto los nombres y las cifras de la referencia?
+summary:
+  es: >-
+    Un juez extrae las entidades de la referencia (nombres, importes, plazos, porcentajes)
+    y las del contexto recuperado, y la nota es la parte de las de la referencia que
+    aparece en el contexto. Es más simple que Context Recall, pero compara las entidades
+    como cadenas exactas y no mira qué se dice de ellas.
+formula:
+  es: >-
+    |entidades de la referencia ∩ entidades del contexto| / |entidades de la referencia|
+    · 1 = todas las entidades de la referencia aparecen en el contexto
+inputs: [context, reference]
+needs: [llm]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: >-
+    Recuperaciones a las que les falta un dato concreto (un importe, un plazo, un nombre de
+    producto) que la referencia necesita.
+misses:
+  es: >-
+    El significado: una entidad que aparece por casualidad cuenta igual. Castiga las formas
+    distintas de la misma entidad, las cifras que vienen de la pregunta o que se calculan, y
+    da 0 si la referencia no tiene entidades.
+tools: [ragas]
+relations:
+  confused_with: [context_recall]
+  complements: [figure_check, exact_match]
+notebook: notebooks/08_rag/context_entity_recall.ipynb
+references:
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_entities_recall/
