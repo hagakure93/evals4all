@@ -1,0 +1,44 @@
+# Ficha de metadatos de la tríada RAG (esquema en evals4all/metric_sheet.py).
+id: rag_triad
+family: 08_rag
+name:
+  es: La tríada RAG
+  en: The RAG triad
+tagline:
+  es: Tres preguntas sin respuesta esperada para saber dónde falla un RAG.
+summary:
+  es: >-
+    Tres notas que solo necesitan la pregunta, los fragmentos recuperados y la respuesta:
+    la relevancia del contexto (¿sirven los fragmentos para responder?), la fundamentación
+    (¿está en los fragmentos lo que dice la respuesta?) y la relevancia de la respuesta
+    (¿contesta a lo que se pregunta?). Si una baja, indica si el fallo está en la
+    recuperación o en la generación. Al no usar respuesta esperada, sirve en producción.
+formula:
+  es: >-
+    Relevancia del contexto y fundamentación: dos jueces puntúan de 0 a 2, nota = (juez 1 +
+    juez 2) / 4 · Relevancia de la respuesta: el juez escribe la pregunta que respondería la
+    respuesta, nota = coseno de su embedding con el de la pregunta original (0 si la
+    respuesta es evasiva)
+inputs: [question, context, answer]
+needs: [llm, embeddings]
+models: [minilm]
+range: [0, 1]
+higher_is_better: true
+reference_free: true
+detects:
+  es: >-
+    Respuestas inventadas que no están en los fragmentos, respuestas que no contestan a lo
+    que se pregunta y recuperaciones que no traen nada útil.
+misses:
+  es: >-
+    Respuestas fieles a un fragmento equivocado (un folleto viejo, la tarifa de otro
+    producto): están fundamentadas, contestan a la pregunta y salen bien en las tres. Y
+    castiga las abstenciones correctas, porque son evasivas.
+tools: [ragas]
+relations:
+  complements: [rag_bridge, judge_design, semantic_similarity]
+notebook: notebooks/08_rag/rag_triad.ipynb
+references:
+  - https://www.trulens.org/getting_started/core_concepts/rag_triad/
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/nvidia_metrics/
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/answer_relevance/
