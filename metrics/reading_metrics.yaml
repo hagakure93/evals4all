@@ -1,0 +1,44 @@
+# Ficha de metadatos de «Leer las métricas juntas» (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: cierra la familia 08 con la comparativa y el diagnóstico (base de la
+# página «Diagnóstico de un RAG», D-034).
+id: reading_metrics
+kind: concept
+family: 08_rag
+name:
+  es: Leer las métricas juntas
+  en: Reading RAG metrics together
+tagline:
+  es: Unas métricas dicen si la respuesta está mal; otras, dónde está el fallo.
+summary:
+  es: >-
+    Las siete métricas RAG de la familia, leídas a la vez sobre las mismas respuestas. Las
+    que comparan con la referencia (Factual Correctness, Answer Correctness) separan las
+    respuestas buenas de las malas; las demás no, pero cada tipo de fallo enciende una
+    combinación distinta de ellas, y esa combinación dice si el fallo nace en la
+    recuperación o en la generación.
+formula:
+  es: >-
+    Árbol de diagnóstico para una respuesta que falla · Faithfulness < 1 → generación (dice
+    lo que el contexto no dice) · si no, Context Recall < 1 → recuperación (falta
+    información) · si no, Noise Sensitivity > 0 → recuperación (un fragmento confunde) · si
+    no → generación (se queda corta)
+inputs: [question, context, answer, reference]
+needs: [llm, embeddings]
+models: [minilm]
+detects:
+  es: >-
+    En qué pieza del RAG nace cada fallo, y qué métrica conviene mirar para cada tipo de
+    error.
+misses:
+  es: >-
+    La causa última. El árbol se para en la primera alarma: no ve los fallos con dos piezas
+    rotas ni los de orden (el fragmento bueno sale el último), y no sabe por qué la
+    respuesta eligió un fragmento. Eso lo dice leer los casos.
+tools: [ragas]
+relations:
+  complements: [error_analysis, rag_triad, rag_bridge]
+notebook: notebooks/08_rag/reading_metrics.ipynb
+references:
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/
+  - https://www.trulens.org/getting_started/core_concepts/rag_triad/
+  - https://arxiv.org/abs/2309.15217
