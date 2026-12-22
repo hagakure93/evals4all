@@ -1,0 +1,35 @@
+# Ficha de metadatos de la comparación por pares y Elo (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: comparar dos respuestas en lugar de puntuarlas, y ordenar sistemas.
+id: pairwise_elo
+kind: concept
+family: 06_llm_as_a_judge
+name:
+  es: Comparación por pares y Elo
+  en: Pairwise comparison and Elo
+tagline:
+  es: De estas dos respuestas, ¿cuál es mejor? Y con muchas comparaciones, una clasificación.
+summary:
+  es: >-
+    En lugar de puntuar cada respuesta, el juez elige la mejor de dos. Hay que comparar en
+    los dos órdenes, porque el juez tiende a preferir una posición, y contar solo las
+    victorias consistentes. Con muchas comparaciones entre varios sistemas, Elo o
+    Bradley–Terry dan una clasificación; Bradley–Terry no depende del orden de las partidas.
+    En DeepEval es la métrica ArenaGEval.
+detects:
+  es: >-
+    Qué versión es mejor cuando las dos son parecidas y una nota absoluta no las separa, y
+    el orden de varios sistemas a partir de comparaciones sueltas.
+misses:
+  es: >-
+    Cuánto mejor es una respuesta, o si las dos son malas: una victoria no es una nota. Con
+    sesgo de longitud, gana la más larga aunque diga lo mismo, y cambiar el orden no lo
+    detecta.
+tools: [DeepEval]
+relations:
+  complements: [g_eval, judge_design, confidence_intervals, ab_testing]
+notebook: notebooks/06_llm_as_a_judge/pairwise_elo.ipynb
+references:
+  - https://arxiv.org/abs/2306.05685
+  - https://arxiv.org/abs/2305.17926
+  - https://arxiv.org/abs/2403.04132
+  - https://deepeval.com/docs/metrics-arena-g-eval

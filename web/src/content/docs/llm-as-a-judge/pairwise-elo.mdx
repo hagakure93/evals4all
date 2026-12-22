@@ -1,0 +1,194 @@
+---
+title: Comparación por pares y Elo
+description: De estas dos respuestas, ¿cuál es mejor? Y con muchas comparaciones, una clasificación.
+sidebar:
+  order: 5
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="pairwise_elo" {...props} />;
+
+<MetricCard id="pairwise_elo" />
+
+## La idea
+
+Poner una nota del 1 al 5 es difícil: hay que decidir qué es un 3, y dos jueces (o el mismo juez dos días distintos) no lo deciden igual. Decir cuál de dos respuestas es mejor es mucho más fácil. Es la idea de la comparación por pares: en lugar de puntuar, el juez elige.
+
+Piensa en una cata a ciegas. Al catador no le preguntas «¿cuántos puntos le das a este vino?», sino «¿cuál de estos dos prefieres?». Con muchas catas entre muchos vinos sale una clasificación, como en un torneo de ajedrez. Pero si el catador prueba siempre primero el mismo vino, el orden también influye: hay que cambiarlo.
+
+{/* TODO animación (fase 2): dos respuestas lado a lado; el juez elige la izquierda; se intercambian y vuelve a elegir la izquierda, que ahora es la otra. Después, muchas partidas entre cinco sistemas se convierten en una clasificación con barras de error. */}
+
+## Cómo se calcula
+
+**Comparar.** El juez ve la pregunta, la respuesta esperada (si la hay) y dos respuestas, y dice cuál es mejor o si empatan.
+
+**Cambiar el orden.** Se repite la comparación con las respuestas intercambiadas. Si el juez cambia de opinión, prefiere una posición: es el **sesgo de posición**. La solución de Zheng et al. (2023) y Wang et al. (2023): contar una victoria solo si el juez elige la misma respuesta en los dos órdenes; si no, empate.
+
+**De partidas a una clasificación.** Con dos sistemas basta la tasa de victorias (un empate cuenta medio). Con muchos, se usa un modelo en el que la probabilidad de que A gane a B depende de la diferencia de sus puntuaciones:
+
+```
+P(A gana a B) = 1 / (1 + 10^((R_B − R_A) / 400))
+```
+
+- **Elo** ajusta las puntuaciones partida a partida: R_A ← R_A + K × (resultado − esperado).
+- **Bradley–Terry** busca de una vez las puntuaciones que mejor explican todas las partidas.
+
+Decisiones que cambian el resultado:
+
+- **Uno o dos órdenes.** Con uno solo, el sesgo de posición se cuela en el resultado.
+- **Si se admiten empates.** Sin empate, los casos dudosos suman victorias que no son reales.
+- **Elo o Bradley–Terry.** Elo depende del orden de las partidas y de K; Bradley–Terry no.
+- **Con o sin intervalos.** Dos sistemas parecidos pueden cambiar de puesto por azar.
+
+## Ejemplo
+
+Banco Pycoin compara las respuestas de v1 y v2 a sus <R key="n" digits={0} /> preguntas. El juez ve la respuesta esperada y elige la más correcta y completa.
+
+**Cambiar el orden destapa el sesgo de posición.** Con las respuestas intercambiadas, el juez da la misma ganadora en el <R key="swap.consistency" percent digits={0} /> de las preguntas. En las <R key="swap.inconsistent" digits={0} /> restantes gana siempre la que va primera. Son casos en los que el juez duda: dos respuestas igual de buenas (o directamente idénticas), una respuesta con un requisito inventado pero convincente frente a la correcta, o una abstención correcta frente a una respuesta que habla de otra cosa.
+
+**Contar solo las victorias consistentes acerca el juez a las personas.** La anotadora A no comparó pares, pero aprobó o suspendió cada respuesta, y de ahí sale qué prefiere. Con un solo orden, el juez coincide con A en el <R key="human.agree_single" percent digits={0} /> de las preguntas; con los dos órdenes, en el <R key="human.agree_combined" percent digits={0} />. v2 gana <R key="combined.v2" digits={0} />, v1 gana <R key="combined.v1" digits={0} /> y empatan <R key="combined.empate" digits={0} />: la tasa de victorias de v2 es del <R key="combined.win_rate_v2" percent digits={0} />.
+
+**Lo que el cambio de orden no arregla.** En <R key="verbosity.n" digits={0} /> preguntas, las dos respuestas son correctas y el juez elige la más larga, vaya primera o segunda, porque «explica mejor». Es el **sesgo de longitud**: como es consistente, cambiar el orden no lo detecta.
+
+**Con DeepEval**, `ArenaGEval` oculta los nombres de las respuestas y baraja su orden. Donde el juez es consistente, da la misma ganadora en <R key="deepeval.decided_match" digits={0} /> de <R key="deepeval.decided" digits={0} />. Pero no admite empates: en las <R key="deepeval.ties" digits={0} /> preguntas en las que el juez empataría, elige la que le ha tocado primera, y el reparto (<R key="deepeval.ties_v1" digits={0} /> para v1 y <R key="deepeval.ties_v2" digits={0} /> para v2) depende del barajado.
+
+**Elo depende del orden de las partidas.** Para ver una clasificación de verdad, el laboratorio simula un torneo de <R key="arena.n" digits={0} /> partidas entre cinco sistemas inventados de fuerza conocida. Con las mismas partidas en otro orden, la puntuación Elo de un sistema (con K = 32) cambia hasta <R key="elo.k32.c_range" digits={0} /> puntos; con K = 4, <R key="elo.k4.c_range" digits={0} />. Bradley–Terry no depende del orden y se acerca a la fuerza real.
+
+**Los intervalos dicen cuándo no se sabe.** Los dos sistemas del medio quedan con intervalos de confianza al 95 % (bootstrap) que se solapan: de <R key="ci.B.low" digits={0} /> a <R key="ci.B.high" digits={0} /> y de <R key="ci.C.low" digits={0} /> a <R key="ci.C.high" digits={0} />. Con 1000 partidas no se puede decir cuál es mejor. En Pycoin, con solo 30 preguntas, v2 le saca <R key="pycoin.bt_diff" digits={0} /> puntos a v1, con un intervalo que va de <R key="pycoin.bt_low" digits={0} /> a <R key="pycoin.bt_high" digits={0} />.
+
+**Ir siempre primero infla la puntuación.** Si un sistema va siempre en primer lugar, se lleva la ventaja de posición en todas sus partidas. En el torneo, uno de ellos pasa de <R key="position.D_random" digits={0} /> a <R key="position.D_first" digits={0} /> puntos sin ser mejor.
+
+Las comparaciones del juez son **simuladas**: las ha escrito el curso a mano, con los sesgos típicos de un juez real. El torneo de cinco sistemas es inventado. DeepEval construye los prompts y elige la ganadora de verdad.
+
+### Lo que nos enseña
+
+- **Acierta** para decidir entre dos versiones parecidas, cuando una nota absoluta no las separa.
+- **Engaña** si se compara en un solo orden, si los casos dudosos se cuentan como victorias o si se ignora que el juez prefiere las respuestas largas.
+- Una clasificación sin **intervalos** promete más de lo que sabe.
+
+**Úsalo así**: compara en los dos órdenes y cuenta solo las victorias consistentes. Busca a propósito el sesgo de longitud con pares de respuestas igual de buenas. Para varios sistemas, usa Bradley–Terry con intervalos de bootstrap.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, la ganadora con los dos órdenes y Elo:
+
+```python
+def combined(judge, a, b):  # judge(primera, segunda) -> "primera", "segunda" o "empate"
+    first = {"primera": a, "segunda": b}.get(judge(a, b), "empate")
+    second = {"primera": b, "segunda": a}.get(judge(b, a), "empate")
+    return first if first == second else "empate"
+
+
+def elo(battles, k=32, start=1000.0):  # battles: [(a, b, resultado de a: 1, 0,5 o 0)]
+    ratings = {}
+    for a, b, score in battles:
+        ra, rb = ratings.get(a, start), ratings.get(b, start)
+        expected = 1 / (1 + 10 ** ((rb - ra) / 400))
+        ratings[a] = ra + k * (score - expected)
+        ratings[b] = rb - k * (score - expected)
+    return ratings
+```
+
+Bradley–Terry, ajustado de una vez (Hunter, 2004):
+
+```python
+import numpy as np
+
+def bradley_terry(battles, systems, iters=300):
+    index = {s: i for i, s in enumerate(systems)}
+    wins, games = np.zeros(len(systems)), np.zeros((len(systems), len(systems)))
+    for a, b, score in battles:
+        i, j = index[a], index[b]
+        wins[i] += score
+        wins[j] += 1 - score
+        games[i, j] += 1
+        games[j, i] += 1
+    p = np.ones(len(systems))
+    for _ in range(iters):
+        p = wins / (games / (p[:, None] + p[None, :])).sum(axis=1)
+        p /= np.exp(np.log(p).mean())
+    return dict(zip(systems, 1000 + 400 * np.log10(p), strict=True))
+```
+
+Con DeepEval:
+
+```python
+from deepeval.metrics import ArenaGEval
+from deepeval.test_case import ArenaTestCase, Contestant, LLMTestCase, SingleTurnParams
+
+metric = ArenaGEval(
+    name="Mejor respuesta",
+    criteria="Elige la respuesta más correcta y completa según la respuesta esperada…",
+    evaluation_params=[
+        SingleTurnParams.INPUT,
+        SingleTurnParams.ACTUAL_OUTPUT,
+        SingleTurnParams.EXPECTED_OUTPUT,
+    ],
+)
+case = ArenaTestCase(contestants=[
+    Contestant(name="v1", test_case=LLMTestCase(input=q, actual_output=a1, expected_output=ref)),
+    Contestant(name="v2", test_case=LLMTestCase(input=q, actual_output=a2, expected_output=ref)),
+])
+metric.measure(case)
+metric.winner, metric.reason
+```
+
+`ArenaGEval` baraja el orden con el módulo `random` de Python: fija `random.seed` si quieres resultados reproducibles.
+
+El laboratorio ejecuta `ArenaGEval` de verdad, con un juez simulado: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/06_llm_as_a_judge/pairwise_elo.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Sesgo de posición.** Los jueces prefieren una posición en los casos dudosos (Zheng et al., 2023; Wang et al., 2023). Compara en los dos órdenes.
+- **Sesgo de longitud.** Prefieren la respuesta más larga aunque diga lo mismo. Cambiar el orden no lo arregla.
+- **Sin empates**, los casos dudosos se convierten en victorias.
+- **Elo secuencial depende del orden** de las partidas; para modelos que no cambian entre partidas, Bradley–Terry es más estable.
+- **Una victoria no es una nota**: no dice cuánto mejor es una respuesta, ni si las dos son malas.
+- **Las comparaciones del ejemplo son simuladas** y el torneo es inventado.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Comparar es más fácil y más estable que puntuar en una escala.
+- Separa versiones parecidas que una nota absoluta deja empatadas.
+- Con Bradley–Terry, comparaciones sueltas entre muchos sistemas dan una clasificación.
+
+**Contras**
+
+- Cada comparación en los dos órdenes cuesta dos llamadas al juez.
+- No dice si una respuesta es buena, solo si es mejor que otra.
+- Hereda los sesgos del juez, y el de longitud es difícil de ver.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Alternativa a** puntuar cada respuesta con un [criterio y una rúbrica](/llm-as-a-judge/custom-criteria/) o con [G-Eval](/llm-as-a-judge/g-eval/).
+- **Se diseña** con el ciclo de [diseñar un buen juez](/llm-as-a-judge/judge-design/): comparar con etiquetas humanas antes de fiarse.
+- **Necesita** [intervalos de confianza](/statistics/confidence-intervals/) y un [tamaño de muestra](/statistics/sample-size/) suficiente; es una forma de [test A/B](/statistics/ab-testing/) con un juez.
+- **Lleva a** los sesgos del juez, en esta misma familia.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Zheng et al. (2023). [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685). *NeurIPS*: comparación por pares con un juez, y sus sesgos de posición y de longitud.
+- Wang et al. (2023). [Large Language Models are not Fair Evaluators](https://arxiv.org/abs/2305.17926): el orden de las respuestas cambia el veredicto; proponen comparar en los dos órdenes.
+- Chiang et al. (2024). [Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference](https://arxiv.org/abs/2403.04132): la clasificación por comparaciones humanas, con Bradley–Terry e intervalos de confianza.
+- DeepEval. [Arena G-Eval](https://deepeval.com/docs/metrics-arena-g-eval): la métrica `ArenaGEval`.
+
+</details>
