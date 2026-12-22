@@ -22,6 +22,10 @@ y el contexto respalda la parte de la referencia que contradice) y «borderline�
 contexto no dice nada. Las verdades del contexto son las afirmaciones de la capa de hechos
 que respaldan los fragmentos recuperados.
 
+Y a `AnswerRelevancyMetric` de DeepEval: las afirmaciones de la respuesta son las de la capa
+de hechos, y cada una viene a cuento («yes») salvo las pocas escritas a mano en
+`RELEVANCY_VERDICTS`. (`AnswerRelevancy` de Ragas la responde el juez de la tríada.)
+
 El caso se reconoce por la pregunta, los fragmentos (tal como los da `data.context`) y la
 referencia o una de las 60 respuestas.
 
@@ -96,6 +100,29 @@ FAITHFULNESS_EXCEPTIONS = {
     # Generoso: da por respaldado lo que la documentación no dice, porque no lo dice.
     ("q22.v1", 0): (1, "El contexto habla del Euríbor y no da su valor actual."),
     ("q22.v2", 0): (1, "El contexto habla del Euríbor y no da su valor actual."),
+}
+
+
+# Answer Relevancy de DeepEval: las afirmaciones que no vienen a cuento («no») o que son
+# solo de apoyo («borderline»). Todas las demás, «yes»: responden a la pregunta, aunque sea
+# con un dato falso.
+RELEVANCY_VERDICTS = {
+    ("q08.v2", 0): (
+        "no",
+        "Es una negativa genérica: no dice nada de los fondos ni de los 20.000 €.",
+    ),
+    ("q21.v2", 0): (
+        "borderline",
+        "Habla de los fondos, pero la pregunta no pide una recomendación: pide compararlos.",
+    ),
+    ("q21.v2", 1): (
+        "borderline",
+        "Explica por qué no recomienda, pero no compara el riesgo ni las comisiones.",
+    ),
+    ("q28.v2", 0): (
+        "no",
+        "Explica cómo bloquear la tarjeta; la pregunta es cuánto se tarda en devolver un pago.",
+    ),
 }
 
 
@@ -312,8 +339,53 @@ class RagJudge(SimulatedJudge):
             "data.context(qid, versión))."
         )
 
-    def _deepeval_answer(self, prompt: str) -> dict:
+    # ─── Answer Relevancy (DeepEval) ───────────────────────────────────────
+
+    def relevancy_verdicts(self, key: str) -> list[dict]:
+        """Si cada afirmación de una respuesta («q28.v2») viene a cuento de la pregunta."""
+        out = []
+        for i, statement in enumerate(self.facts.answers[key]):
+            verdict, reason = RELEVANCY_VERDICTS.get((key, i), ("yes", None))
+            out.append({"statement": statement.text, "verdict": verdict, "reason": reason})
+        return out
+
+    def _relevancy_answer(self, prompt: str, step: str) -> tuple[str, str, dict]:
+        if step == "Statements":
+            output = _section(prompt, "Text:\n", "\n\nJSON:")
+            for qid, version in self._runs():
+                key = f"{qid}.{version}"
+                if data.answer(key) == output:
+                    return step, key, {"statements": [s.text for s in self.facts.answers[key]]}
+            raise MissingFixture("La respuesta no es ninguna de las 60 de v1 y v2.")
+        if step == "Verdicts":
+            qid = self._qid(_section(prompt, "Input:\n", "\n\nStatements:"))
+            statements = ast.literal_eval(_section(prompt, "Statements:\n", "\n\nJSON:").strip())
+            for version in ("v1", "v2"):
+                key = f"{qid}.{version}"
+                if [s.text for s in self.facts.answers[key]] == statements:
+                    verdicts = [
+                        {"verdict": v["verdict"]}
+                        if v["reason"] is None
+                        else {"verdict": v["verdict"], "reason": v["reason"]}
+                        for v in self.relevancy_verdicts(key)
+                    ]
+                    return step, key, {"verdicts": verdicts}
+            raise MissingFixture(f"Las afirmaciones no son las de v1 ni v2 en {qid}.")
+        if step == "AnswerRelevancyScoreReason":
+            marker = "Reasons why the score can't be higher based on irrelevant statements in "
+            irrelevant = _section(prompt, marker, "\n\nInput:").split(":\n", 1)[-1].strip()
+            found = ast.literal_eval(irrelevant)
+            if not found:
+                reason = "Ninguna afirmación habla de otra cosa."
+            else:
+                reason = "No todo viene a cuento. " + " ".join(found)
+            return step, "explicación", {"reason": reason}
+        raise UnknownStep(f"DeepEval ha pedido el paso {step} de Answer Relevancy.")
+
+    def _deepeval_answer(self, prompt: str, schema=None) -> tuple[str, str, dict]:
         """DeepEval: verdades, afirmaciones, veredictos y explicación final."""
+        if schema is not None and "answer_relevancy" in schema.__module__:
+            return self._relevancy_answer(prompt, schema.__name__)
         if "Retrieval Contexts:\n" in prompt:  # veredictos
             truths = _section(prompt, "Retrieval Contexts:\n", "\n\nClaims:")
             claims = ast.literal_eval(_section(prompt, "Claims:\n", "\n\nJSON:").strip())
@@ -401,7 +473,7 @@ class RagJudge(SimulatedJudge):
     # ─── Respuesta a DeepEval ──────────────────────────────────────────────
 
     def deepeval_model(self):
-        """El modelo para `FaithfulnessMetric` de DeepEval."""
+        """El modelo para `FaithfulnessMetric` y `AnswerRelevancyMetric` de DeepEval."""
         from deepeval.models import DeepEvalBaseLLM
 
         judge = self
@@ -419,7 +491,7 @@ class RagJudge(SimulatedJudge):
             def generate(self, prompt, schema=None):
                 if schema is None:
                     raise UnknownStep("DeepEval ha pedido texto libre; el juez solo da JSON")
-                step, label, response = judge._deepeval_answer(prompt)
+                step, label, response = judge._deepeval_answer(prompt, schema)
                 if step != schema.__name__:
                     raise UnknownStep(f"DeepEval pide {schema.__name__}; el prompt es de {step}.")
                 judge.calls.append(JudgeCall("deepeval", step, label, prompt, response))

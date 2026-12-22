@@ -1,0 +1,27 @@
+{
+  "metric": "answer_relevancy",
+  "notebook": "notebooks/08_rag/answer_relevancy.ipynb",
+  "values": {
+    "answered.min": 0.1773,
+    "auc.deepeval": 0.5476,
+    "auc.ragas": 0.533,
+    "baseline": 0.2863,
+    "calls.deepeval": 180,
+    "calls.ragas": 180,
+    "deepeval.below_one": 2,
+    "evasive.n": 11,
+    "evasive.passed": 9,
+    "good.min": 0.4447,
+    "n": 60,
+    "q01.v1": 0.9691,
+    "q01.v2": 0.6321,
+    "q09.v1": 0.4238,
+    "q25.v1": 0.9942,
+    "strictness.mean": 0.7592,
+    "v1.deepeval": 1.0,
+    "v1.ragas": 0.6394,
+    "v2.deepeval": 0.9333,
+    "v2.ragas": 0.5134,
+    "wrong.mean": 0.6975
+  }
+}

@@ -9,6 +9,7 @@ from evals4all.judge.rag import (
     FAITHFULNESS_EXCEPTIONS,
     PRECISION_EXCEPTIONS,
     RECALL_EXCEPTIONS,
+    RELEVANCY_VERDICTS,
     RagJudge,
     _chunk_id,
 )
@@ -205,3 +206,35 @@ def test_ragas_and_deepeval_faithfulness():
     assert {"Truths", "Claims", "Verdicts"} <= set(steps)
     with pytest.raises(MissingFixture, match="ninguna respuesta ni referencia"):
         judge._faithfulness_case("otro contexto", ["una afirmación cualquiera"])
+
+
+def test_relevancy_verdicts_are_for_statements_that_add_nothing():
+    for (key, i), (verdict, reason) in RELEVANCY_VERDICTS.items():
+        assert JUDGE.facts.answers[key][i].relation == "sobra", key
+        assert verdict in ("no", "borderline") and reason
+    assert [v["verdict"] for v in JUDGE.relevancy_verdicts("q25.v1")] == ["yes", "yes"]
+
+
+def test_deepeval_answer_relevancy():
+    pytest.importorskip("deepeval")
+    from deepeval.metrics import AnswerRelevancyMetric
+    from deepeval.test_case import LLMTestCase
+
+    judge = RagJudge.from_fixtures()
+    metric = AnswerRelevancyMetric(model=judge.deepeval_model(), async_mode=False)
+
+    def score(ref):
+        qid = ref.split(".")[0]
+        metric.measure(
+            LLMTestCase(input=data.question(qid).question, actual_output=data.answer(ref))
+        )
+        return metric.score
+
+    assert score("q28.v2") == 0  # habla de bloquear la tarjeta, no del reembolso
+    assert score("q21.v2") == 1  # dos afirmaciones dudosas: cuentan como relevantes
+    assert score("q05.v2") == 1  # una abstención viene a cuento de la pregunta
+    assert [c.step for c in judge.calls[:3]] == [
+        "Statements",
+        "Verdicts",
+        "AnswerRelevancyScoreReason",
+    ]
