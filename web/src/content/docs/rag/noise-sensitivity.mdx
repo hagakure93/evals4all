@@ -1,0 +1,130 @@
+---
+title: Noise Sensitivity
+description: ¿Se equivoca la respuesta por culpa de lo que recuperó?
+sidebar:
+  order: 7
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="noise_sensitivity" {...props} />;
+
+<MetricCard id="noise_sensitivity" />
+
+## La idea
+
+[Faithfulness](/rag/faithfulness/) castiga lo que la respuesta no saca del contexto. Pero una respuesta también puede equivocarse **por** el contexto: copiar bien un fragmento que no tocaba, o leer mal uno que sí. Noise Sensitivity mide eso: qué parte de la respuesta es incorrecta y sale de los fragmentos recuperados. Menos es mejor.
+
+Piensa en un alumno que hace un examen con apuntes. Si se equivoca, hay dos preguntas: ¿se lo inventó, o lo copió de los apuntes? Y si lo copió: ¿de la página del tema, mal leída, o de una página de otro tema que tenía abierta?
+
+## Cómo se calcula
+
+1. El juez parte en afirmaciones la referencia y la respuesta.
+2. Compara cada afirmación de la referencia con cada fragmento, por separado: un fragmento es **relevante** si respalda alguna.
+3. Compara cada afirmación de la respuesta con cada fragmento, y con la referencia: es **incorrecta** si no se deduce de la referencia.
+4. Modo `relevant` (el de por defecto): afirmaciones incorrectas que respalda un fragmento relevante / afirmaciones de la respuesta. Modo `irrelevant`: las que respaldan solo fragmentos irrelevantes.
+
+Decisiones que cambian el resultado:
+
+- **Qué es «relevante».** Un fragmento que respalda cualquier afirmación de la referencia, aunque esté desactualizado.
+- **Qué es «incorrecta».** Todo lo que no se deduce de la referencia, también lo que solo sobra.
+- **El modo.** Cada modo cuenta un tipo de error, y se miden por separado.
+
+## Ejemplo
+
+Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones. Las medias son bajas, porque casi todas las respuestas son correctas: v1 saca <R key="v1.relevant" /> en el modo relevante y <R key="v1.irrelevant" /> en el irrelevante; v2, <R key="v2.relevant" /> y <R key="v2.irrelevant" />.
+
+**Ruido irrelevante.** A «cuanto tardais en concederme la hipoteca?», v1 responde «Te respondemos en la app en menos de 24 horas laborables». Es el plazo del préstamo personal, que el buscador trajo por error. Faithfulness le da un 1; Noise Sensitivity, <R key="q23.v1.irrelevant" /> en el modo irrelevante.
+
+**«Relevante» no quiere decir correcto.** A «cuanto me cuesta la cuenta al mes si no tengo nomina?», v1 copia la tarifa del folleto de 2025 y saca <R key="q13.v1.relevant" /> en el modo relevante. El folleto está desactualizado, pero cuenta como relevante porque respalda una parte de la referencia que no cambió (la cuenta es gratis con un saldo medio de 3.000 €).
+
+**Las dos métricas se reparten los errores.** Las respuestas tienen <R key="wrong.n" digits={0} /> afirmaciones incorrectas: <R key="wrong.relevant" digits={0} /> salen de un fragmento relevante, <R key="wrong.irrelevant" digits={0} /> de uno irrelevante y <R key="wrong.unsupported" digits={0} /> de ninguno, que son las que ve Faithfulness. Noise Sensitivity detecta <R key="bad.caught" digits={0} /> de las <R key="bad.n" digits={0} /> respuestas que suspende el anotador humano; no ve las cifras mal calculadas o inventadas, ni las respuestas incompletas, que solo dicen cosas correctas y sacan 0, la mejor nota.
+
+### Lo que nos enseña
+
+- Noise Sensitivity dice si un error **nace en el contexto**: en un fragmento útil mal leído o en uno que no pintaba nada.
+- Ragas llama **relevante** a un fragmento que comparte algo con la referencia, no al documento correcto.
+- Con [Faithfulness](/rag/faithfulness/) se reparte el trabajo: aquella ve los errores que no salen del contexto, y esta los que sí. Ninguna ve lo que falta.
+
+**Úsala cuando** quieras saber si los fallos de tu RAG vienen del buscador (que trae documentos que confunden al generador) o del generador. **No la uses sola**: necesita referencia, es cara y no ve los datos inventados.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con las tres tablas de veredictos del juez (booleanas):
+
+```python
+def noise_sensitivity(reference, answer, correct, mode="relevant"):
+    # reference: afirmaciones de la referencia × fragmentos
+    # answer: afirmaciones de la respuesta × fragmentos
+    # correct: si cada afirmación de la respuesta se deduce de la referencia
+    relevant = reference.any(axis=0)
+    from_relevant = (answer & relevant).any(axis=1)
+    if mode == "relevant":
+        return float((from_relevant & ~correct).mean())
+    from_irrelevant = (answer & ~relevant).any(axis=1) & ~from_relevant
+    return float((from_irrelevant & ~correct).mean())
+```
+
+Con Ragas (extra `llm`):
+
+```python
+from ragas.metrics.collections import NoiseSensitivity
+
+await NoiseSensitivity(llm=llm, mode="relevant").ascore(
+    user_input=question, response=answer, reference=reference, retrieved_contexts=chunks
+)
+```
+
+En el laboratorio, `llm` es el juez simulado del curso (`RagJudge.from_fixtures().ragas_llm()`), con los veredictos de la capa de hechos escrita a mano, y Ragas da lo mismo que el cálculo desde cero. Son <R key="calls.per_answer" digits={0} /> llamadas al juez por respuesta y modo: dos para partir la referencia y la respuesta, dos por cada uno de los cinco fragmentos y una para comparar con la referencia.
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/08_rag/noise_sensitivity.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Depende de muchos veredictos** por respuesta, y con un LLM real cada uno puede variar ([no determinismo](/statistics/nondeterminism/)).
+- **Un documento desactualizado cuenta como relevante** si comparte algo con la referencia.
+- **Lo que sobra cuenta como incorrecto**: una negativa educada que la referencia no dice sube la nota.
+- **Es cara**: dos llamadas por fragmento y modo, y los dos modos repiten el trabajo.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Distingue los errores que vienen del contexto de los que inventa el generador.
+- Separa el ruido relevante (fragmentos útiles mal usados) del irrelevante.
+- Señala qué fragmento provocó el error.
+
+**Contras**
+
+- Necesita referencia.
+- No ve los datos inventados ni lo que falta.
+- Muchas llamadas al juez por respuesta.
+- Su idea de «relevante» no distingue un documento desactualizado de uno vigente.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se confunde con [Faithfulness](/rag/faithfulness/)**: las dos comparan la respuesta con los fragmentos, pero Faithfulness castiga lo que no sale de ellos, y esta, lo incorrecto que sí sale.
+- **Comparte la idea de «relevante» con [Context Precision](/rag/context-precision/)** con referencia (un fragmento que respalda alguna afirmación de la referencia): aquella mira en qué puesto llegan esos fragmentos; esta, si los errores de la respuesta salen de ellos o de los demás.
+- **Ayuda en el [análisis de errores](/fundamentals/error-analysis/)**: dice si un fallo es del buscador o del generador.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Ragas. [Noise Sensitivity](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/noise_sensitivity/).
+
+</details>
