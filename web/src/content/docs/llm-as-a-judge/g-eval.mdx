@@ -1,0 +1,152 @@
+---
+title: G-Eval
+description: Del criterio a los pasos, y una nota ponderada por la duda del juez.
+sidebar:
+  order: 4
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="g_eval" {...props} />;
+
+<MetricCard id="g_eval" />
+
+## La idea
+
+Pedirle a un LLM «puntúa esta respuesta del 1 al 5» tiene dos problemas. El primero: el criterio queda en el aire, y el modelo puntúa según su idea de lo que es una buena respuesta. El segundo: la nota entera tira información. El modelo no «elige» un 4: escribe el token más probable, aunque el 3 estuviera casi igual de cerca.
+
+Piensa en un tribunal de oposiciones. Antes de corregir, el tribunal convierte el temario en una plantilla de corrección con pasos concretos. Y si dudas entre un 3 y un 4, la nota justa es un 3,5, no tirar una moneda. G-Eval hace las dos cosas: convierte el criterio en pasos y se queda con la media de las notas posibles, ponderada por lo probable que es cada una.
+
+{/* TODO animación (fase 2): un criterio se despliega en cuatro pasos; después, sobre una escala de 1 a 5, unas barras de probabilidad se funden en un punto entre el 3 y el 4. */}
+
+## Cómo se calcula
+
+G-Eval (Liu et al., 2023) tiene tres partes:
+
+1. **Del criterio a los pasos.** Se le da al juez un criterio en lenguaje natural y escribe unos pocos pasos de evaluación concretos.
+2. **Rellenar la nota.** Con los pasos (y, si se quiere, una rúbrica), el juez da una nota a cada respuesta.
+3. **La media ponderada.** Si la API devuelve la probabilidad de cada token (`logprobs`), la nota final es la media de las notas posibles, ponderada por su probabilidad:
+
+```
+nota G-Eval = Σ nota × p(nota)
+```
+
+Decisiones que cambian el resultado:
+
+- **Pasos generados o fijados.** Si se generan en cada ejecución, pueden cambiar. Una vez revisados, se pueden fijar.
+- **Si el modelo da probabilidades.** Sin ellas, la nota es la entera y no hay ponderación.
+- **El umbral.** DeepEval pasa la nota a la escala de 0 a 1 y aprueba con 0,5 por defecto. Hay que elegirlo según lo que significa cada nota.
+
+## Ejemplo
+
+Banco Pycoin usa como criterio «correcta y completa; en un banco importa sobre todo lo que el cliente paga, recibe o decide», con la rúbrica de 1 a 5 de la ficha [criterios y rúbricas a medida](/llm-as-a-judge/custom-criteria/). El juez convierte el criterio en cuatro pasos: comparar cifras, plazos y condiciones; comprobar si falta alguna que cambie la decisión del cliente; comprobar que no afirma nada de más; y, si no hay dato, que lo diga.
+
+**La nota ponderada guarda la duda.** Una respuesta dice «Pagas 4,00 € al mes» y omite que es gratis con un saldo medio de 3.000 €. El juez le da un <R key="example.score" digits={0} />, pero dudaba mucho con el 3: su nota G-Eval es <R key="example.q27.v2.weighted" digits={2} />. Una cifra equivocada cercana (3,00 € en lugar de 4,00 €) saca un 2, pero casi un 3: <R key="example.q13.v1.weighted" digits={2} />. Una respuesta buena saca <R key="example.q01.v1.weighted" digits={2} />.
+
+**Con DeepEval**, `GEval` hace lo mismo: pide los pasos una vez, puntúa cada respuesta y, con las probabilidades, calcula la nota ponderada. Da exactamente la misma nota que el cálculo desde cero.
+
+**Deshacer empates ordena mejor.** En las <R key="n" digits={0} /> respuestas de v1 y v2, la nota entera solo toma <R key="distinct.integer" digits={0} /> valores distintos; la ponderada, <R key="distinct.weighted" digits={0} />. La ROC-AUC frente a la anotadora A (la probabilidad de que una respuesta que A aprueba tenga más nota que una que suspende) sube de <R key="auc.integer" digits={3} /> a <R key="auc.weighted" digits={3} />. La mejora es pequeña porque la rúbrica ya separa bien; con escalas más gruesas o jueces más indecisos se nota más.
+
+**El umbral.** Con el 0,5 de DeepEval (una nota ponderada de 3 o más), aprueban <R key="threshold.0.5.incomplete_passed" digits={0} /> respuestas incompletas que el banco quiere suspender, y el acuerdo con A es del <R key="threshold.0.5.agreement" percent digits={0} />. Con 0,75 (una nota de 4), no aprueba ninguna, ni siquiera la de los 4,00 €, y el acuerdo sube al <R key="threshold.0.75.agreement" percent digits={0} />.
+
+**Dónde duda el juez.** En <R key="doubtful.n" digits={0} /> respuestas, la nota elegida no llega al 60 % de probabilidad. Ahí están los <R key="doubtful.disagree" digits={0} /> desacuerdos con A: revisando a mano solo las dudosas, se encuentran todos.
+
+Las notas y las probabilidades de este ejemplo son **simuladas**: las ha escrito el curso a mano, con las dudas típicas de un juez real. DeepEval construye los prompts y calcula la nota de verdad.
+
+### Lo que nos enseña
+
+- **Acierta** cuando el criterio está bien escrito, los pasos se revisan y el modelo da probabilidades: la nota ponderada ordena mejor y señala las dudas.
+- **Engaña** si se confía en los pasos generados sin leerlos, si se hereda el umbral por defecto o si se toman las probabilidades como seguridad real: las de un LLM no están calibradas.
+- La duda del juez sirve para **ordenar la revisión humana**: primero las respuestas en las que menos confía.
+
+**Úsalo así**: escribe el criterio, genera los pasos una vez, revísalos y fíjalos. Usa un modelo que dé `logprobs` si quieres la nota ponderada. Elige el umbral según lo que significa cada nota de tu rúbrica.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, la nota ponderada a partir de las probabilidades de cada nota:
+
+```python
+def g_eval_score(probabilities):  # {1: 0.0, 2: 0.0, 3: 0.45, 4: 0.5, 5: 0.05}
+    total = sum(probabilities.values())
+    return sum(score * p for score, p in probabilities.items()) / total
+```
+
+Con DeepEval:
+
+```python
+from deepeval.metrics import GEval
+from deepeval.metrics.g_eval import Rubric
+from deepeval.test_case import LLMTestCase, SingleTurnParams
+
+metric = GEval(
+    name="Correcta y completa",
+    criteria="Evalúa si la respuesta es correcta y completa comparada con la esperada…",
+    # evaluation_steps=[...],  # los pasos ya revisados: DeepEval no los vuelve a pedir
+    rubric=[Rubric(score_range=(1, 1), expected_outcome="Inventa información…"), ...],
+    evaluation_params=[
+        SingleTurnParams.INPUT,
+        SingleTurnParams.ACTUAL_OUTPUT,
+        SingleTurnParams.EXPECTED_OUTPUT,
+    ],
+    threshold=0.75,
+)
+metric.measure(LLMTestCase(input=q, actual_output=answer, expected_output=reference))
+metric.score, metric.reason
+```
+
+DeepEval calcula la nota ponderada si el modelo devuelve `logprobs` (los de OpenAI que lo admiten, o un modelo propio que implemente `generate_raw_response`). Si no, usa la nota entera.
+
+El laboratorio ejecuta `GEval` de verdad, con un juez simulado que da probabilidades: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/06_llm_as_a_judge/g_eval.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Sin `logprobs` no hay ponderación**, y muchas APIs no los dan.
+- **Los pasos generados no siempre ayudan** y pueden cambiar entre ejecuciones: Chiang y Lee (2023) vieron que no siempre acercan la nota a la de los humanos. Revísalos y fíjalos.
+- **Las probabilidades de un LLM no están calibradas.** Sirven para ordenar, no como probabilidad de acierto.
+- **El umbral por defecto no es el tuyo.**
+- **Los juicios del ejemplo son simulados.**
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Un criterio en lenguaje natural basta para empezar.
+- La nota ponderada deshace empates y conserva la duda del juez.
+- Los pasos hacen explícito cómo se evalúa, y se pueden revisar.
+
+**Contras**
+
+- Necesita un modelo que dé probabilidades de tokens para la ponderación.
+- Los pasos generados son una caja más que revisar.
+- Hereda los sesgos del modelo que juzga: Liu et al. ya avisan de que G-Eval puede preferir textos escritos por LLM.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Usa** un [criterio con rúbrica](/llm-as-a-judge/custom-criteria/), y se ajusta con el ciclo de [diseñar un buen juez](/llm-as-a-judge/judge-design/).
+- **Se mide con** la [ROC-AUC](/classification/roc-auc/) frente a etiquetas humanas, o con la correlación si las notas humanas también son graduadas.
+- **Tiene en cuenta** el [no determinismo](/statistics/nondeterminism/): pasos generados en cada ejecución son una fuente más de variación.
+- **Lleva a** evaluar al evaluador y a los sesgos del juez, en esta misma familia.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Liu et al. (2023). [G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment](https://arxiv.org/abs/2303.16634). *EMNLP*: el método original, con pasos generados y nota ponderada por probabilidad.
+- Chiang y Lee (2023). [A Closer Look into Automatic Evaluation Using Large Language Models](https://arxiv.org/abs/2310.05657). *Findings of EMNLP*: los pasos generados no siempre mejoran el acuerdo con los humanos; pedir al juez que explique su nota, sí.
+- DeepEval. [G-Eval](https://deepeval.com/docs/metrics-llm-evals): la métrica `GEval`, con criterios, pasos y rúbricas.
+
+</details>
