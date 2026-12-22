@@ -1,0 +1,34 @@
+# Ficha de metadatos de los sesgos del juez (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: qué cambia el veredicto de un LLM juez sin deber hacerlo.
+id: judge_biases
+kind: concept
+family: 06_llm_as_a_judge
+name:
+  es: Los siete sesgos del juez
+  en: LLM judge biases
+tagline:
+  es: Lo que cambia el veredicto del juez sin cambiar si la respuesta es correcta.
+summary:
+  es: >-
+    Un LLM juez se deja llevar por cosas que no deberían contar: el orden de las
+    respuestas, su longitud, una cita a una fuente, lo que opinan otros, un tono seguro o
+    que la respuesta la escribiera su propio modelo; y a veces mira solo el resultado y no
+    ve un razonamiento equivocado. Se detectan con pruebas de manipulación: se cambia la
+    respuesta sin cambiar si es correcta y se mira si el veredicto cambia.
+detects:
+  es: >-
+    Jueces que aprueban respuestas malas porque parecen buenas, sobre todo las que están
+    cerca del aprobado, y jueces que favorecen a una versión del sistema por motivos ajenos
+    a su calidad.
+misses:
+  es: >-
+    Los sesgos que no se han probado: cada prueba mide una manipulación concreta, con un
+    modelo y un prompt concretos.
+relations:
+  complements: [judge_design, pairwise_elo, judge_modalities, assertion_suite]
+notebook: notebooks/06_llm_as_a_judge/judge_biases.ipynb
+references:
+  - https://arxiv.org/abs/2306.05685
+  - https://arxiv.org/abs/2410.02736
+  - https://arxiv.org/abs/2404.13076
+  - https://arxiv.org/abs/2305.17926
