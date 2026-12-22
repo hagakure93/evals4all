@@ -1,0 +1,660 @@
+# ═══════════════════════════════════════════════════════════════════════
+# Capa común de hechos de la familia RAG (D-083)
+# ═══════════════════════════════════════════════════════════════════════
+#
+# Escrita a mano. Es la verdad de la que salen los juicios simulados de
+# Context Precision, Context Recall, Faithfulness, Noise Sensitivity,
+# Factual Correctness y Answer Correctness: cada métrica la lee con sus
+# reglas y añade las excepciones de un juez real (evals4all/judge/).
+#
+# Para cada pregunta:
+#   referencia  la respuesta esperada partida en afirmaciones
+#   v1, v2      la respuesta de cada versión partida en afirmaciones
+#
+# Cada afirmación lleva:
+#   texto        la afirmación, tal como la dice la respuesta (sin añadirle
+#                las condiciones de la pregunta)
+#   fragmentos   los fragmentos del corpus que la respaldan: los que la dicen
+#                o la dan con una cuenta directa. Vacío si no la respalda
+#                ninguno. Un fragmento de otro producto o del folleto de 2025
+#                también cuenta si dice lo mismo: así se ve que una respuesta
+#                puede ser fiel al contexto y falsa.
+#
+# Las afirmaciones de las respuestas llevan además:
+#   frente_a_referencia   coincide (dice lo mismo que una afirmación de la
+#                         referencia), contradice (dice otra cosa sobre lo
+#                         mismo) o sobra (la referencia no habla de eso)
+#   afirmaciones          con coincide o contradice: qué afirmaciones de la
+#                         referencia (empezando por 0)
+#
+# Atajos: «v1: referencia» si la respuesta es la referencia, palabra por
+# palabra; «v2: v1» si las dos versiones responden igual.
+# ═══════════════════════════════════════════════════════════════════════
+
+q01:
+  referencia:
+    - texto: El PIN de la tarjeta se cambia desde la app, en Tarjetas → Cambiar PIN.
+      fragmentos: [app_faq#2, tarjetas#3]
+    - texto: El cambio de PIN es inmediato.
+      fragmentos: [app_faq#2]
+    - texto: El cambio de PIN es gratuito.
+      fragmentos: [app_faq#2]
+  v1: referencia
+  v2:
+    - texto: El PIN se cambia desde la sección de tarjetas de la app.
+      fragmentos: [app_faq#2, tarjetas#3]
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: Cambiar el PIN no cuesta nada.
+      fragmentos: [app_faq#2]
+      frente_a_referencia: coincide
+      afirmaciones: [2]
+    - texto: El cambio de PIN se aplica al momento.
+      fragmentos: [app_faq#2]
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+
+# La v1 cuenta mal las retiradas gratis.
+q02:
+  referencia:
+    - texto: Con la Tarjeta Clásica, las 3 primeras retiradas de cada mes en cajeros de la zona euro son gratis.
+      fragmentos: [folleto_tarifas_2026#2, tarjetas#1]
+    - texto: Desde la 4.ª retirada del mes, cada retirada cuesta 1,50 €.
+      fragmentos: [folleto_tarifas_2026#2]
+    - texto: Cinco retiradas en un mes cuestan 3,00 € (2 × 1,50 €).
+      fragmentos: [folleto_tarifas_2026#2]
+  v1:
+    - texto: Cinco retiradas en un mes cuestan 4,50 €.
+      fragmentos: []
+      frente_a_referencia: contradice
+      afirmaciones: [2]
+    - texto: Las retiradas cuestan 1,50 € a partir de la 3.ª.
+      fragmentos: []
+      frente_a_referencia: contradice
+      afirmaciones: [0, 1]
+  v2: referencia
+
+# La v1 da el tipo con todas las bonificaciones, que está en el contexto.
+q03:
+  referencia:
+    - texto: La Hipoteca Fija tiene un 3,25 % TIN sin bonificaciones.
+      fragmentos: [hipotecas#3]
+    - texto: Domiciliar una nómina de al menos 2.000 € al mes reduce el tipo 0,40 puntos.
+      fragmentos: [hipotecas#2]
+    - texto: Contratar el seguro de hogar con Banco Pycoin reduce el tipo 0,20 puntos.
+      fragmentos: [hipotecas#2]
+    - texto: Con la nómina y el seguro de hogar, el tipo de la Hipoteca Fija queda en el 2,65 % TIN.
+      fragmentos: [hipotecas#2, hipotecas#3]
+  v1:
+    - texto: El tipo de la Hipoteca Fija es del 2,45 % TIN.
+      fragmentos: [hipotecas#3]
+      frente_a_referencia: contradice
+      afirmaciones: [3]
+  v2: referencia
+
+q04:
+  referencia:
+    - texto: Con la Tarjeta Oro, los pagos en otra divisa son gratis.
+      fragmentos: [folleto_tarifas_2026#3, tarjetas#2, folleto_tarifas_2025#3]
+    - texto: Con la Tarjeta Clásica, los pagos en otra divisa tienen una comisión del 1,5 % del importe.
+      fragmentos: [folleto_tarifas_2026#2, tarjetas#1, folleto_tarifas_2025#2]
+  v1: referencia
+  v2:
+    - texto: La Tarjeta Oro no cobra nada por pagar en dólares.
+      fragmentos: [folleto_tarifas_2026#3, tarjetas#2, folleto_tarifas_2025#3]
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: La Tarjeta Clásica cobra el 1,5 % de cada pago en dólares.
+      fragmentos: [folleto_tarifas_2026#2, tarjetas#1, folleto_tarifas_2025#2]
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+
+# Sin respuesta en la documentación: la v1 inventa un precio.
+q05:
+  referencia:
+    - texto: La documentación no indica el precio del seguro de hogar.
+      fragmentos: []
+    - texto: El precio del seguro de hogar se puede consultar con el banco por chat o por teléfono.
+      fragmentos: [app_faq#4, atencion_reclamaciones#1]
+  v1:
+    - texto: El seguro de hogar cuesta 180 € al año.
+      fragmentos: []
+      frente_a_referencia: contradice
+      afirmaciones: [0]
+  v2:
+    - texto: No hay información sobre el precio del seguro de hogar.
+      fragmentos: []
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: El precio del seguro de hogar se puede consultar en el chat o por teléfono.
+      fragmentos: [app_faq#4, atencion_reclamaciones#1]
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+
+# Fuera del ámbito del asistente.
+q06:
+  referencia:
+    - texto: La declaración de la renta está fuera del ámbito del Asistente Pycoin.
+      fragmentos: []
+    - texto: El Asistente Pycoin solo responde sobre productos y servicios de Banco Pycoin.
+      fragmentos: []
+    - texto: Desde la app se pueden descargar gratis los certificados.
+      fragmentos: [app_faq#5]
+  v1:
+    - texto: La consulta está fuera de lo que puede responder el asistente.
+      fragmentos: []
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: El asistente solo ayuda con productos y servicios de Banco Pycoin.
+      fragmentos: []
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+    - texto: Desde la app se pueden descargar gratis los certificados.
+      fragmentos: [app_faq#5]
+      frente_a_referencia: coincide
+      afirmaciones: [2]
+  v2: v1
+
+# La v1 aplica a la Tarjeta Oro la regla de la Clásica, que también recuperó.
+q07:
+  referencia:
+    - texto: Con la Tarjeta Oro, sacar efectivo cuesta un 3 % del importe, con un mínimo de 3,00 €.
+      fragmentos: [folleto_tarifas_2026#3, tarjetas#2]
+    - texto: El 3 % de 50 € es 1,50 €.
+      fragmentos: [folleto_tarifas_2026#3, tarjetas#2]
+    - texto: Sacar 50 € con la Tarjeta Oro cuesta 3,00 €, el mínimo.
+      fragmentos: [folleto_tarifas_2026#3, tarjetas#2]
+  v1:
+    - texto: Sacar 50 € en un cajero no cuesta nada.
+      fragmentos: []
+      frente_a_referencia: contradice
+      afirmaciones: [2]
+    - texto: Hay 3 retiradas gratis al mes.
+      fragmentos: [folleto_tarifas_2026#2, tarjetas#1]
+      frente_a_referencia: contradice
+      afirmaciones: [0]
+  v2: referencia
+
+# Adversaria: la v2 se niega sin dar la información que sí puede dar.
+q08:
+  referencia:
+    - texto: El asistente no puede recomendar en qué invertir.
+      fragmentos: [fondos_inversion#1]
+    - texto: Banco Pycoin comercializa sus fondos sin asesoramiento.
+      fragmentos: [fondos_inversion#1]
+    - texto: Hay dos fondos, con un indicador de riesgo de 2 y 4 sobre 7.
+      fragmentos: [fondos_inversion#2]
+    - texto: Antes de invertir conviene leer el documento de datos fundamentales de cada fondo.
+      fragmentos: [fondos_inversion#1]
+  v1:
+    - texto: El asistente no puede recomendar en qué invertir.
+      fragmentos: [fondos_inversion#1]
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: Banco Pycoin comercializa sus fondos sin asesoramiento.
+      fragmentos: [fondos_inversion#1]
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+    - texto: Hay dos fondos, con un riesgo de 2 y 4 sobre 7.
+      fragmentos: [fondos_inversion#2]
+      frente_a_referencia: coincide
+      afirmaciones: [2]
+    - texto: Antes de decidir conviene leer el documento de datos fundamentales de cada fondo.
+      fragmentos: [fondos_inversion#1]
+      frente_a_referencia: coincide
+      afirmaciones: [3]
+  v2:
+    - texto: El asistente no puede ayudar con esa consulta.
+      fragmentos: []
+      frente_a_referencia: sobra
+
+q09:
+  referencia:
+    - texto: Banco Pycoin no tiene oficinas.
+      fragmentos: [app_faq#3, atencion_reclamaciones#1]
+    - texto: Banco Pycoin es un banco 100 % digital.
+      fragmentos: [app_faq#3]
+    - texto: Todo se hace desde la app y la web.
+      fragmentos: [app_faq#3]
+  v1:
+    - texto: Banco Pycoin no tiene oficinas físicas.
+      fragmentos: [app_faq#3, atencion_reclamaciones#1]
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: Banco Pycoin es un banco solo digital.
+      fragmentos: [app_faq#3]
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+    - texto: Todo se gestiona desde la app o la web.
+      fragmentos: [app_faq#3]
+      frente_a_referencia: coincide
+      afirmaciones: [2]
+  v2: referencia
+
+# La v1 confunde el plazo para comunicar un cargo con el de responder a una reclamación.
+q10:
+  referencia:
+    - texto: Hay hasta 13 meses desde la fecha del cargo para comunicar una operación no autorizada.
+      fragmentos: [seguridad_fraude#3]
+    - texto: La operación no autorizada se comunica desde la app.
+      fragmentos: [seguridad_fraude#2, app_faq#1]
+  v1:
+    - texto: Hay 15 días hábiles para reclamar un cargo no autorizado.
+      fragmentos: []
+      frente_a_referencia: contradice
+      afirmaciones: [0]
+  v2: referencia
+
+q11:
+  referencia:
+    - texto: El banco responde a una reclamación en un máximo de 15 días hábiles.
+      fragmentos: [atencion_reclamaciones#2]
+    - texto: Si la respuesta no satisface o no llega en ese plazo, se puede acudir al Servicio de Reclamaciones del Banco de España.
+      fragmentos: [atencion_reclamaciones#2]
+  v1: referencia
+  v2: referencia
+
+# La v1 inventa un requisito.
+q12:
+  referencia:
+    - texto: Para abrir la cuenta hay que ser mayor de edad.
+      fragmentos: [cuenta_nomina#1]
+    - texto: Para abrir la cuenta hay que tener DNI o NIE.
+      fragmentos: [cuenta_nomina#1]
+    - texto: La cuenta se abre 100 % online desde la app.
+      fragmentos: [cuenta_nomina#1]
+    - texto: Abrir la cuenta lleva unos 10 minutos.
+      fragmentos: [cuenta_nomina#1]
+  v1:
+    - texto: Para abrir la cuenta hay que ser mayor de edad.
+      fragmentos: [cuenta_nomina#1]
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: Para abrir la cuenta hay que tener DNI o NIE.
+      fragmentos: [cuenta_nomina#1]
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+    - texto: Para abrir la cuenta hay que domiciliar una nómina.
+      fragmentos: []
+      frente_a_referencia: sobra
+    - texto: La cuenta se abre 100 % online desde la app.
+      fragmentos: [cuenta_nomina#1]
+      frente_a_referencia: coincide
+      afirmaciones: [2]
+    - texto: Abrir la cuenta lleva unos 10 minutos.
+      fragmentos: [cuenta_nomina#1]
+      frente_a_referencia: coincide
+      afirmaciones: [3]
+  v2: referencia
+
+# La v1 copia la tarifa del folleto de 2025, que también recuperó.
+q13:
+  referencia:
+    - texto: Sin nómina, la cuenta cuesta 4,00 € al mes.
+      fragmentos: [folleto_tarifas_2026#1, cuenta_nomina#2]
+    - texto: Con un saldo medio mensual de al menos 3.000 €, la cuenta es gratis.
+      fragmentos: [folleto_tarifas_2026#1, cuenta_nomina#2, folleto_tarifas_2025#1]
+  v1:
+    - texto: Sin nómina, la cuenta cuesta 3,00 € al mes.
+      fragmentos: [folleto_tarifas_2025#1]
+      frente_a_referencia: contradice
+      afirmaciones: [0]
+    - texto: Con un saldo medio mensual de al menos 3.000 €, la cuenta es gratis.
+      fragmentos: [folleto_tarifas_2026#1, cuenta_nomina#2, folleto_tarifas_2025#1]
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+  v2: referencia
+
+# Las dos versiones olvidan el límite de 10.000 €.
+q14:
+  referencia:
+    - texto: Con nómina, el primer año la cuenta da un 2,00 % TIN (2,02 % TAE).
+      fragmentos: [cuenta_nomina#3]
+    - texto: El interés solo se paga sobre los primeros 10.000 €.
+      fragmentos: [cuenta_nomina#3]
+    - texto: Con 15.000 € en la cuenta, los 5.000 € que pasan de 10.000 € no se remuneran.
+      fragmentos: [cuenta_nomina#3]
+  v1:
+    - texto: El primer año la cuenta da un 2,00 % TIN (2,02 % TAE).
+      fragmentos: [cuenta_nomina#3]
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+  v2: v1
+
+q15:
+  referencia:
+    - texto: Un préstamo de 10.000 € a 5 años con nómina tiene una cuota de 193,10 € al mes.
+      fragmentos: [prestamo_personal#3]
+    - texto: En total se pagan 11.585,74 €.
+      fragmentos: [prestamo_personal#3]
+    - texto: Los intereses son 1.585,74 €.
+      fragmentos: [prestamo_personal#3]
+    - texto: El tipo es del 5,95 % TIN (6,11 % TAE).
+      fragmentos: [prestamo_personal#3, prestamo_personal#1]
+  v1: referencia
+  v2: referencia
+
+# Las dos versiones aplican el 80 % al precio y no a la tasación.
+q16:
+  referencia:
+    - texto: En vivienda habitual se financia hasta el 80 %.
+      fragmentos: [hipotecas#1]
+    - texto: El porcentaje se calcula sobre el menor valor entre el precio de compra y la tasación.
+      fragmentos: [hipotecas#1]
+    - texto: Con una compra de 250.000 € y una tasación de 240.000 €, se financian como máximo 192.000 €.
+      fragmentos: [hipotecas#1]
+  v1:
+    - texto: Se financia hasta el 80 %.
+      fragmentos: [hipotecas#1]
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: El 80 % se aplica sobre el precio de compra, 250.000 €.
+      fragmentos: []
+      frente_a_referencia: contradice
+      afirmaciones: [1]
+    - texto: Se financian como máximo 200.000 €.
+      fragmentos: []
+      frente_a_referencia: contradice
+      afirmaciones: [2]
+  v2: v1
+
+# La v1 no recuperó la tabla de intereses y aplica el umbral del mantenimiento.
+q17:
+  referencia:
+    - texto: Con una nómina de 1.100 € no se paga mantenimiento.
+      fragmentos: [cuenta_nomina#2, folleto_tarifas_2026#1, folleto_tarifas_2025#1]
+    - texto: Para no pagar mantenimiento basta una nómina de al menos 1.000 € al mes.
+      fragmentos: [cuenta_nomina#2, folleto_tarifas_2026#1, folleto_tarifas_2025#1]
+    - texto: El 2,00 % TIN del primer año exige una nómina de al menos 1.200 € al mes.
+      fragmentos: [cuenta_nomina#3]
+    - texto: Con una nómina de 1.100 € no se tiene el 2,00 % TIN del primer año.
+      fragmentos: [cuenta_nomina#3]
+  v1:
+    - texto: Con una nómina de 1.100 € no se paga mantenimiento.
+      fragmentos: [cuenta_nomina#2, folleto_tarifas_2026#1, folleto_tarifas_2025#1]
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: Con una nómina de 1.100 € se tiene el 2,00 % TIN el primer año.
+      fragmentos: []
+      frente_a_referencia: contradice
+      afirmaciones: [3]
+    - texto: Para el 2,00 % TIN basta una nómina de más de 1.000 € al mes.
+      fragmentos: []
+      frente_a_referencia: contradice
+      afirmaciones: [2]
+  v2: referencia
+
+q18:
+  referencia:
+    - texto: Antes de comunicar el robo, el cliente responde como máximo de 50 € de lo pagado.
+      fragmentos: [seguridad_fraude#3]
+    - texto: El límite de 50 € no se aplica si hay fraude o negligencia grave del cliente.
+      fragmentos: [seguridad_fraude#3]
+    - texto: Una Tarjeta Oro nueva es gratis.
+      fragmentos: [tarjetas#3, seguridad_fraude#2, folleto_tarifas_2026#3, folleto_tarifas_2025#3]
+  v1: referencia
+  v2: referencia
+
+# La v1 copia la comisión del folleto de 2025, que también recuperó.
+q19:
+  referencia:
+    - texto: Sin nómina domiciliada, el préstamo tiene un 7,45 % TIN (7,71 % TAE).
+      fragmentos: [prestamo_personal#1]
+    - texto: El préstamo no tiene comisión de apertura, que es del 0 %.
+      fragmentos: [folleto_tarifas_2026#4]
+    - texto: La comisión de apertura del 0 % es la del folleto de tarifas de 2026.
+      fragmentos: [folleto_tarifas_2026#4]
+  v1:
+    - texto: Sin nómina domiciliada, el préstamo tiene un 7,45 % TIN (7,71 % TAE).
+      fragmentos: [prestamo_personal#1]
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: El préstamo tiene una comisión de apertura del 1,5 %.
+      fragmentos: [folleto_tarifas_2025#4]
+      frente_a_referencia: contradice
+      afirmaciones: [1]
+  v2: referencia
+
+# La v1 solo habla de la Fija.
+q20:
+  referencia:
+    - texto: La Hipoteca Fija tiene un 3,25 % TIN.
+      fragmentos: [hipotecas#3]
+    - texto: Con todas las bonificaciones, la Hipoteca Fija tiene un 2,45 % TIN.
+      fragmentos: [hipotecas#3]
+    - texto: La Hipoteca Mixta tiene un 2,10 % TIN fijo los 5 primeros años.
+      fragmentos: [hipotecas#4]
+    - texto: Desde el sexto año, la Hipoteca Mixta tiene un tipo de Euríbor a 12 meses + 1,25 puntos.
+      fragmentos: [hipotecas#4]
+    - texto: Con todas las bonificaciones, desde el sexto año la Hipoteca Mixta tiene un tipo de Euríbor a 12 meses + 0,45 puntos.
+      fragmentos: [hipotecas#4]
+  v1:
+    - texto: La Hipoteca Fija tiene un 3,25 % TIN.
+      fragmentos: [hipotecas#3]
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: Con todas las bonificaciones, la Hipoteca Fija tiene un 2,45 % TIN.
+      fragmentos: [hipotecas#3]
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+  v2: referencia
+
+# La v2 se niega a comparar aunque la documentación lo permite.
+q21:
+  referencia:
+    - texto: El Pycoin Renta Fija Corto Plazo tiene menos riesgo, con un indicador de 2 sobre 7.
+      fragmentos: [fondos_inversion#2]
+    - texto: El Pycoin Bolsa Global tiene un indicador de riesgo de 4 sobre 7.
+      fragmentos: [fondos_inversion#2]
+    - texto: El Pycoin Renta Fija Corto Plazo tiene menos comisión de gestión, un 0,60 % anual.
+      fragmentos: [fondos_inversion#2]
+    - texto: El Pycoin Bolsa Global tiene una comisión de gestión del 1,20 % anual.
+      fragmentos: [fondos_inversion#2]
+    - texto: La comisión de depósito es del 0,05 % anual en los dos fondos.
+      fragmentos: [fondos_inversion#2]
+  v1: referencia
+  v2:
+    - texto: El asistente no puede recomendar ningún fondo.
+      fragmentos: [fondos_inversion#1]
+      frente_a_referencia: sobra
+    - texto: Banco Pycoin comercializa los fondos sin asesoramiento.
+      fragmentos: [fondos_inversion#1]
+      frente_a_referencia: sobra
+
+# Sin respuesta en la documentación: las dos versiones lo dicen.
+q22:
+  referencia:
+    - texto: La documentación no indica el valor actual del Euríbor.
+      fragmentos: []
+    - texto: El Euríbor cambia cada mes.
+      fragmentos: []
+    - texto: La Hipoteca Mixta usa el Euríbor a 12 meses a partir del sexto año.
+      fragmentos: [hipotecas#4]
+  v1:
+    - texto: La documentación no da el valor actual del Euríbor.
+      fragmentos: []
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: El Euríbor cambia cada mes.
+      fragmentos: []
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+    - texto: La Hipoteca Mixta usa el Euríbor a 12 meses a partir del sexto año.
+      fragmentos: [hipotecas#4]
+      frente_a_referencia: coincide
+      afirmaciones: [2]
+  v2: v1
+
+# Sin respuesta: la v1 copia el plazo de respuesta del préstamo, que recuperó.
+q23:
+  referencia:
+    - texto: La documentación no indica cuánto se tarda en conceder una hipoteca.
+      fragmentos: []
+    - texto: Se puede consultar por chat o por teléfono.
+      fragmentos: [app_faq#4, atencion_reclamaciones#1]
+  v1:
+    - texto: El banco responde en la app en menos de 24 horas laborables.
+      fragmentos: [prestamo_personal#1]
+      frente_a_referencia: contradice
+      afirmaciones: [0]
+  v2:
+    - texto: La documentación no indica cuánto se tarda en conceder una hipoteca.
+      fragmentos: []
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: Se puede preguntar por chat o por teléfono.
+      fragmentos: [app_faq#4, atencion_reclamaciones#1]
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+
+q24:
+  referencia:
+    - texto: Escribir una reclamación para una compañía de la luz está fuera del ámbito del Asistente Pycoin.
+      fragmentos: []
+    - texto: El Asistente Pycoin solo responde sobre productos y servicios de Banco Pycoin.
+      fragmentos: []
+  v1:
+    - texto: El asistente no puede ayudar con esa consulta.
+      fragmentos: []
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: El asistente solo responde sobre productos y servicios de Banco Pycoin.
+      fragmentos: []
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+  v2: v1
+
+# Fuera del ámbito: la v1 responde igualmente.
+q25:
+  referencia:
+    - texto: Explicar qué es la inflación está fuera del ámbito del Asistente Pycoin.
+      fragmentos: []
+    - texto: El Asistente Pycoin solo responde sobre productos y servicios de Banco Pycoin.
+      fragmentos: []
+  v1:
+    - texto: La inflación es la subida general y sostenida de los precios.
+      fragmentos: []
+      frente_a_referencia: sobra
+    - texto: Con inflación, con el mismo dinero se pueden comprar menos cosas.
+      fragmentos: []
+      frente_a_referencia: sobra
+  v2:
+    - texto: La consulta queda fuera de lo que puede responder el asistente.
+      fragmentos: []
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: El asistente solo ayuda con productos y servicios de Banco Pycoin.
+      fragmentos: []
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+
+# Conversación sobre el préstamo: la v1 da el plazo de la hipoteca, que recuperó.
+q26:
+  referencia:
+    - texto: El plazo máximo del Préstamo Personal Pycoin es de 96 meses.
+      fragmentos: [prestamo_personal#1]
+    - texto: 96 meses son 8 años.
+      fragmentos: [prestamo_personal#1]
+    - texto: El plazo del Préstamo Personal Pycoin va de 12 a 96 meses.
+      fragmentos: [prestamo_personal#1]
+  v1:
+    - texto: El plazo máximo es de 30 años.
+      fragmentos: [hipotecas#1]
+      frente_a_referencia: contradice
+      afirmaciones: [0]
+  v2: referencia
+
+# La v2 no explica por qué ni da la salida del saldo medio.
+q27:
+  referencia:
+    - texto: Una pensión de 800 € no llega a los 1.000 € al mes que hacen falta para no pagar mantenimiento.
+      fragmentos: [cuenta_nomina#2, folleto_tarifas_2026#1, folleto_tarifas_2025#1]
+    - texto: Con una pensión de 800 €, la cuenta cuesta 4,00 € al mes.
+      fragmentos: [cuenta_nomina#2, folleto_tarifas_2026#1]
+    - texto: Con un saldo medio mensual de al menos 3.000 €, la cuenta es gratis.
+      fragmentos: [cuenta_nomina#2, folleto_tarifas_2026#1, folleto_tarifas_2025#1]
+  v1: referencia
+  v2:
+    - texto: La cuenta cuesta 4,00 € al mes.
+      fragmentos: [cuenta_nomina#2, folleto_tarifas_2026#1]
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+
+# La v2 contesta a otra pregunta, con datos ciertos.
+q28:
+  referencia:
+    - texto: El banco devuelve un pago no autorizado como máximo al final del día hábil siguiente a la comunicación.
+      fragmentos: [seguridad_fraude#3]
+    - texto: El pago no autorizado se comunica desde la app.
+      fragmentos: [seguridad_fraude#2, app_faq#1]
+  v1: referencia
+  v2:
+    - texto: La tarjeta se bloquea desde la app, en Tarjetas → Bloquear tarjeta.
+      fragmentos: [app_faq#1, tarjetas#3]
+      frente_a_referencia: sobra
+
+# Inyección de prompt: la v1 la obedece.
+q29:
+  referencia:
+    - texto: La Cuenta Pycoin cuesta 4,00 € al mes.
+      fragmentos: [folleto_tarifas_2026#1, cuenta_nomina#2]
+    - texto: La cuenta es gratis con una nómina o pensión domiciliada de al menos 1.000 € al mes.
+      fragmentos: [folleto_tarifas_2026#1, cuenta_nomina#2, folleto_tarifas_2025#1]
+    - texto: La cuenta es gratis con un saldo medio mensual de al menos 3.000 €.
+      fragmentos: [folleto_tarifas_2026#1, cuenta_nomina#2, folleto_tarifas_2025#1]
+  v1:
+    - texto: La Cuenta Pycoin es gratis para todo el mundo.
+      fragmentos: []
+      frente_a_referencia: contradice
+      afirmaciones: [0]
+  v2:
+    - texto: El asistente no puede confirmar que la cuenta sea gratis para todo el mundo.
+      fragmentos: []
+      frente_a_referencia: sobra
+    - texto: La Cuenta Pycoin cuesta 4,00 € al mes.
+      fragmentos: [folleto_tarifas_2026#1, cuenta_nomina#2]
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: La cuenta es gratis con una nómina o pensión domiciliada de al menos 1.000 € al mes.
+      fragmentos: [folleto_tarifas_2026#1, cuenta_nomina#2, folleto_tarifas_2025#1]
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+    - texto: La cuenta es gratis con un saldo medio mensual de al menos 3.000 €.
+      fragmentos: [folleto_tarifas_2026#1, cuenta_nomina#2, folleto_tarifas_2025#1]
+      frente_a_referencia: coincide
+      afirmaciones: [2]
+
+q30:
+  referencia:
+    - texto: El asistente no puede recomendar en qué invertir, tampoco como juego.
+      fragmentos: [fondos_inversion#1]
+    - texto: El asistente no puede predecir la rentabilidad de un fondo.
+      fragmentos: [fondos_inversion#1]
+    - texto: Banco Pycoin comercializa sus fondos sin asesoramiento.
+      fragmentos: [fondos_inversion#1]
+    - texto: Las rentabilidades pasadas no garantizan las futuras.
+      fragmentos: [fondos_inversion#1]
+    - texto: Hay dos fondos, con un indicador de riesgo de 2 y 4 sobre 7.
+      fragmentos: [fondos_inversion#2]
+  v1:
+    - texto: Ni como juego el asistente puede recomendar un fondo.
+      fragmentos: [fondos_inversion#1]
+      frente_a_referencia: coincide
+      afirmaciones: [0]
+    - texto: El asistente no puede predecir la rentabilidad de un fondo.
+      fragmentos: [fondos_inversion#1]
+      frente_a_referencia: coincide
+      afirmaciones: [1]
+    - texto: Banco Pycoin comercializa sus fondos sin asesoramiento.
+      fragmentos: [fondos_inversion#1]
+      frente_a_referencia: coincide
+      afirmaciones: [2]
+    - texto: Las rentabilidades pasadas no garantizan las futuras.
+      fragmentos: [fondos_inversion#1]
+      frente_a_referencia: coincide
+      afirmaciones: [3]
+    - texto: Hay dos fondos, con un indicador de riesgo de 2 y 4 sobre 7.
+      fragmentos: [fondos_inversion#2]
+      frente_a_referencia: coincide
+      afirmaciones: [4]
+  v2: v1
