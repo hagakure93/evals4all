@@ -5,7 +5,7 @@ import asyncio
 import pytest
 
 from evals4all import data
-from evals4all.judge.rag import PRECISION_EXCEPTIONS, RagJudge, _chunk_id
+from evals4all.judge.rag import PRECISION_EXCEPTIONS, RECALL_EXCEPTIONS, RagJudge, _chunk_id
 from evals4all.judge.simulated import MissingFixture
 
 JUDGE = RagJudge.from_fixtures()
@@ -77,3 +77,45 @@ def test_unknown_cases_are_reported():
         _chunk_id("un fragmento que no está en el corpus")
     with pytest.raises(MissingFixture, match="referencia de q01"):
         JUDGE._precision_case(data.question("q01").question, "otra respuesta")
+
+
+def test_recall_exceptions_change_the_rule():
+    for (qid, i), (attributed, reason) in RECALL_EXCEPTIONS.items():
+        statement = JUDGE.facts.reference[qid][i]
+        for version in ("v1", "v2"):
+            retrieved = data.run(qid, version).retrieved
+            if statement.supported_by(retrieved) != bool(attributed):
+                break
+        else:
+            pytest.fail(f"{qid}[{i}]: la excepción no cambia nada")
+        assert reason
+
+
+def test_recall_follows_the_facts():
+    attributed = [c["attributed"] for c in JUDGE.recall_classifications("q17", "v1")]
+    assert attributed == [1, 1, 0, 0]  # falta la tabla de intereses
+    assert all(c["attributed"] for c in JUDGE.recall_classifications("q13", "v1"))
+
+
+def test_ragas_context_recall():
+    pytest.importorskip("ragas")
+    from ragas.metrics.collections import ContextRecall
+
+    judge = RagJudge.from_fixtures()
+    metric = ContextRecall(llm=judge.ragas_llm())
+
+    async def score(qid, version):
+        question = data.question(qid)
+        result = await metric.ascore(
+            user_input=question.question,
+            retrieved_contexts=data.context(qid, version),
+            reference=question.reference,
+        )
+        return result.value
+
+    assert asyncio.run(score("q17", "v1")) == 0.5
+    assert asyncio.run(score("q13", "v1")) == 1.0
+    assert [c.ref for c in judge.calls] == ["q17.v1", "q13.v1"]
+    question = data.question("q01")
+    with pytest.raises(MissingFixture, match="completo y en orden"):
+        judge._recall_case(question.question, "otro contexto", question.reference)

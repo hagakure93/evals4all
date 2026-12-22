@@ -41,7 +41,7 @@ Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones. 
 
 **El orden importa.** A «teneis oficinas?», las dos versiones recuperan los mismos tres primeros fragmentos. En v1 va primero uno que no sirve (el horario del chat) y saca <R key="q09.v1.cp" />; en v2 los dos útiles van delante y saca <R key="q09.v2.cp" />.
 
-**No ve lo que falta.** A «cobro 1.100 euros de nomina. pago mantenimiento? y me dais el 2 % el primer año?», v1 saca <R key="q17.v1.cp" />: todos los fragmentos útiles que recuperó van arriba. Pero no recuperó la tabla de intereses, que exige 1.200 € de nómina para el 2 %, y la respuesta dice que sí lo tiene. Lo que falta lo mide [Context Recall](/rag/).
+**No ve lo que falta.** A «cobro 1.100 euros de nomina. pago mantenimiento? y me dais el 2 % el primer año?», v1 saca <R key="q17.v1.cp" />: todos los fragmentos útiles que recuperó van arriba. Pero no recuperó la tabla de intereses, que exige 1.200 € de nómina para el 2 %, y la respuesta dice que sí lo tiene. Lo que falta lo mide [Context Recall](/rag/context-recall/).
 
 **Sin referencia, mide lo que se usó.** <R key="wrong_but_used.n" digits={0} /> respuestas que la anotadora A suspende sacan una utilización perfecta. Por ejemplo, a «cuanto tardais en concederme la hipoteca?», v1 copia el plazo de respuesta del préstamo, que recuperó: el fragmento sirvió para **su** respuesta. Con la referencia («la documentación no da ese plazo»), ningún fragmento sirve y la nota es 0.
 
@@ -56,7 +56,7 @@ Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones. 
 - **Con referencia** mide lo que hacía falta; **sin referencia**, lo que usó la respuesta, aunque esté mal.
 - No ve los fragmentos que **faltan** ni distingue un documento **caducado** que dice lo mismo que el vigente.
 
-**Úsala cuando** quieras saber si el buscador ordena bien sin etiquetar fragmentos a mano. **Combínala** con Context Recall para lo que falta y separa las preguntas que la documentación no responde: su 0 no es un fallo de recuperación.
+**Úsala cuando** quieras saber si el buscador ordena bien sin etiquetar fragmentos a mano. **Combínala** con [Context Recall](/rag/context-recall/) para lo que falta y separa las preguntas que la documentación no responde: su 0 no es un fallo de recuperación.
 
 *Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
 
@@ -128,7 +128,7 @@ El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.goog
 - **Se confunde con [MAP](/retrieval/map/)**: es la misma Average Precision, pero MAP usa etiquetas humanas y divide entre todos los relevantes, también los que no se recuperaron.
 - **[Precision@k y Recall@k](/retrieval/precision-recall-at-k/)** miden la recuperación con etiquetas y sin orden.
 - **La [tríada RAG](/rag/rag-triad/)** juzga la relevancia del contexto de una vez, sin orden.
-- **Context Recall**, la ficha siguiente, mide lo que falta.
+- **[Context Recall](/rag/context-recall/)** mide lo que falta.
 - **[Evaluar al evaluador](/llm-as-a-judge/judge-evaluation/)**: el acuerdo del juez con las etiquetas, fragmento a fragmento.
 
 </details>

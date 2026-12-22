@@ -1,0 +1,42 @@
+# Ficha de metadatos de Context Recall (esquema en evals4all/metric_sheet.py).
+id: context_recall
+family: 08_rag
+underlying: recall
+name:
+  es: Context Recall
+  en: Context Recall
+tagline:
+  es: ¿Trajo el buscador todo lo que hacía falta?
+summary:
+  es: >-
+    Un juez parte la referencia en afirmaciones y decide si cada una se puede atribuir a
+    los fragmentos recuperados. La nota es la proporción de afirmaciones atribuidas. Mide
+    lo que Context Precision no ve, lo que falta, y junto con la etiqueta de la respuesta
+    dice si una respuesta mala es culpa del buscador o del generador.
+formula:
+  es: >-
+    afirmaciones de la referencia atribuidas al contexto / afirmaciones de la referencia
+    · 1 = todo lo que dice la referencia está en los fragmentos
+inputs: [question, context, reference]
+needs: [llm]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: >-
+    Recuperaciones a las que les falta un dato que la respuesta necesitaba, aunque lo que
+    sí trajeron esté bien ordenado.
+misses:
+  es: >-
+    Si el generador usó bien lo que recibió. Baja sin que falle el buscador cuando la
+    referencia dice cosas que no están en ningún documento (que la documentación no da un
+    dato, que la consulta está fuera del ámbito) o incluye cifras calculadas que el juez no
+    atribuye.
+tools: [ragas]
+relations:
+  confused_with: [precision_recall_at_k]
+  complements: [context_precision, rag_triad, error_analysis]
+notebook: notebooks/08_rag/context_recall.ipynb
+references:
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/
+  - https://arxiv.org/abs/2309.15217

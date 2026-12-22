@@ -1,0 +1,122 @@
+---
+title: Context Recall
+description: ¿Trajo el buscador todo lo que hacía falta?
+sidebar:
+  order: 3
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="context_recall" {...props} />;
+
+<MetricCard id="context_recall" />
+
+## La idea
+
+[Context Precision](/rag/context-precision/) mira si los fragmentos que sirven van arriba, pero no ve los que faltan. Context Recall mira la otra cara: si en los fragmentos recuperados está **todo lo que dice la referencia**. Un juez parte la referencia en afirmaciones y comprueba, una a una, si se pueden atribuir al contexto.
+
+Piensa en una lista de la compra. Context Precision mira si lo primero que hay en el carro es de la lista; Context Recall, si está en el carro todo lo que había en la lista. Puedes tener un carro ordenado y que te falte la leche.
+
+## Cómo se calcula
+
+1. El juez parte la referencia en afirmaciones.
+2. Para cada una, decide si se puede atribuir a los fragmentos recuperados (1) o no (0).
+3. Context Recall = afirmaciones atribuidas / afirmaciones de la referencia.
+
+Decisiones que cambian el resultado:
+
+- **Cómo está escrita la referencia.** Frases como «la documentación no lo indica» o «esa consulta está fuera del ámbito del asistente» no están en ningún fragmento: bajan la nota sin que falle el buscador.
+- **En cuántas afirmaciones se parte.** Lo que la referencia detalla más pesa más.
+- **El juez y las cuentas.** Una cifra calculada con datos del contexto puede no atribuirse porque el contexto no la escribe tal cual.
+
+## Ejemplo
+
+Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones, con una llamada al juez por respuesta (<R key="calls" digits={0} /> en total). v1 saca de media <R key="v1.mean" /> y v2, <R key="v2.mean" />.
+
+**Lo que Context Precision no veía.** A «cobro 1.100 euros de nomina. pago mantenimiento? y me dais el 2 % el primer año?», v1 sacaba un 1 en Context Precision. En Context Recall saca <R key="q17.v1.recall" />: las dos afirmaciones de la referencia sobre el 2 % no están en el contexto, porque la tabla de intereses no se recuperó.
+
+**¿El buscador o el generador?** De las <R key="bad.n" digits={0} /> respuestas que la anotadora A suspende, <R key="bad.generation" digits={0} /> tienen un Context Recall de 1: el contexto tenía todo lo necesario y falló la generación. Por ejemplo, a «cuanto me cuesta la cuenta al mes si no tengo nomina?», v1 recibió el folleto de 2026 y copió la tarifa del de 2025. Mejorar el buscador no arreglaría esas respuestas.
+
+**Cuenta afirmaciones, no fragmentos.** En la pregunta de cuánto cuesta sacar 50 € con la Oro, v1 no recuperó uno de los dos fragmentos relevantes, pero lo que dice está repetido en el otro: Context Recall de 1. Con las preguntas que la documentación no responde pasa lo contrario: el buscador trae lo relevante, pero la referencia dice «la documentación no indica el precio» y eso no está en ningún fragmento. Esas preguntas sacan de media <R key="unanswerable.mean" />; las demás, <R key="answerable.mean" />.
+
+### Lo que nos enseña
+
+- Context Recall mide qué parte de **la referencia** llegó al generador: lo que Context Precision no ve.
+- Junto con la etiqueta de la respuesta, **separa los fallos del buscador de los del generador**.
+- Baja sin que falle el buscador cuando la referencia dice cosas que **ningún documento** dice.
+
+**Úsala cuando** quieras saber si al generador le falta información. **Sepárale** las preguntas sin respuesta en la documentación y revisa cómo está escrita la referencia: de ella depende la nota.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con las clasificaciones del juez:
+
+```python
+def context_recall(classifications):
+    return sum(c["attributed"] for c in classifications) / len(classifications)
+```
+
+Con Ragas (extra `llm`), una sola llamada con la referencia y todos los fragmentos:
+
+```python
+from ragas.metrics.collections import ContextRecall
+
+await ContextRecall(llm=llm).ascore(
+    user_input=question, retrieved_contexts=chunks, reference=reference
+)
+```
+
+En el laboratorio, `llm` es el juez simulado del curso (`RagJudge.from_fixtures().ragas_llm()`), y Ragas da lo mismo que el cálculo desde cero.
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/08_rag/context_recall.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Depende de la referencia**: de lo que dice y de en cuántas afirmaciones se parte.
+- **Depende del juez**, sobre todo con las cifras calculadas y con las afirmaciones sobre lo que el contexto **no** dice. Con un LLM real, cada ejecución puede partir la referencia de otra forma ([no determinismo](/statistics/nondeterminism/)).
+- **Con dos a cinco afirmaciones por pregunta, la nota va a saltos.**
+- **Una llamada por pregunta**: más barata que Context Precision, que hace una por fragmento.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Ve lo que falta en la recuperación.
+- No necesita etiquetar fragmentos: basta la referencia.
+- Separa los fallos del buscador de los del generador.
+
+**Contras**
+
+- Necesita una referencia, y la nota depende de cómo esté escrita.
+- No dice si el generador usó bien lo que recibió.
+- Castiga las preguntas que la documentación no responde.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se confunde con [Recall@k](/retrieval/precision-recall-at-k/)**: Recall@k cuenta fragmentos relevantes con etiquetas a mano; Context Recall cuenta afirmaciones de la referencia.
+- **[Context Precision](/rag/context-precision/)** mide si lo recuperado está bien ordenado; Context Recall, si está completo. Se usan juntas.
+- **La [tríada RAG](/rag/rag-triad/)** no usa referencia y no ve lo que falta.
+- **El [análisis de errores](/fundamentals/error-analysis/)**: con Context Recall se reparten los fallos entre el buscador y el generador.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Ragas. [Context Recall](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/).
+- Es, James, Espinosa-Anke y Schockaert (2023). [Ragas: Automated Evaluation of Retrieval Augmented Generation](https://arxiv.org/abs/2309.15217).
+
+</details>

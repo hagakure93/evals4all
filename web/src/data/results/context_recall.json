@@ -1,0 +1,15 @@
+{
+  "metric": "context_recall",
+  "notebook": "notebooks/08_rag/context_recall.ipynb",
+  "values": {
+    "answerable.mean": 0.9549,
+    "bad.generation": 15,
+    "bad.n": 21,
+    "calls": 60,
+    "n": 60,
+    "q17.v1.recall": 0.5,
+    "unanswerable.mean": 0.2083,
+    "v1.mean": 0.7806,
+    "v2.mean": 0.8306
+  }
+}

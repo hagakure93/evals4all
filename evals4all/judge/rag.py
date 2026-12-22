@@ -2,15 +2,18 @@
 
 Los juicios salen de `data/judge_fixtures/rag_hechos.yaml` (`evals4all.judge.rag_facts`)
 con una regla por paso, más unas pocas excepciones escritas a mano: los errores típicos de
-un juez real. Por ahora responde a Context Precision de Ragas 0.4.4, con referencia
-(`ContextPrecisionWithReference`, alias `ContextPrecision`) y sin ella
-(`ContextPrecisionWithoutReference`, alias `ContextUtilization`):
+un juez real. Responde a estas métricas de Ragas 0.4.4:
 
-- con referencia, un fragmento sirve si respalda alguna afirmación de la referencia;
-- sin referencia, si respalda alguna afirmación de la respuesta.
+- Context Precision, con referencia (`ContextPrecisionWithReference`, alias
+  `ContextPrecision`) y sin ella (`ContextPrecisionWithoutReference`, alias
+  `ContextUtilization`): con referencia, un fragmento sirve si respalda alguna afirmación
+  de la referencia; sin ella, si respalda alguna de la respuesta. Ragas pregunta por cada
+  fragmento por separado.
+- Context Recall (`ContextRecall`): cada afirmación de la referencia se atribuye al
+  contexto si la respalda alguno de los fragmentos recuperados.
 
-Ragas pregunta por cada fragmento por separado. El caso se reconoce por la pregunta, el
-fragmento (tal como lo da `data.context`) y la referencia o una de las 60 respuestas.
+El caso se reconoce por la pregunta, los fragmentos (tal como los da `data.context`) y la
+referencia o una de las 60 respuestas.
 
     from evals4all.judge.rag import RagJudge
 
@@ -26,7 +29,10 @@ from evals4all.judge.rag_facts import Facts, load_facts
 from evals4all.judge.simulated import JudgeCall, MissingFixture, SimulatedJudge, UnknownStep
 from evals4all.judge.triad import _case
 
-STEPS = {"Structured output for context precision evaluation.": "ContextPrecision"}
+STEPS = {
+    "Structured output for context precision evaluation.": "ContextPrecision",
+    "Structured output for context recall classifications.": "ContextRecall",
+}
 
 # Errores del juez en Context Precision: (pregunta o respuesta, fragmento) → (veredicto, motivo).
 # Con referencia, la clave es la pregunta ("q03"); sin referencia, la respuesta ("q07.v1").
@@ -49,6 +55,15 @@ PRECISION_EXCEPTIONS = {
         0,
         "El fragmento es una tabla de tarifas que no dice a qué tarjeta se refiere.",
     ),
+}
+
+# Errores del juez en Context Recall: (pregunta, afirmación de la referencia) → (atribuida, motivo).
+RECALL_EXCEPTIONS = {
+    # Estricto con las cuentas: no atribuye una cifra que el contexto no escribe tal cual.
+    ("q03", 3): (0, "El contexto no da un tipo del 2,65 %."),
+    ("q16", 2): (0, "El contexto no menciona 192.000 €."),
+    # Generoso: da por buena una afirmación sobre lo que la documentación no dice.
+    ("q22", 0): (1, "El contexto habla del Euríbor y no da su valor actual."),
 }
 
 
@@ -109,6 +124,38 @@ class RagJudge(SimulatedJudge):
             f"La respuesta no es la referencia de {qid} ni una de sus respuestas de v1 o v2."
         )
 
+    # ─── Context Recall ────────────────────────────────────────────────────
+
+    def recall_classifications(self, qid: str, version: str) -> list[dict]:
+        """Cada afirmación de la referencia, atribuida (1) o no (0) al contexto recuperado."""
+        retrieved = data.run(qid, version).retrieved
+        out = []
+        for i, statement in enumerate(self.facts.reference[qid]):
+            if (qid, i) in RECALL_EXCEPTIONS:
+                attributed, reason = RECALL_EXCEPTIONS[(qid, i)]
+            else:
+                backing = [c for c in retrieved if c in statement.chunks]
+                attributed = int(bool(backing))
+                reason = (
+                    f"Lo dice el fragmento «{data.chunk(backing[0]).title}»."
+                    if backing
+                    else "El contexto no lo dice."
+                )
+            out.append({"statement": statement.text, "reason": reason, "attributed": attributed})
+        return out
+
+    def _recall_case(self, question: str, context: str, reference: str) -> tuple[str, str]:
+        qid = self._qid(question)
+        if reference != data.question(qid).reference:
+            raise MissingFixture(f"Context Recall necesita la referencia de {qid}.")
+        for version in ("v1", "v2"):
+            if "\n".join(data.context(qid, version)) == context:
+                return qid, version
+        raise MissingFixture(
+            f"El contexto no es el que recuperó v1 ni v2 para {qid}: el juez simulado lo "
+            "reconoce completo y en orden (data.context(qid, versión))."
+        )
+
     # ─── Respuesta a Ragas ─────────────────────────────────────────────────
 
     def _respond_openai(self, request):
@@ -124,11 +171,19 @@ class RagJudge(SimulatedJudge):
                 f"{', '.join(STEPS.values())}). Mensaje de sistema:\n{system[:400]}"
             )
         case = _case(user)
-        which = self._precision_case(case.get("question"), case.get("answer"))
-        chunk_id = _chunk_id(case.get("context"))
-        verdict, reason = self.precision_verdict(which, chunk_id)
-        response = {"reason": reason, "verdict": verdict}
-        self.calls.append(JudgeCall("ragas", step, f"{which}:{chunk_id}", prompt, response))
+        if step == "ContextPrecision":
+            which = self._precision_case(case.get("question"), case.get("answer"))
+            chunk_id = _chunk_id(case.get("context"))
+            verdict, reason = self.precision_verdict(which, chunk_id)
+            response = {"reason": reason, "verdict": verdict}
+            label = f"{which}:{chunk_id}"
+        else:
+            qid, version = self._recall_case(
+                case.get("question"), case.get("context"), case.get("answer")
+            )
+            response = {"classifications": self.recall_classifications(qid, version)}
+            label = f"{qid}.{version}"
+        self.calls.append(JudgeCall("ragas", step, label, prompt, response))
         return _openai_response(response)
 
     def deepeval_model(self):
