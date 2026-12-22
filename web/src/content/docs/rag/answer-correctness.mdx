@@ -1,0 +1,130 @@
+---
+title: Answer Correctness
+description: F1 de afirmaciones y parecido con la referencia, en una sola nota
+sidebar:
+  order: 9
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="answer_correctness" {...props} />;
+
+<MetricCard id="answer_correctness" />
+
+## La idea
+
+[Factual Correctness](/rag/factual-correctness/) compara la respuesta con la referencia afirmación por afirmación. Answer Correctness hace casi lo mismo y le suma, con un peso del 25 %, la [similitud coseno](/semantic/semantic-similarity/) entre los dos textos enteros. La idea es dar algo de crédito a lo que se parece aunque el juez no lo cuente como afirmación.
+
+Piensa en un profesor que corrige con la hoja de soluciones y, además, pone un cuarto de la nota «a ojo», por lo que se parece la redacción a la suya. El ojo premia al que copia la estructura con un número mal, y castiga al que lo explica bien con sus palabras.
+
+## Cómo se calcula
+
+1. El juez parte la respuesta y la referencia en afirmaciones.
+2. En una sola llamada, las reparte en **TP** (de la respuesta, respaldadas por la referencia), **FP** (de la respuesta, no respaldadas) y **FN** (de la referencia, que la respuesta no dice), y se calcula la F1.
+3. Un modelo de embeddings calcula el coseno entre la respuesta y la referencia.
+4. Answer Correctness = 0,75 · F1 + 0,25 · coseno.
+
+Decisiones que cambian el resultado:
+
+- **Los pesos** (`weights`). Con `[1.0, 0.0]` es solo la F1, y no necesita embeddings.
+- **El modelo de embeddings**, que fija la escala del coseno.
+- **`beta`**, como en Factual Correctness, para pesar más el recall o la precision.
+
+## Ejemplo
+
+Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones, con MiniLM como modelo de embeddings. v1 saca de media <R key="v1.mean" /> y v2, <R key="v2.mean" />.
+
+**Una paráfrasis correcta.** A «como cambio el pin de la tarjeta?», v2 responde «Puedes hacerlo tú mismo en la sección de tarjetas de la app; no cuesta nada y se aplica al momento». Las afirmaciones coinciden con la referencia (F1 de <R key="q01.v2.f1" />), pero el coseno es <R key="q01.v2.cos" />, y la nota baja a <R key="q01.v2.ac" />.
+
+**Una cifra equivocada.** q13.v1 da la tarifa del folleto de 2025: F1 de <R key="q13.v1.f1" />, pero la frase se parece mucho a la referencia (coseno de <R key="q13.v1.cos" />), y la nota sube a <R key="q13.v1.ac" />. De media, las respuestas con una cifra equivocada tienen un coseno de <R key="wrong.cos" /> con la referencia.
+
+**Los pesos.** Para separar las respuestas que aprueba el anotador humano de las que suspende, la F1 sola es la mejor (ROC-AUC de <R key="auc.1" />). Con los pesos por defecto baja a <R key="auc.0.75" />, con la mitad para cada parte a <R key="auc.0.5" />, y el coseno solo se queda en <R key="auc.0" />. Cada punto de peso que se le da al coseno empeora un poco la separación.
+
+**Frente a Factual Correctness.** Con el mismo juez, su F1 es la misma en el <R key="fc.same" percent digits={0} /> de las respuestas. Con un LLM real no tiene por qué: Answer Correctness lo decide todo en una llamada, y Factual Correctness hace dos comprobaciones, una en cada sentido.
+
+### Lo que nos enseña
+
+- Answer Correctness es **0,75 · F1 de afirmaciones + 0,25 · coseno** con la referencia.
+- La F1 hace casi todo el trabajo. El coseno **sube** la nota de las respuestas malas que se parecen a la buena y **baja** la de las correctas dichas con otras palabras.
+- Los pesos son una decisión: fíjalos antes de comparar versiones.
+
+**Úsala cuando** ya la tengas en tus informes y quieras seguir comparando con lo anterior; entonces, fija los pesos y el modelo de embeddings. **Si empiezas de cero**, prueba `weights=[1.0, 0.0]` o usa [Factual Correctness](/rag/factual-correctness/).
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la F1 del reparto del juez y el coseno de MiniLM:
+
+```python
+from evals4all.metrics.semantic import similarity
+
+
+def answer_correctness(f1, answer, reference, weights=(0.75, 0.25)):
+    parts = (f1, similarity(answer, reference))
+    return sum(w * p for w, p in zip(weights, parts)) / sum(weights)
+```
+
+Con Ragas (extras `llm` y `semantic`):
+
+```python
+from ragas.embeddings import HuggingFaceEmbeddings
+from ragas.metrics.collections import AnswerCorrectness
+
+embeddings = HuggingFaceEmbeddings(
+    model="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", device="cpu"
+)
+metric = AnswerCorrectness(llm=llm, embeddings=embeddings, weights=[0.75, 0.25])
+await metric.ascore(user_input=question, response=answer, reference=reference)
+```
+
+En el laboratorio, `llm` es el juez simulado del curso (`RagJudge.from_fixtures().ragas_llm()`), que reparte las afirmaciones con la capa de hechos escrita a mano, y Ragas da lo mismo que el cálculo desde cero. Son tres llamadas al juez por respuesta (<R key="calls" digits={0} /> en total).
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/08_rag/answer_correctness.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Los pesos y el modelo de embeddings cambian la nota y el orden.**
+- **El coseno no sabe de cifras**: «3,00 €» y «4,00 €» se parecen mucho.
+- **Una sola llamada reparte TP, FP y FN**: un error del juez en ella afecta a toda la F1. Y con un LLM real puede variar entre ejecuciones ([no determinismo](/statistics/nondeterminism/)).
+- **Si el juez no saca afirmaciones**, Ragas da la F1 por perfecta.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- La parte de F1 ve a la vez lo que está mal y lo que falta.
+- Una sola llamada para el reparto, en lugar de dos comprobaciones.
+- Muy usada: permite comparar con informes anteriores.
+
+**Contras**
+
+- La parte de coseno premia el parecido en las palabras, no en los datos.
+- Mezcla dos escalas distintas en una nota.
+- Necesita referencia y un modelo de embeddings.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se confunde con [Factual Correctness](/rag/factual-correctness/)**: la misma F1 de afirmaciones, sin la parte de coseno y redondeada.
+- **Su segunda parte es la [similitud coseno](/semantic/semantic-similarity/)**, con todos sus problemas con las cifras y las paráfrasis.
+- **Complementa a [Faithfulness](/rag/faithfulness/)**: una compara con la referencia, la otra con el contexto.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Ragas. [Answer Correctness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/answer_correctness/).
+
+</details>
