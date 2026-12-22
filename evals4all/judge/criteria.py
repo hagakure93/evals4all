@@ -152,6 +152,35 @@ def load_criteria() -> tuple[dict[str, Criterion], dict[str, dict[str, Judgment]
         return parse_criteria(yaml.safe_load(f), source=path.name)
 
 
+def find_run(prompt: str, refs) -> str:
+    """La ejecución de v1 o v2 («q13.v1») que se evalúa en el prompt: su pregunta y su
+    respuesta aparecen en él.
+
+    La referencia también está en el prompt, y una respuesta buena puede ser idéntica
+    a ella (o contener otra respuesta más corta). Por eso se busca primero la respuesta
+    fuera de la referencia; si no aparece, es que la respuesta evaluada es la
+    referencia misma, y gana la más larga.
+    """
+    outside, inside = [], []
+    for ref in refs:
+        qid, version = ref.split(".")
+        question = data.question(qid)
+        answer = data.run(qid, version).answer
+        if not (_appears(question.question, prompt) and _appears(answer, prompt)):
+            continue
+        rest = prompt
+        for form in _forms(question.reference):
+            rest = rest.replace(form, "")
+        (outside if _appears(answer, rest) else inside).append((len(answer), ref))
+    found = outside or inside
+    if not found:
+        raise MissingFixture(
+            "Ninguna respuesta de v1 o v2 coincide con este prompt. El juez simulado "
+            f"solo conoce esas 60 respuestas. Final del prompt:\n…{prompt[-400:]}"
+        )
+    return max(found)[1]
+
+
 def _openai_response(response: dict):
     """La respuesta HTTP de la API de OpenAI con `response` como contenido del mensaje."""
     import httpx
@@ -208,31 +237,8 @@ class CriteriaJudge(SimulatedJudge):
         return found[0]
 
     def run_ref(self, prompt: str) -> str:
-        """La ejecución evaluada: la pregunta y la respuesta están en el prompt.
-
-        La referencia también está en el prompt, y una respuesta buena puede ser idéntica
-        a ella (o contener otra respuesta más corta). Por eso se busca primero la respuesta
-        fuera de la referencia; si no aparece, es que la respuesta evaluada es la
-        referencia misma, y gana la más larga.
-        """
-        outside, inside = [], []
-        for ref in self.judgments:
-            qid, version = ref.split(".")
-            question = data.question(qid)
-            answer = data.run(qid, version).answer
-            if not (_appears(question.question, prompt) and _appears(answer, prompt)):
-                continue
-            rest = prompt
-            for form in _forms(question.reference):
-                rest = rest.replace(form, "")
-            (outside if _appears(answer, rest) else inside).append((len(answer), ref))
-        found = outside or inside
-        if not found:
-            raise MissingFixture(
-                "Ninguna respuesta de v1 o v2 coincide con este prompt. El juez de criterios "
-                f"solo conoce esas 60 respuestas. Final del prompt:\n…{prompt[-400:]}"
-            )
-        return max(found)[1]
+        """La ejecución evaluada (ver `find_run`)."""
+        return find_run(prompt, self.judgments)
 
     def _respond_openai(self, request):
         body = json.loads(request.content)

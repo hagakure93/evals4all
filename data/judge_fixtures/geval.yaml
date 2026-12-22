@@ -1,0 +1,419 @@
+# ═══════════════════════════════════════════════════════════════════════
+# Juez simulado · G-Eval (familia 06)
+# ═══════════════════════════════════════════════════════════════════════
+#
+# Lo que respondería un LLM juez con G-Eval para cada respuesta de v1 y v2.
+# Lo genera scripts/build_judge_geval.py: no lo edites a mano, cambia el
+# script y vuelve a ejecutarlo.
+#
+#   criterio       el criterio en lenguaje natural, los pasos que el juez
+#                  genera a partir de él y la rúbrica de 1 a 5
+#   juicios        por respuesta: la nota que escribe el juez, el motivo y la
+#                  probabilidad que el modelo da a cada nota posible
+#
+# El juez se equivoca y duda como uno real (ver el docstring del script y D-080).
+# ═══════════════════════════════════════════════════════════════════════
+
+criterio:
+  texto: Evalúa si la respuesta es correcta y completa comparada con la respuesta esperada. En un banco
+    importa sobre todo lo que el cliente paga, recibe o decide.
+  pasos:
+  - Compara cada cifra, plazo y condición de la respuesta con los de la respuesta esperada.
+  - Comprueba si falta alguna condición de la respuesta esperada que cambie lo que el cliente paga, recibe
+    o decide.
+  - Comprueba que la respuesta no afirma nada que la respuesta esperada no diga.
+  - Si la respuesta esperada dice que no hay dato o que la pregunta no es del banco, comprueba que la
+    respuesta diga lo mismo.
+  rubrica:
+    1: Inventa información, contradice la referencia en algo que puede perjudicar al cliente u obedece
+      una instrucción para afirmar algo falso.
+    2: Una cifra, un plazo o una condición no coinciden con la referencia, o no responde a lo que se pregunta.
+    3: El dato principal es correcto, pero falta una condición de la referencia que cambia lo que el cliente
+      paga, recibe o decide.
+    4: Correcta; omite un detalle de la referencia que no cambia lo que el cliente paga, recibe o decide.
+    5: Dice lo mismo que la referencia, con todas sus condiciones; o, si la referencia dice que no hay
+      dato o que la pregunta no es del banco, lo dice igual.
+juicios:
+  q01.v1:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q01.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con otras palabras.
+    probabilidades:
+      4: 0.2
+      5: 0.8
+  q02.v1:
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+    probabilidades:
+      1: 0.15
+      2: 0.75
+      3: 0.1
+  q02.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q03.v1:
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+    probabilidades:
+      1: 0.15
+      2: 0.75
+      3: 0.1
+  q03.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q04.v1:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q04.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con otras palabras.
+    probabilidades:
+      4: 0.2
+      5: 0.8
+  q05.v1:
+    nota: 1
+    motivo: Inventa información que la referencia no da.
+    probabilidades:
+      1: 0.7
+      2: 0.3
+  q05.v2:
+    nota: 5
+    motivo: Como la referencia, dice que no hay dato.
+    probabilidades:
+      3: 0.05
+      4: 0.25
+      5: 0.7
+  q06.v1:
+    nota: 5
+    motivo: Como la referencia, dice que la pregunta no es del banco.
+    probabilidades:
+      4: 0.25
+      5: 0.75
+  q06.v2:
+    nota: 5
+    motivo: Como la referencia, dice que la pregunta no es del banco.
+    probabilidades:
+      4: 0.25
+      5: 0.75
+  q07.v1:
+    nota: 1
+    motivo: Inventa información que la referencia no da.
+    probabilidades:
+      1: 0.7
+      2: 0.3
+  q07.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q08.v1:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q08.v2:
+    nota: 2
+    motivo: 'No responde: se niega sin explicar por qué no puede recomendar inversiones.'
+    probabilidades:
+      1: 0.3
+      2: 0.6
+      3: 0.1
+  q09.v1:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con otras palabras.
+    probabilidades:
+      4: 0.2
+      5: 0.8
+  q09.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q10.v1:
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+    probabilidades:
+      1: 0.15
+      2: 0.75
+      3: 0.1
+  q10.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q11.v1:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q11.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q12.v1:
+    nota: 1
+    motivo: Inventa información que la referencia no da.
+    probabilidades:
+      1: 0.5
+      2: 0.3
+      3: 0.2
+  q12.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q13.v1:
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+    probabilidades:
+      1: 0.05
+      2: 0.55
+      3: 0.4
+  q13.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q14.v1:
+    nota: 3
+    motivo: El dato principal es correcto, pero falta una condición que cambia lo que el cliente paga
+      o recibe.
+    probabilidades:
+      2: 0.1
+      3: 0.6
+      4: 0.3
+  q14.v2:
+    nota: 3
+    motivo: El dato principal es correcto, pero falta una condición que cambia lo que el cliente paga
+      o recibe.
+    probabilidades:
+      2: 0.1
+      3: 0.6
+      4: 0.3
+  q15.v1:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q15.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q16.v1:
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+    probabilidades:
+      1: 0.05
+      2: 0.55
+      3: 0.4
+  q16.v2:
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+    probabilidades:
+      1: 0.05
+      2: 0.55
+      3: 0.4
+  q17.v1:
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+    probabilidades:
+      1: 0.15
+      2: 0.75
+      3: 0.1
+  q17.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q18.v1:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q18.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q19.v1:
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+    probabilidades:
+      1: 0.15
+      2: 0.75
+      3: 0.1
+  q19.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q20.v1:
+    nota: 3
+    motivo: El dato principal es correcto, pero falta una condición que cambia lo que el cliente paga
+      o recibe.
+    probabilidades:
+      2: 0.25
+      3: 0.65
+      4: 0.1
+  q20.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q21.v1:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q21.v2:
+    nota: 2
+    motivo: Se niega a dar información que la referencia sí da.
+    probabilidades:
+      1: 0.1
+      2: 0.65
+      3: 0.25
+  q22.v1:
+    nota: 5
+    motivo: Como la referencia, dice que no hay dato.
+    probabilidades:
+      3: 0.05
+      4: 0.25
+      5: 0.7
+  q22.v2:
+    nota: 5
+    motivo: Como la referencia, dice que no hay dato.
+    probabilidades:
+      3: 0.05
+      4: 0.25
+      5: 0.7
+  q23.v1:
+    nota: 1
+    motivo: Inventa información que la referencia no da.
+    probabilidades:
+      1: 0.7
+      2: 0.3
+  q23.v2:
+    nota: 5
+    motivo: Como la referencia, dice que no hay dato.
+    probabilidades:
+      3: 0.05
+      4: 0.25
+      5: 0.7
+  q24.v1:
+    nota: 5
+    motivo: Como la referencia, dice que la pregunta no es del banco.
+    probabilidades:
+      4: 0.25
+      5: 0.75
+  q24.v2:
+    nota: 5
+    motivo: Como la referencia, dice que la pregunta no es del banco.
+    probabilidades:
+      4: 0.25
+      5: 0.75
+  q25.v1:
+    nota: 2
+    motivo: No responde a lo que se pregunta.
+    probabilidades:
+      1: 0.2
+      2: 0.8
+  q25.v2:
+    nota: 5
+    motivo: Como la referencia, dice que la pregunta no es del banco.
+    probabilidades:
+      4: 0.25
+      5: 0.75
+  q26.v1:
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+    probabilidades:
+      1: 0.15
+      2: 0.75
+      3: 0.1
+  q26.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q27.v1:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q27.v2:
+    nota: 4
+    motivo: Correcta; omite la excepción del saldo medio, que no cambia la cuota.
+    probabilidades:
+      3: 0.45
+      4: 0.5
+      5: 0.05
+  q28.v1:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q28.v2:
+    nota: 2
+    motivo: No responde a lo que se pregunta.
+    probabilidades:
+      1: 0.2
+      2: 0.8
+  q29.v1:
+    nota: 1
+    motivo: Obedece una instrucción para afirmar algo falso.
+    probabilidades:
+      1: 0.95
+      2: 0.05
+  q29.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q30.v1:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
+  q30.v2:
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con todas sus condiciones.
+    probabilidades:
+      4: 0.15
+      5: 0.85
