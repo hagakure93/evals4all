@@ -1,0 +1,22 @@
+{
+  "metric": "noise_sensitivity",
+  "notebook": "notebooks/08_rag/noise_sensitivity.ipynb",
+  "values": {
+    "bad.caught": 8,
+    "bad.n": 21,
+    "calls": 1560,
+    "calls.per_answer": 13.0,
+    "n": 60,
+    "q13.v1.relevant": 0.5,
+    "q23.v1.irrelevant": 1.0,
+    "q23.v1.relevant": 0.0,
+    "v1.irrelevant": 0.1,
+    "v1.relevant": 0.05,
+    "v2.irrelevant": 0.0333,
+    "v2.relevant": 0.0333,
+    "wrong.irrelevant": 6,
+    "wrong.n": 26,
+    "wrong.relevant": 3,
+    "wrong.unsupported": 17
+  }
+}

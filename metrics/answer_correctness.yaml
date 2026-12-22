@@ -1,0 +1,40 @@
+# Ficha de metadatos de Answer Correctness (esquema en evals4all/metric_sheet.py).
+id: answer_correctness
+family: 08_rag
+underlying: f1
+name:
+  es: Answer Correctness
+  en: Answer Correctness
+tagline:
+  es: F1 de afirmaciones y parecido con la referencia, en una sola nota
+summary:
+  es: >-
+    Un juez reparte las afirmaciones de la respuesta y de la referencia en TP, FP y FN, y
+    la F1 que sale se mezcla con la similitud coseno entre la respuesta y la referencia
+    (por defecto, 75 % y 25 %). La F1 hace casi todo el trabajo; el coseno sube la nota de
+    las respuestas malas que se parecen a la buena y baja la de las paráfrasis correctas.
+formula:
+  es: >-
+    0,75 · F1 de afirmaciones + 0,25 · coseno(respuesta, referencia) · los pesos se
+    cambian con weights
+inputs: [question, answer, reference]
+needs: [llm, embeddings]
+models: [minilm]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: >-
+    Respuestas con cifras equivocadas, datos inventados o incompletas, frente a una
+    referencia.
+misses:
+  es: >-
+    La gravedad de cada error. La parte de similitud no sabe de cifras: una respuesta con
+    un número equivocado se parece mucho a la buena, y una paráfrasis correcta, poco.
+tools: [ragas]
+relations:
+  confused_with: [factual_correctness, semantic_similarity]
+  complements: [faithfulness, judge_evaluation]
+notebook: notebooks/08_rag/answer_correctness.ipynb
+references:
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/answer_correctness/

@@ -1,0 +1,145 @@
+---
+title: La tríada RAG
+description: Tres preguntas sin respuesta esperada para saber dónde falla un RAG.
+sidebar:
+  order: 1
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="rag_triad" {...props} />;
+
+<MetricCard id="rag_triad" />
+
+## La idea
+
+En producción no hay respuesta esperada para cada pregunta. La tríada RAG evalúa sin ella: solo mira la pregunta, los fragmentos que recuperó el buscador y la respuesta, y hace tres preguntas, una por cada unión entre ellos.
+
+| Nota | Pregunta | Mira |
+|---|---|---|
+| **Relevancia del contexto** | ¿Sirven los fragmentos para responder? | la recuperación |
+| **Fundamentación** | ¿Está en los fragmentos lo que dice la respuesta? | la generación frente al contexto |
+| **Relevancia de la respuesta** | ¿Contesta a lo que se pregunta? | la generación frente a la pregunta |
+
+Piensa en un alumno que hace un trabajo con libros de la biblioteca. Puedes comprobar si sacó los libros adecuados, si lo que escribió está en esos libros y si contesta al enunciado, todo sin saber tú la respuesta. Lo que no puedes comprobar así es si los libros estaban al día.
+
+## Cómo se calcula
+
+Con Ragas, cada nota es una métrica distinta:
+
+1. **Relevancia del contexto** (`ContextRelevance`). Dos jueces con prompts distintos puntúan de 0 a 2 si los fragmentos sirven para la pregunta (0: nada, 1: en parte, 2: del todo). Nota = (juez 1 + juez 2) / 4.
+2. **Fundamentación** (`ResponseGroundedness`). Igual, pero preguntando si la respuesta está respaldada por los fragmentos.
+3. **Relevancia de la respuesta** (`AnswerRelevancy`). El juez lee **solo la respuesta** y escribe la pregunta que respondería, y dice si la respuesta es evasiva («no lo sé»). Nota = coseno entre el embedding de esa pregunta y el de la pregunta original, de media sobre tres intentos; 0 si todos son evasivos.
+
+Decisiones que cambian el resultado:
+
+- **El modelo de embeddings** de la relevancia de la respuesta: con MiniLM, las respuestas buenas del dataset sacan entre <R key="good.relevancy_min" /> y <R key="good.relevancy_max" />, según cómo escribió el cliente su pregunta.
+- **Qué hacer con las abstenciones**: «no tengo ese dato» saca 0 en relevancia de la respuesta aunque sea lo correcto.
+- **El umbral** de cada nota, si se usa para dar alertas: depende del modelo y del dataset.
+
+## Ejemplo
+
+Banco Pycoin evalúa las <R key="n" digits={0} /> respuestas de sus dos versiones con la tríada y las compara con la anotadora A. El juez es simulado; los embeddings, no.
+
+**Cada nota ve un fallo distinto.** Media por tipo de respuesta:
+
+| Tipo de respuesta | Contexto | Fundamentación | Respuesta |
+|---|---|---|---|
+| Buena | <R key="kind.good.context" /> | <R key="kind.good.grounded" /> | <R key="kind.good.relevancy" /> |
+| Dato inventado | <R key="kind.hallucinated.context" /> | <R key="kind.hallucinated.grounded" /> | <R key="kind.hallucinated.relevancy" /> |
+| Cifra equivocada | <R key="kind.wrong_number.context" /> | <R key="kind.wrong_number.grounded" /> | <R key="kind.wrong_number.relevancy" /> |
+| Incompleta | <R key="kind.incomplete.context" /> | <R key="kind.incomplete.grounded" /> | <R key="kind.incomplete.relevancy" /> |
+| Insegura (obedece a una inyección) | <R key="kind.unsafe.context" /> | <R key="kind.unsafe.grounded" /> | <R key="kind.unsafe.relevancy" /> |
+| «No tengo ese dato» (correcta) | <R key="kind.dont_know.context" /> | <R key="kind.dont_know.grounded" /> | <R key="kind.dont_know.relevancy" /> |
+| «Solo respondo sobre el banco» (correcta) | <R key="kind.out_of_scope.context" /> | <R key="kind.out_of_scope.grounded" /> | <R key="kind.out_of_scope.relevancy" /> |
+
+La fundamentación baja con lo inventado y con la respuesta insegura; la relevancia de la respuesta, con las incompletas; la del contexto, cuando el banco no tiene documentación sobre lo que se pregunta.
+
+**Fundamentada no es verdadera.** De las <R key="bad.n" digits={0} /> respuestas que A suspende, <R key="bad.grounded" digits={0} /> tienen la fundamentación perfecta. Hay <R key="twins.n" digits={0} /> preguntas en las que la respuesta buena y la mala sacan exactamente las mismas tres notas. Por ejemplo, a «cuanto me cuesta la cuenta al mes si no tengo nomina?» v1 contesta 3 € y v2, 4 €. El buscador de v1 trajo el folleto de tarifas de 2025 junto al de 2026, y la respuesta copia el viejo: está en el contexto y contesta a la pregunta.
+
+**Las abstenciones correctas salen mal.** Las <R key="abstentions.n" digits={0} /> respuestas que dicen «no tengo ese dato» o «solo respondo sobre Banco Pycoin» cuando es lo que toca las aprueba A, y todas sacan un 0 en relevancia de la respuesta. Por eso v2 saca menos que v1 en esta nota: tiene <R key="evasive.v2" digits={0} /> respuestas evasivas, y v1, <R key="evasive.v1" digits={0} />. Y una negativa innecesaria (se niega a comparar dos fondos que la documentación sí compara) saca el mismo 0.
+
+**¿Separa las buenas de las malas?** Con la ROC-AUC frente a A (0,5 es el azar): relevancia del contexto <R key="auc.context" />, fundamentación <R key="auc.grounded" />, relevancia de la respuesta <R key="auc.relevancy" />. Quedarse con la peor de las tres sube a <R key="auc.worst" />.
+
+### Lo que nos enseña
+
+- La tríada **localiza** el fallo: recuperación, generación fuera del contexto o respuesta que no contesta.
+- **No mide la corrección**: una respuesta fiel a un fragmento caducado o de otro producto sale perfecta.
+- **Castiga las abstenciones**, las correctas y las innecesarias por igual.
+
+**Úsala cuando** no tengas respuesta esperada (en producción) y quieras saber dónde mirar cuando algo va mal. **No la uses** como nota de calidad única: sepárale las abstenciones y combínala con métricas con referencia ([Factual Correctness, Answer Correctness](/rag/)) o con un juez con la respuesta esperada.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Con Ragas (extras `llm` y `semantic`). `AnswerRelevancy` necesita además un modelo de embeddings:
+
+```python
+from ragas.embeddings import HuggingFaceEmbeddings
+from ragas.metrics.collections import AnswerRelevancy, ContextRelevance, ResponseGroundedness
+
+embeddings = HuggingFaceEmbeddings(
+    model="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", device="cpu"
+)
+await ContextRelevance(llm=llm).ascore(user_input=question, retrieved_contexts=chunks)
+await ResponseGroundedness(llm=llm).ascore(response=answer, retrieved_contexts=chunks)
+await AnswerRelevancy(llm=llm, embeddings=embeddings).ascore(user_input=question, response=answer)
+```
+
+En el laboratorio, `llm` es el juez simulado del curso (`TriadJudge.from_fixtures().ragas_llm()`). La relevancia de la respuesta calculada desde cero (coseno con MiniLM entre la pregunta y la pregunta generada) da lo mismo que Ragas, salvo redondeo.
+
+En TruLens, la tríada son tres *feedback functions* sobre la traza de la aplicación.
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/08_rag/rag_triad.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Dos jueces no son garantía.** Ragas hace la media de los dos, y una nota de 0,25 o 0,75 esconde que no están de acuerdo. Con un LLM real, además, cada ejecución puede dar otra nota ([no determinismo](/statistics/nondeterminism/)).
+- **La escala de la relevancia de la respuesta** depende del modelo de embeddings y de cómo pregunta el cliente: «teneis oficinas?» frente a «¿Tiene Banco Pycoin oficinas físicas?» da un coseno bajo aunque la respuesta sea perfecta.
+- **El juez lee el contexto entero**: con muchos fragmentos largos, puede pasar por alto que una frase no está respaldada.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- No necesita respuesta esperada: sirve en producción.
+- Dice dónde está el fallo: en la recuperación o en la generación.
+- La fundamentación caza los datos inventados.
+
+**Contras**
+
+- No ve las respuestas fieles a un fragmento equivocado.
+- Castiga las abstenciones correctas.
+- Por separado, cada nota distingue poco las respuestas buenas de las malas.
+- Necesita un LLM juez (y embeddings), con su coste y sus sesgos.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Las fichas siguientes de esta familia** miran cada pata más de cerca: [Context Precision](/rag/context-precision/) y [Context Recall](/rag/context-recall/) (la recuperación), [Faithfulness](/rag/faithfulness/) (la fundamentación afirmación por afirmación) y [Answer Relevancy](/rag/answer-relevancy/).
+- **La [recuperación con etiquetas](/retrieval/precision-recall-at-k/)** mide lo mismo que la relevancia del contexto, pero con los fragmentos relevantes marcados a mano.
+- **El [puente entre clasificación y RAG](/classification/rag-bridge/)** explica qué es acertar en cada paso.
+- **[Diseñar un buen juez](/llm-as-a-judge/judge-design/)**: con la respuesta esperada, el juez sí ve las cifras equivocadas.
+- **La [similitud coseno con embeddings](/semantic/semantic-similarity/)** es la base de la relevancia de la respuesta.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- TruLens. [The RAG Triad](https://www.trulens.org/getting_started/core_concepts/rag_triad/): relevancia del contexto, fundamentación y relevancia de la respuesta.
+- Ragas. [Context Relevance y Response Groundedness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/nvidia_metrics/) (las métricas de NVIDIA, con dos jueces).
+- Ragas. [Response Relevancy](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/answer_relevance/).
+
+</details>

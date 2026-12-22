@@ -1,0 +1,32 @@
+{
+  "metric": "inter_annotator_agreement",
+  "notebook": "notebooks/12_estadistica/inter_annotator_agreement.ipynb",
+  "values": {
+    "A.p": 0.0192,
+    "A.v1": 14,
+    "A.v2": 25,
+    "B.p": 0.0002,
+    "B.v1": 16,
+    "B.v2": 29,
+    "agree": 52,
+    "agreement": 0.8667,
+    "alpha.three": 0.5556,
+    "alpha.two": 0.6852,
+    "both_fail": 14,
+    "both_pass": 38,
+    "c.labelled": 40,
+    "chance": 0.575,
+    "disagree": 8,
+    "disagree.incomplete": 5,
+    "fleiss": 0.4976,
+    "kappa": 0.6863,
+    "kappa.high": 0.8794,
+    "kappa.low": 0.479,
+    "lenient.p": 0.0703,
+    "n": 60,
+    "only_a": 1,
+    "only_b": 7,
+    "paradox.balanced": 0.8,
+    "paradox.skewed": 0.4444
+  }
+}

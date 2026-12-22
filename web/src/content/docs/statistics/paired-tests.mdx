@@ -1,0 +1,170 @@
+---
+title: Tests pareados
+description: v2 saca más nota que v1 en las mismas preguntas, ¿es una mejora real o es ruido?
+sidebar:
+  order: 3
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="paired_tests" {...props} />;
+
+<MetricCard id="paired_tests" />
+
+## La idea
+
+Has cambiado el prompt y v2 aprueba más preguntas que v1. Antes de celebrarlo, la pregunta es si la mejora es real o si con otras preguntas parecidas podría haber salido al revés. Un **test estadístico** responde a eso, y el bueno depende de cómo se ha evaluado. Si las dos versiones han respondido a **las mismas preguntas**, hay que compararlas **pregunta a pregunta**.
+
+Piensa en unas zapatillas nuevas que prometen hacerte correr más rápido. Podrías comparar tus tiempos con ellas con los de otros corredores con las viejas, pero las diferencias entre personas taparían el efecto de las zapatillas. Es mejor correr tú mismo con las dos, en el mismo recorrido: cada vuelta se compara consigo misma y lo que cambia es solo el calzado. Con un dataset pasa igual: hay preguntas fáciles y difíciles, y comparar cada pregunta consigo misma quita esa variación.
+
+{/* TODO animación (fase 2): tabla 2×2 en la que las preguntas en las que coinciden se apagan y solo quedan las discrepancias, que caen como monedas. */}
+
+## Cómo se calcula
+
+**Con aprobado o suspenso: McNemar.** Se cruzan los resultados de cada pregunta en una tabla de 2 × 2. Las preguntas en las que las dos versiones coinciden no dicen nada sobre cuál es mejor; solo cuentan las **discrepancias**: b, las que aprueba v1 y suspende v2, y c, al revés. Si las dos fueran igual de buenas, cada discrepancia sería cara o cruz. La versión **exacta** es un test binomial sobre b de b + c; la aproximada usa
+
+```
+χ²  =  (|b − c| − 1)²  /  (b + c)
+```
+
+**Con puntuaciones.** Cada pregunta da una diferencia d = v2 − v1, y se comprueba si esas diferencias se alejan de 0 más de lo que daría el azar:
+
+- **Test de signos:** cuenta cuántas veces mejora y cuántas empeora, sin mirar cuánto. Es McNemar para puntuaciones.
+- **Wilcoxon de rangos con signo:** ordena las diferencias por su tamaño, sin el signo, y suma los rangos de las que son positivas. Mira el signo y, en parte, el tamaño.
+- **Permutación pareada:** si las versiones fueran intercambiables, el signo de cada diferencia sería cara o cruz. Se cambian signos al azar miles de veces y se cuenta cuántas veces la media sale tan lejos de 0 como la real.
+- **Bootstrap de las diferencias:** un [intervalo de confianza](/statistics/confidence-intervals/) para la mejora media. Si no incluye el 0, la mejora es significativa.
+
+El resultado de un test es un **p-valor**: la probabilidad de ver una diferencia tan grande, o más, **si las dos versiones fueran igual de buenas**. Por convención, si es menor que 0,05 se dice que la diferencia es significativa. No es la probabilidad de que v2 sea mejor, ni dice cuánto mejor es.
+
+Decisiones que cambian el resultado:
+
+- **La métrica.** Aprobado o suspenso y una puntuación como el F1 de tokens pueden llevar a conclusiones distintas, porque miden cosas distintas.
+- **El test.** Con pocas discrepancias, McNemar exacto mejor que la aproximación. Wilcoxon y la permutación aprovechan el tamaño de las diferencias; el test de signos, no.
+- **Decidirlo antes de mirar.** Probar tests o métricas hasta que uno salga significativo invalida el p-valor.
+
+## Ejemplo
+
+v1 y v2 de Banco Pycoin han respondido a las mismas 30 preguntas, y la anotadora A ha aprobado o suspendido cada respuesta. v1 aprueba <R key="v1.passed" digits={0} /> y v2, <R key="v2.passed" digits={0} />. Cruzando los resultados:
+
+| | v2 aprueba | v2 suspende |
+|---|---|---|
+| **v1 aprueba** | <R key="both" digits={0} /> | <R key="only_v1" digits={0} /> |
+| **v1 suspende** | <R key="only_v2" digits={0} /> | <R key="neither" digits={0} /> |
+
+Hay <R key="only_v2" digits={0} /> discrepancias a favor de v2 y <R key="only_v1" digits={0} /> a favor de v1. Si fuera cara o cruz, un reparto así de desigual saldría pocas veces: McNemar exacto da p = <R key="mcnemar.p" digits={3} /> (con χ², <R key="mcnemar.chi2.p" digits={3} />). La mejora es significativa: de <R key="labels.diff" percent digits={0} /> en la tasa de aprobados, con un intervalo del 95 % que va de <R key="labels.diff.low" percent digits={0} /> a <R key="labels.diff.high" percent digits={0} />. Muy incierta en el tamaño, pero claramente por encima de 0.
+
+**Con el F1 de tokens, la conclusión cambia.** El F1 medio sube de <R key="f1.v1" digits={2} /> a <R key="f1.v2" digits={2} />: v2 mejora en <R key="f1.better" digits={0} /> preguntas, empeora en <R key="f1.worse" digits={0} /> y empata en <R key="f1.ties" digits={0} />. Pero ningún test lo ve significativo:
+
+| Test | p-valor |
+|---|---|
+| Signos | <R key="f1.sign.p" digits={3} /> |
+| Wilcoxon | <R key="f1.wilcoxon.p" digits={3} /> |
+| Permutación | <R key="f1.permutation.p" digits={3} /> |
+
+y el intervalo de la mejora media (<R key="f1.diff.low" digits={2} /> a <R key="f1.diff.high" digits={2} />) incluye el 0. El F1 de tokens mide parecido con la referencia, no si la respuesta es correcta, y castiga a v2 cuando parafrasea ([Exact Match y F1](/lexical/exact-match/)).
+
+**¿Y si se ignora que las preguntas son las mismas?** Un test de dos proporciones independientes da p = <R key="unpaired.p" digits={4} />, mucho más pequeño. No es que sea mejor: **no es válido** aquí. Supone que los resultados de v1 y v2 son independientes, y en este dataset tienen correlación **negativa** (<R key="labels.correlation" digits={2} />): v2 arregla justo lo que v1 fallaba. Con correlación negativa, el test de dos grupos subestima el ruido y se fía demasiado.
+
+Lo habitual es lo contrario: dos versiones parecidas aciertan y fallan casi las mismas preguntas. Simulando dos versiones con un 80 % y un 85 % de aciertos, que coinciden en la mayoría de preguntas, ¿cuántas veces detecta cada test la mejora?
+
+| Preguntas | McNemar (pareado) | Dos grupos |
+|---|---|---|
+| 100 | <R key="sim.similar.100.paired" percent digits={0} /> | <R key="sim.similar.100.unpaired" percent digits={0} /> |
+| 200 | <R key="sim.similar.200.paired" percent digits={0} /> | <R key="sim.similar.200.unpaired" percent digits={0} /> |
+| 400 | <R key="sim.similar.400.paired" percent digits={0} /> | <R key="sim.similar.400.unpaired" percent digits={0} /> |
+
+Con versiones parecidas, ignorar el emparejamiento tira por la borda casi toda la potencia. Y con dos versiones igual de buenas que aciertan preguntas distintas, el de dos grupos da falsos positivos en el <R key="sim.null.30.unpaired" percent digits={0} /> de las evaluaciones de 30 preguntas, por encima del 5 % prometido; McNemar, en el <R key="sim.null.30.paired" percent digits={0} />.
+
+### Lo que nos enseña
+
+- **Acierta** al separar una mejora real del ruido cuando las dos versiones responden a las mismas preguntas.
+- **Engaña** si se ignora el emparejamiento (en un sentido o en otro), si se prueban tests hasta que uno salga, o si se confunde «significativo» con «importante».
+- La misma comparación puede ser significativa con una métrica y no con otra: el test responde sobre la métrica, no sobre la calidad.
+
+**Úsalo cada vez que compares dos versiones**: evalúalas sobre las mismas preguntas, compara pregunta a pregunta con McNemar o Wilcoxon, y da la mejora con su intervalo. El p-valor solo dice si se distingue del ruido.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/stats`):
+
+```python
+from evals4all.stats import (
+    bootstrap_ci, mcnemar_test, paired_permutation_test, sign_test, wilcoxon_test,
+)
+
+mcnemar_test(b=4, c=15)  # exacto; exact=False para la versión χ²
+diff = scores_v2 - scores_v1  # una diferencia por pregunta
+sign_test(diff)
+wilcoxon_test(diff)  # aproximación normal, con corrección por empates
+paired_permutation_test(diff)
+bootstrap_ci(diff)  # intervalo para la mejora media
+```
+
+Con `scipy` y `statsmodels`:
+
+```python
+from scipy import stats
+from statsmodels.stats.contingency_tables import mcnemar
+
+stats.binomtest(4, 4 + 15)  # McNemar exacto y test de signos
+mcnemar([[10, 4], [15, 1]])  # la tabla 2 × 2 entera
+stats.wilcoxon(diff, method="approx")
+stats.permutation_test((diff,), np.mean, permutation_type="samples")
+```
+
+`scipy.stats.wilcoxon` usa por defecto el método exacto con 50 diferencias o menos, pero con empates o ceros, como en el ejemplo, ese p-valor ya no es exacto. Ahí conviene la aproximación normal, que coincide con la del curso (<R key="f1.wilcoxon.p" digits={3} />). `scipy.stats.permutation_test` calcula el p bilateral como el doble de la cola más pequeña, así que puede diferir un poco del curso.
+
+El laboratorio lo calcula todo y simula cuándo ayuda emparejar y cuándo no: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/12_estadistica/paired_tests.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Un p-valor < 0,05 no es una prueba.** Una de cada veinte comparaciones sin ninguna diferencia real sale «significativa». Si comparas muchas versiones o muchos segmentos, alguna saldrá por azar.
+- **El emparejamiento tiene que ser real:** la misma pregunta, con el mismo contexto, en las dos versiones.
+- **Suponen preguntas independientes.** Con [varias ejecuciones por pregunta](/statistics/nondeterminism/), el test se hace sobre la pregunta, no sobre cada ejecución.
+- **Las etiquetas tienen ruido.** Si el juez o el anotador se equivoca, el test compara sus juicios, no la verdad.
+- **McNemar exacto es conservador:** con pocas discrepancias, se equivoca menos del 5 % prometido y pierde algo de potencia.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Separan una mejora real del ruido con las preguntas que ya tienes.
+- Con versiones parecidas, necesitan muchas menos preguntas que un test de dos grupos.
+- McNemar y el test de signos se calculan a mano; la permutación y el bootstrap valen para cualquier métrica.
+
+**Contras**
+
+- Solo valen si las dos versiones responden a las mismas preguntas.
+- El p-valor no dice cuánto mejora ni si la mejora importa.
+- Comparar muchas versiones o segmentos multiplica los falsos positivos.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Parten de** los [intervalos de confianza](/statistics/confidence-intervals/): el bootstrap de las diferencias da la mejora con su intervalo.
+- **Se planifican con** el [tamaño de muestra](/statistics/sample-size/): sus fórmulas de dos grupos son una cota prudente cuando las versiones son parecidas.
+- **Dependen de** la métrica: con [Exact Match y F1](/lexical/exact-match/) y con aprobado o suspenso, la misma comparación da conclusiones distintas.
+- **Llevan a** las [comparaciones múltiples y por segmentos](/statistics/multiple-comparisons/): con muchos tests, alguno sale significativo por azar.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- McNemar (1947). [Note on the sampling error of the difference between correlated proportions or percentages](https://doi.org/10.1007/BF02295996). *Psychometrika*: el test de McNemar.
+- Miller (2024). [Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations](https://arxiv.org/abs/2411.00640): análisis pareado para comparar modelos de lenguaje sobre las mismas preguntas.
+- [Documentación de `scipy.stats.wilcoxon`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.wilcoxon.html).
+
+</details>

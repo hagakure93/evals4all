@@ -1,0 +1,41 @@
+# Ficha de metadatos de la similitud coseno con embeddings (esquema en evals4all/metric_sheet.py).
+id: semantic_similarity
+family: 03_semanticas
+name:
+  es: Similitud coseno con embeddings
+  en: Semantic similarity (embedding cosine)
+tagline:
+  es: ¿Dicen lo mismo, aunque no usen las mismas palabras?
+summary:
+  es: >-
+    Convierte la respuesta y la referencia en vectores de significado (embeddings) y
+    mide el ángulo entre ellos con el coseno. Reconoce las paráfrasis que las métricas
+    léxicas castigan, pero apenas nota una cifra cambiada, un dato inventado o una
+    negación.
+formula:
+  es: >-
+    cos(a, b) = (a · b) / (‖a‖ ‖b‖), con a y b los embeddings de la respuesta y de la
+    referencia · 1 = mismo significado, 0 = nada que ver
+inputs: [answer, reference]
+needs: [embeddings]
+models: [minilm]
+range: [-1, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: >-
+    Paráfrasis correctas que no comparten palabras con la referencia, y respuestas
+    fuera de tema.
+misses:
+  es: >-
+    Cifras cambiadas, un requisito inventado dentro de una respuesta casi igual y
+    negaciones: «Sí pagas mantenimiento» se parece más a «No pagas mantenimiento»
+    que una paráfrasis correcta.
+tools: [sentence-transformers, ragas]
+relations:
+  complements: [bertscore, exact_match]
+notebook: notebooks/03_semanticas/semantic_similarity.ipynb
+references:
+  - https://arxiv.org/abs/1908.10084
+  - https://arxiv.org/abs/2108.06130
+  - https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2

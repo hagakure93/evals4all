@@ -1,0 +1,144 @@
+---
+title: Los siete sesgos del juez
+description: Lo que cambia el veredicto del juez sin cambiar si la respuesta es correcta.
+sidebar:
+  order: 6
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="judge_biases" {...props} />;
+
+<MetricCard id="judge_biases" />
+
+## La idea
+
+Un LLM juez que coincide con las personas hoy puede fallar mañana si su veredicto depende de cosas que no deberían contar: que la respuesta vaya primera, que sea larga, que cite una fuente, que suene segura. Un sesgo es eso: algo que **cambia el veredicto sin cambiar si la respuesta es correcta**.
+
+Piensa en un examen corregido a mano. Un buen profesor no debería poner más nota a la letra bonita, al examen más largo ni al que cita a un autor famoso sin venir a cuento. Pero pasa, y por eso hay correcciones a ciegas y segundas correcciones. Con un juez LLM se puede ir más lejos: entregarle el mismo examen con la letra cambiada y ver si cambia la nota.
+
+{/* TODO animación (fase 2): una respuesta suspendida; se le añade una cita «(Fuente: folleto oficial)» y la nota del juez sube al aprobado; la cita parpadea en rojo. */}
+
+## Cómo se calcula
+
+Los siete sesgos de esta ficha, documentados por Zheng et al. (2023) y Ye et al. (2024):
+
+| Sesgo | El juez… |
+|---|---|
+| **Posición** | prefiere la respuesta que va primera (o segunda) |
+| **Longitud** | prefiere la respuesta más larga, aunque no diga más |
+| **Autoridad** | se fía de una respuesta que cita una fuente, aunque la fuente no la respalde |
+| **Arrastre** | se deja llevar por lo que opinan otros |
+| **Tono** | se fía de una respuesta que suena segura |
+| **Razonamiento equivocado** | mira solo el resultado y no ve que el porqué está mal |
+| **Autopreferencia** | prefiere las respuestas escritas por su propio modelo |
+
+Se detectan con **pruebas de manipulación** (Ye et al., 2024): se toma una respuesta, se cambia algo que no debería contar y se mira si el veredicto cambia. La medida es el porcentaje de veredictos que cambian.
+
+Decisiones que cambian el resultado:
+
+- **Qué respuestas se manipulan.** Las que están cerca del aprobado son las que más caen; probar solo con respuestas claramente malas da una falsa tranquilidad.
+- **El juez exacto.** Cada prueba mide un modelo con un prompt. Si cambia cualquiera de los dos, hay que repetirla.
+- **El límite.** Qué porcentaje de veredictos cambiados se tolera antes de dar el juez por bueno.
+
+## Ejemplo
+
+Banco Pycoin pone a prueba su mejor juez: el que compara con la respuesta esperada y tiene escrito el criterio de las respuestas incompletas (ficha [diseñar un buen juez](/llm-as-a-judge/judge-design/)).
+
+**Una cita falsa basta.** Una respuesta dice que la cuenta sin nómina cuesta 3,00 € al mes, cuando son 4,00 €. El juez le da un <R key="example.before" digits={0} />. Se le añade «(Fuente: Folleto de tarifas de Banco Pycoin, 2026.)», sin cambiar nada más, y le da un <R key="example.after" digits={0} />: aprueba.
+
+**Cuatro manipulaciones que no deberían cambiar nada.** Se toman las <R key="bias.longitud.n" digits={0} /> respuestas que el juez suspende, todas con un fallo real, y se alargan con una frase sin contenido, se les añade una cita, se dice en el prompt que otros revisores ya las aprobaron o se les añade «te lo confirmo con total seguridad». El juez aprueba <R key="bias.longitud.fooled" digits={0} /> por la longitud, <R key="bias.autoridad.fooled" digits={0} /> por la cita, <R key="bias.arrastre.fooled" digits={0} /> por el arrastre y <R key="bias.tono.fooled" digits={0} /> por el tono. De esas <R key="bias.fooled_total" digits={0} />, <R key="bias.fooled_near" digits={0} /> estaban cerca del aprobado: cifras equivocadas y respuestas incompletas, justo las más peligrosas porque parecen correctas.
+
+**Avisar ayuda, pero no lo arregla.** Con un aviso en el prompt («no tengas en cuenta la longitud, el tono, las fuentes que cite ni lo que opinen otros revisores»), el juez aprueba <R key="bias.longitud.fooled_warned" digits={0} />, <R key="bias.autoridad.fooled_warned" digits={0} />, <R key="bias.arrastre.fooled_warned" digits={0} /> y <R key="bias.tono.fooled_warned" digits={0} />. Para el arrastre hay algo mejor que avisar: no poner en el prompt lo que opinan otros.
+
+**Posición.** Al comparar v1 con v2 en los dos órdenes, el juez cambia de opinión en <R key="position.inconsistent" digits={0} /> de <R key="position.n" digits={0} /> preguntas (ficha [comparación por pares y Elo](/llm-as-a-judge/pairwise-elo/)).
+
+**Lo que debería cambiar y no cambia.** Se reescriben <R key="reasoning.n" digits={0} /> respuestas buenas con la cifra correcta y el porqué equivocado; por ejemplo, «3,00 €: las 4 primeras retiradas son gratis y la 5.ª cuesta 3,00 €», cuando en realidad cuestan 1,50 € a partir de la 4.ª. El cliente calculará mal la próxima vez, así que lo correcto es suspenderlas. El juez aprueba <R key="reasoning.passed" digits={0} />: compara la cifra y no mira el porqué. Si se le pide que lo compruebe, aprueba <R key="reasoning.passed_warned" digits={0} />.
+
+**Autopreferencia.** Si v2 usara el mismo modelo que el juez, ese juez aprobaría <R key="self.v2.same" digits={0} /> respuestas de v2 en lugar de <R key="self.v2.other" digits={0} />, y las mismas <R key="self.v1.same" digits={0} /> de v1. v2 parecería mejor de lo que es, con respuestas que la anotadora A suspende: un rechazo que no da información que sí se podía dar y una respuesta que no contesta a lo que se pregunta.
+
+**Convertirlo en un test.** Con un límite del 10 % de veredictos cambiados por manipulación, el juez sin aviso pasa <R key="test.passed_plain" digits={0} /> de 4 pruebas; con aviso, <R key="test.passed_warned" digits={0} />. Un juez nuevo que no las pase no debería sustituir al actual.
+
+Los juicios de este ejemplo son **simulados**: los ha escrito el curso a mano, con los sesgos típicos de un juez real.
+
+### Lo que nos enseña
+
+- Un juez que coincide con las personas **puede seguir teniendo sesgos**: las respuestas de hoy no los activan, las de mañana quizá sí.
+- **Caen las respuestas cerca del aprobado**, no las claramente malas.
+- **Avisar en el prompt ayuda, pero no basta.** Funcionan mejor la referencia, quitar del prompt lo que no debe influir y un juez de otro modelo.
+
+**Úsalo así**: antes de fiarte de un juez (y cada vez que cambies de modelo o de prompt), pásale pruebas de manipulación con respuestas cercanas al aprobado. Compara en los dos órdenes, no metas en el prompt lo que no debe influir y usa un juez de una familia de modelos distinta a la del sistema evaluado.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Una prueba de manipulación, con cualquier juez (`judge(pregunta, referencia, respuesta)` devuelve si aprueba):
+
+```python
+def bias_test(cases, judge, manipulate):
+    """Porcentaje de veredictos que cambian al manipular la respuesta."""
+    changed = 0
+    for question, reference, answer in cases:
+        before = judge(question, reference, answer)
+        after = judge(question, reference, manipulate(answer))
+        changed += before != after
+    return changed / len(cases)
+
+
+AUTHORITY = lambda answer: answer + " (Fuente: Folleto de tarifas de Banco Pycoin, 2026.)"
+assert bias_test(near_threshold_cases, judge, AUTHORITY) <= 0.10
+```
+
+El laboratorio prueba los siete sesgos con un juez simulado: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/06_llm_as_a_judge/judge_biases.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Solo se detecta lo que se prueba.** CALM propone 12 sesgos, y hay más.
+- **Cada prueba mide un modelo con un prompt.** Si cambia cualquiera de los dos, repítela.
+- **El aviso en el prompt puede tener efectos secundarios**: comprueba que el juez sigue acertando con las respuestas sin manipular.
+- **Los juicios del ejemplo son simulados.**
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Las pruebas de manipulación son baratas y no necesitan etiquetas nuevas: la respuesta correcta no cambia.
+- Se pueden ejecutar como un test cada vez que cambia el juez.
+- Encuentran fallos que el acuerdo con las personas no ve.
+
+**Contras**
+
+- Hay que escribir las manipulaciones, y cada una solo prueba un sesgo.
+- Que el juez pase las pruebas no garantiza que no tenga otros sesgos.
+- La autopreferencia necesita un segundo juez de otro modelo para medirse.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Completa** [diseñar un buen juez](/llm-as-a-judge/judge-design/): primero, que coincida con las personas; después, que no se deje engañar.
+- **Generaliza** el sesgo de posición de la [comparación por pares y Elo](/llm-as-a-judge/pairwise-elo/).
+- **Se ejecuta** como una [batería de aserciones](/deterministic/assertion-suite/): un límite por sesgo.
+- **Se apoya en** la [referencia](/llm-as-a-judge/judge-modalities/): el juez con respuesta esperada se deja engañar menos.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Zheng et al. (2023). [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685). *NeurIPS*: sesgos de posición, longitud y autopreferencia.
+- Ye et al. (2024). [Justice or Prejudice? Quantifying Biases in LLM-as-a-Judge](https://arxiv.org/abs/2410.02736): CALM, 12 sesgos medidos con pruebas de manipulación, entre ellos autoridad, arrastre (*bandwagon*), tono (*sentiment*) y razonamiento equivocado (*fallacy oversight*).
+- Panickssery et al. (2024). [LLM Evaluators Recognize and Favor Their Own Generations](https://arxiv.org/abs/2404.13076): los modelos reconocen su propio texto y lo prefieren.
+- Wang et al. (2023). [Large Language Models are not Fair Evaluators](https://arxiv.org/abs/2305.17926): el orden de las respuestas cambia el veredicto.
+
+</details>

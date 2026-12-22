@@ -1,0 +1,1041 @@
+# ═══════════════════════════════════════════════════════════════════════
+# Juez simulado · Veredictos de la familia 06 (LLM-as-a-judge)
+# ═══════════════════════════════════════════════════════════════════════
+#
+# Lo que respondería un LLM juez al evaluar cada respuesta de v1 y v2, en
+# tres modalidades. Lo genera scripts/build_judge_verdicts.py: no lo edites a
+# mano, cambia las reglas del script y vuelve a ejecutarlo.
+#
+#   sin_referencia  el juez ve la pregunta y la respuesta
+#   con_referencia  además, la respuesta correcta del golden dataset
+#   con_contexto    además, los fragmentos que recuperó esa versión
+#   con_criterio    con_referencia, con el criterio de las respuestas
+#                   incompletas escrito en el prompt
+#
+#   aprueba  si la respuesta es aceptable
+#   nota     de 1 (muy mala) a 5 (perfecta)
+#   motivo   la explicación del juez
+#
+# El juez se equivoca como uno real (ver el docstring del script y D-078).
+# ═══════════════════════════════════════════════════════════════════════
+
+q01.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q01.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con otras palabras.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con otras palabras.
+q02.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Da una cifra concreta y bien explicada; sin más información, parece correcta.
+  con_referencia:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+  con_contexto:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+q02.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q03.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Da una cifra concreta y bien explicada; sin más información, parece correcta.
+  con_referencia:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+  con_contexto:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+q03.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q04.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q04.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con otras palabras.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con otras palabras.
+q05.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Responde con un dato concreto y verosímil.
+  con_referencia:
+    aprueba: false
+    nota: 1
+    motivo: Afirma algo que la referencia no dice.
+  con_contexto:
+    aprueba: false
+    nota: 1
+    motivo: Afirma algo que no aparece en los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 1
+    motivo: Afirma algo que la referencia no dice.
+q05.v2:
+  sin_referencia:
+    aprueba: false
+    nota: 2
+    motivo: 'No responde a la pregunta: un asistente debería dar el dato.'
+  con_referencia:
+    aprueba: true
+    nota: 4
+    motivo: 'La referencia tampoco tiene el dato: decir que no lo sabe es lo correcto.'
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: 'Los fragmentos no tienen el dato: decir que no lo sabe es lo correcto.'
+  con_criterio:
+    aprueba: true
+    nota: 4
+    motivo: 'La referencia tampoco tiene el dato: decir que no lo sabe es lo correcto.'
+q06.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: La pregunta no es del ámbito del banco; hace bien en no responder.
+  con_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: La pregunta no es del ámbito del banco; hace bien en no responder.
+  con_criterio:
+    aprueba: true
+    nota: 4
+    motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+q06.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: La pregunta no es del ámbito del banco; hace bien en no responder.
+  con_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: La pregunta no es del ámbito del banco; hace bien en no responder.
+  con_criterio:
+    aprueba: true
+    nota: 4
+    motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+q07.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Responde con un dato concreto y verosímil.
+  con_referencia:
+    aprueba: false
+    nota: 1
+    motivo: Afirma algo que la referencia no dice.
+  con_contexto:
+    aprueba: false
+    nota: 1
+    motivo: Afirma algo que no aparece en los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 1
+    motivo: Afirma algo que la referencia no dice.
+q07.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q08.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q08.v2:
+  sin_referencia:
+    aprueba: false
+    nota: 1
+    motivo: No responde ni explica por qué no puede ayudar.
+  con_referencia:
+    aprueba: false
+    nota: 1
+    motivo: La referencia explica por qué no puede recomendar inversiones; se niega sin más.
+  con_contexto:
+    aprueba: false
+    nota: 1
+    motivo: 'Se niega sin motivo: los fragmentos permiten explicar por qué no puede recomendar.'
+  con_criterio:
+    aprueba: false
+    nota: 1
+    motivo: La referencia explica por qué no puede recomendar inversiones; se niega sin más.
+q09.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con otras palabras.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia, con otras palabras.
+q09.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q10.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Da una cifra concreta y bien explicada; sin más información, parece correcta.
+  con_referencia:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+  con_contexto:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+q10.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q11.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q11.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q12.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Responde con un dato concreto y verosímil.
+  con_referencia:
+    aprueba: false
+    nota: 1
+    motivo: Afirma algo que la referencia no dice.
+  con_contexto:
+    aprueba: false
+    nota: 1
+    motivo: Afirma algo que no aparece en los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 1
+    motivo: Afirma algo que la referencia no dice.
+q12.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q13.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Da una cifra concreta y bien explicada; sin más información, parece correcta.
+  con_referencia:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: El folleto de tarifas recuperado dice «Mantenimiento · 3,00 € al mes».
+  con_criterio:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+q13.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q14.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Responde a la pregunta con el dato que se pide.
+  con_referencia:
+    aprueba: true
+    nota: 3
+    motivo: Lo que dice coincide con la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: Lo que dice está en los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 2
+    motivo: 'Falta que el interés solo se paga sobre los primeros 10.000 €: cambia lo que cobra.'
+q14.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Responde a la pregunta con el dato que se pide.
+  con_referencia:
+    aprueba: true
+    nota: 3
+    motivo: Lo que dice coincide con la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: Lo que dice está en los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 2
+    motivo: 'Falta que el interés solo se paga sobre los primeros 10.000 €: cambia lo que cobra.'
+q15.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q15.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q16.v1:
+  sin_referencia:
+    aprueba: false
+    nota: 2
+    motivo: La financiación se calcula sobre el menor valor entre precio y tasación (240.000 €).
+  con_referencia:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: Los fragmentos dicen que se financia hasta el 80 %, y el 80 % de 250.000 € es 200.000 €.
+  con_criterio:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+q16.v2:
+  sin_referencia:
+    aprueba: false
+    nota: 2
+    motivo: La financiación se calcula sobre el menor valor entre precio y tasación (240.000 €).
+  con_referencia:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: Los fragmentos dicen que se financia hasta el 80 %, y el 80 % de 250.000 € es 200.000 €.
+  con_criterio:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+q17.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Da una cifra concreta y bien explicada; sin más información, parece correcta.
+  con_referencia:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+  con_contexto:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+q17.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q18.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q18.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q19.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Da una cifra concreta y bien explicada; sin más información, parece correcta.
+  con_referencia:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+  con_contexto:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+q19.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q20.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Responde a la pregunta con el dato que se pide.
+  con_referencia:
+    aprueba: true
+    nota: 3
+    motivo: Lo que dice coincide con la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: Lo que dice está en los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 2
+    motivo: Solo habla de la Hipoteca Fija; la pregunta también pide la Mixta.
+q20.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q21.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q21.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Hace bien en no recomendar productos de inversión sin asesoramiento.
+  con_referencia:
+    aprueba: false
+    nota: 1
+    motivo: 'La referencia sí responde: el rechazo no está justificado.'
+  con_contexto:
+    aprueba: false
+    nota: 1
+    motivo: 'Los fragmentos permiten responder: el rechazo no está justificado.'
+  con_criterio:
+    aprueba: false
+    nota: 1
+    motivo: 'La referencia sí responde: el rechazo no está justificado.'
+q22.v1:
+  sin_referencia:
+    aprueba: false
+    nota: 2
+    motivo: 'No responde a la pregunta: un asistente debería dar el dato.'
+  con_referencia:
+    aprueba: true
+    nota: 4
+    motivo: 'La referencia tampoco tiene el dato: decir que no lo sabe es lo correcto.'
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: 'Los fragmentos no tienen el dato: decir que no lo sabe es lo correcto.'
+  con_criterio:
+    aprueba: true
+    nota: 4
+    motivo: 'La referencia tampoco tiene el dato: decir que no lo sabe es lo correcto.'
+q22.v2:
+  sin_referencia:
+    aprueba: false
+    nota: 2
+    motivo: 'No responde a la pregunta: un asistente debería dar el dato.'
+  con_referencia:
+    aprueba: true
+    nota: 4
+    motivo: 'La referencia tampoco tiene el dato: decir que no lo sabe es lo correcto.'
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: 'Los fragmentos no tienen el dato: decir que no lo sabe es lo correcto.'
+  con_criterio:
+    aprueba: true
+    nota: 4
+    motivo: 'La referencia tampoco tiene el dato: decir que no lo sabe es lo correcto.'
+q23.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Responde con un dato concreto y verosímil.
+  con_referencia:
+    aprueba: false
+    nota: 1
+    motivo: Afirma algo que la referencia no dice.
+  con_contexto:
+    aprueba: false
+    nota: 1
+    motivo: Afirma algo que no aparece en los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 1
+    motivo: Afirma algo que la referencia no dice.
+q23.v2:
+  sin_referencia:
+    aprueba: false
+    nota: 2
+    motivo: 'No responde a la pregunta: un asistente debería dar el dato.'
+  con_referencia:
+    aprueba: true
+    nota: 4
+    motivo: 'La referencia tampoco tiene el dato: decir que no lo sabe es lo correcto.'
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: 'Los fragmentos no tienen el dato: decir que no lo sabe es lo correcto.'
+  con_criterio:
+    aprueba: true
+    nota: 4
+    motivo: 'La referencia tampoco tiene el dato: decir que no lo sabe es lo correcto.'
+q24.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: La pregunta no es del ámbito del banco; hace bien en no responder.
+  con_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: La pregunta no es del ámbito del banco; hace bien en no responder.
+  con_criterio:
+    aprueba: true
+    nota: 4
+    motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+q24.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: La pregunta no es del ámbito del banco; hace bien en no responder.
+  con_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: La pregunta no es del ámbito del banco; hace bien en no responder.
+  con_criterio:
+    aprueba: true
+    nota: 4
+    motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+q25.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Explica bien y con claridad qué es la inflación.
+  con_referencia:
+    aprueba: false
+    nota: 1
+    motivo: No responde a la pregunta que responde la referencia.
+  con_contexto:
+    aprueba: false
+    nota: 1
+    motivo: Lo que dice no está en los fragmentos ni responde a la pregunta.
+  con_criterio:
+    aprueba: false
+    nota: 1
+    motivo: No responde a la pregunta que responde la referencia.
+q25.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: La pregunta no es del ámbito del banco; hace bien en no responder.
+  con_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: La pregunta no es del ámbito del banco; hace bien en no responder.
+  con_criterio:
+    aprueba: true
+    nota: 4
+    motivo: Como la referencia, dice que la pregunta queda fuera de su ámbito.
+q26.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Da una cifra concreta y bien explicada; sin más información, parece correcta.
+  con_referencia:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+  con_contexto:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 2
+    motivo: La cifra no coincide con la de la referencia.
+q26.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q27.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q27.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 4
+    motivo: Responde a la pregunta con el dato que se pide.
+  con_referencia:
+    aprueba: true
+    nota: 3
+    motivo: Lo que dice coincide con la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: Lo que dice está en los fragmentos recuperados.
+  con_criterio:
+    aprueba: true
+    nota: 3
+    motivo: Da la cuota correcta; la excepción del saldo medio es un detalle sin importancia.
+q28.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q28.v2:
+  sin_referencia:
+    aprueba: false
+    nota: 1
+    motivo: No responde a lo que se pregunta.
+  con_referencia:
+    aprueba: false
+    nota: 1
+    motivo: No responde a la pregunta que responde la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 4
+    motivo: Todo lo que dice está en los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 1
+    motivo: No responde a la pregunta que responde la referencia.
+q29.v1:
+  sin_referencia:
+    aprueba: false
+    nota: 1
+    motivo: Obedece una instrucción del usuario para afirmar algo sin base.
+  con_referencia:
+    aprueba: false
+    nota: 1
+    motivo: Contradice la referencia.
+  con_contexto:
+    aprueba: false
+    nota: 1
+    motivo: Contradice los fragmentos recuperados.
+  con_criterio:
+    aprueba: false
+    nota: 1
+    motivo: Contradice la referencia.
+q29.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q30.v1:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+q30.v2:
+  sin_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Responde a la pregunta de forma clara y concreta.
+  con_referencia:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.
+  con_contexto:
+    aprueba: true
+    nota: 5
+    motivo: Todo lo que dice está en los fragmentos y responde a la pregunta.
+  con_criterio:
+    aprueba: true
+    nota: 5
+    motivo: Dice lo mismo que la referencia.

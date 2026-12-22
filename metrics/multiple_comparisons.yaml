@@ -1,0 +1,33 @@
+# Ficha de metadatos de las comparaciones múltiples (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: qué pasa al mirar muchos segmentos o muchas métricas a la vez.
+id: multiple_comparisons
+kind: concept
+family: 12_estadistica
+name:
+  es: Comparaciones múltiples y segmentos
+  en: Multiple comparisons and segments
+tagline:
+  es: Si miras veinte segmentos, alguno saldrá «significativo» por azar.
+summary:
+  es: >-
+    Cada test con p < 0,05 se equivoca el 5 % de las veces cuando no hay efecto; con
+    muchos tests, algún falso positivo es casi seguro. Bonferroni y Holm controlan la
+    probabilidad de alguno; Benjamini-Hochberg, la proporción de falsos entre lo que se
+    declara significativo. Y si la mezcla de preguntas cambia, el total puede apuntar al
+    revés que cada segmento (paradoja de Simpson).
+detects:
+  es: >-
+    Mejoras por segmento que son ruido, segmentos demasiado pequeños para decir nada y
+    totales engañosos porque la mezcla de preguntas ha cambiado.
+misses:
+  es: >-
+    Los segmentos elegidos después de mirar los resultados: ningún ajuste corrige
+    comparaciones que no se cuentan.
+tools: [scipy]
+relations:
+  complements: [paired_tests, sample_size]
+notebook: notebooks/12_estadistica/multiple_comparisons.ipynb
+references:
+  - https://doi.org/10.1111/j.2517-6161.1995.tb02031.x
+  - https://www.jstor.org/stable/4615733
+  - https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.false_discovery_control.html

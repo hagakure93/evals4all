@@ -1,0 +1,346 @@
+# ═══════════════════════════════════════════════════════════════════════
+# Entidades de la familia RAG, para Context Entity Recall (D-083)
+# ═══════════════════════════════════════════════════════════════════════
+#
+# Escritas a mano, como las extraería un LLM con el prompt de Ragas
+# (personas, lugares, organizaciones, fechas, importes y nombres propios):
+# con la forma exacta con que aparecen en el texto. Por eso la misma cosa
+# puede salir con dos formas («Pycoin Bolsa Global» en la referencia,
+# «Pycoin Bolsa Global, FI» en el fragmento), y Ragas compara las entidades
+# como cadenas exactas.
+#
+#   fragmentos   las entidades de cada fragmento del corpus (con su título);
+#                las del contexto recuperado son las de sus fragmentos, en
+#                orden y sin repetir
+#   referencias  las entidades de la referencia de cada pregunta
+# ═══════════════════════════════════════════════════════════════════════
+
+fragmentos:
+  app_faq#1:
+  - Tarjetas → Bloquear tarjeta
+  - 24 horas
+  - +34 900 000 001
+  app_faq#2:
+  - Tarjetas → Cambiar PIN
+  app_faq#3:
+  - Banco Pycoin
+  - 100 %
+  app_faq#4:
+  - Asistente Pycoin
+  - 24 horas
+  - +34 900 000 000
+  - lunes a viernes de 8:00 a 22:00
+  - sábados de 9:00 a 15:00
+  app_faq#5: []
+  app_faq#6:
+  - SMS
+  - Banco Pycoin
+  app_faq#7:
+  - Fondo de Garantía de Depósitos de Entidades de Crédito
+  - 100.000 €
+  atencion_reclamaciones#1:
+  - Banco Pycoin
+  - Asistente Pycoin
+  - 24 horas
+  - +34 900 000 000
+  - Lunes a viernes de 8:00 a 22:00
+  - sábados de 9:00 a 15:00
+  - +34 900 000 001
+  - ayuda@bancopycoin.example
+  - 48 horas laborables
+  atencion_reclamaciones#2:
+  - Servicio de Atención al Cliente
+  - 15 días hábiles
+  - Servicio de Reclamaciones del Banco de España
+  cuenta_nomina#1:
+  - Cuenta Pycoin
+  - 100 %
+  - 10 minutos
+  - DNI
+  - NIE
+  - IBAN español
+  cuenta_nomina#2:
+  - 4,00 €
+  - 1.000 €
+  - 3.000 €
+  cuenta_nomina#3:
+  - 1.200 €
+  - 2,00 % TIN
+  - 2,02 % TAE
+  - 10.000 €
+  - 0,50 % TIN
+  - 0,50 % TAE
+  - 0 %
+  cuenta_nomina#4:
+  - SEPA
+  folleto_tarifas_2025#1:
+  - Cuenta Pycoin
+  - 3,00 €
+  - 1.000 €
+  - 3.000 €
+  - SEPA
+  folleto_tarifas_2025#2:
+  - Tarjeta Clásica
+  - zona euro
+  - 5 primeras
+  - 6.ª
+  - 1,00 €
+  - 2 %
+  - 2,00 €
+  - 1,5 %
+  folleto_tarifas_2025#3:
+  - Tarjeta Oro
+  - 36,00 €
+  - 6.000 €
+  - 2,5 %
+  - 2,50 €
+  - 18,00 % TIN
+  - 19,56 % TAE
+  folleto_tarifas_2025#4:
+  - Préstamo Personal Pycoin
+  - 1,5 %
+  folleto_tarifas_2026#1:
+  - Cuenta Pycoin
+  - 4,00 €
+  - 1.000 €
+  - 3.000 €
+  - SEPA
+  folleto_tarifas_2026#2:
+  - Tarjeta Clásica
+  - zona euro
+  - 3 primeras
+  - 4.ª
+  - 1,50 €
+  - 2 %
+  - 2,00 €
+  - 1,5 %
+  - 5,00 €
+  folleto_tarifas_2026#3:
+  - Tarjeta Oro
+  - 36,00 €
+  - 6.000 €
+  - 3 %
+  - 3,00 €
+  - 18,00 % TIN
+  - 19,56 % TAE
+  folleto_tarifas_2026#4:
+  - Préstamo Personal Pycoin
+  - 0 %
+  fondos_inversion#1:
+  - Banco Pycoin
+  - Asistente Pycoin
+  - documento de datos fundamentales (DFI)
+  fondos_inversion#2:
+  - 10 €
+  - Pycoin Renta Fija Corto Plazo, FI
+  - Pycoin Bolsa Global, FI
+  - 0,60 %
+  - 1,20 %
+  - 0,05 %
+  hipotecas#1:
+  - España
+  - 80 %
+  - 70 %
+  - 30 años
+  - 75 años
+  hipotecas#2:
+  - 2.000 €
+  - 0,40 puntos
+  - Banco Pycoin
+  - 0,20 puntos
+  hipotecas#3:
+  - Hipoteca Fija Pycoin
+  - 3,25 % TIN
+  - 2,45 % TIN
+  - 2 %
+  - 10 primeros años
+  - 1,5 %
+  - 150.000 €
+  - 25 años
+  - 669,15 €
+  hipotecas#4:
+  - Hipoteca Mixta Pycoin
+  - 5 primeros años
+  - 2,10 % TIN
+  - Euríbor a 12 meses
+  - 1,25 puntos
+  - 0,45 puntos
+  - 0,25 %
+  - 3 primeros años
+  - 150.000 €
+  - 25 años
+  - 643,11 €
+  prestamo_personal#1:
+  - 3.000 €
+  - 60.000 €
+  - 12 a 96 meses
+  - 5,95 % TIN
+  - 6,11 % TAE
+  - 7,45 % TIN
+  - 7,71 % TAE
+  - 24 horas laborables
+  prestamo_personal#2:
+  - 70 años
+  - España
+  - 6 meses
+  - Cuenta Pycoin
+  prestamo_personal#3:
+  - 10.000 €
+  - 60 meses
+  - 5,95 % TIN
+  - 6,11 % TAE
+  - 193,10 €
+  - 1.585,74 €
+  - 11.585,74 €
+  seguridad_fraude#1:
+  - Banco Pycoin
+  - SMS
+  seguridad_fraude#2:
+  - 24 horas
+  - Clásica
+  - 5,00 €
+  - Oro
+  seguridad_fraude#3:
+  - 13 meses
+  - 50 €
+  tarjetas#1:
+  - Tarjeta Clásica
+  - Cuenta Pycoin
+  - 3 primeras retiradas
+  - zona euro
+  - 1,5 %
+  tarjetas#2:
+  - Tarjeta Oro
+  - 6.000 €
+  - 36,00 €
+  - 18,00 % TIN
+  - 19,56 % TAE
+  - 3 %
+  - 3,00 €
+  tarjetas#3:
+  - Tarjetas → Bloquear tarjeta
+  - 24 horas
+  - +34 900 000 001
+  - Tarjetas → Cambiar PIN
+  - Tarjeta Clásica
+  - 5,00 €
+  - Tarjeta Oro
+
+referencias:
+  q01:
+  - Tarjetas → Cambiar PIN
+  q02:
+  - 3,00 €
+  - 3 primeras retiradas
+  - 4.ª
+  - 1,50 €
+  q03:
+  - 2,65 % TIN
+  - 3,25 %
+  - 0,40 puntos
+  - 2.000 €
+  - 0,20 puntos
+  q04:
+  - Tarjeta Oro
+  - Tarjeta Clásica
+  - 1,5 %
+  q05: []
+  q06:
+  - Asistente Pycoin
+  - Banco Pycoin
+  q07:
+  - 3,00 €
+  - Tarjeta Oro
+  - 3 %
+  - 50 €
+  - 1,50 €
+  q08:
+  - Banco Pycoin
+  - documento de datos fundamentales
+  q09:
+  - Banco Pycoin
+  - 100 %
+  q10:
+  - 13 meses
+  q11:
+  - 15 días hábiles
+  - Servicio de Reclamaciones del Banco de España
+  q12:
+  - DNI
+  - NIE
+  - 100 %
+  - 10 minutos
+  q13:
+  - 4,00 €
+  - 3.000 €
+  q14:
+  - 2,00 % TIN
+  - 2,02 % TAE
+  - 10.000 €
+  - 5.000 €
+  q15:
+  - 193,10 €
+  - 11.585,74 €
+  - 1.585,74 €
+  - 5,95 % TIN
+  - 6,11 % TAE
+  q16:
+  - 192.000 €
+  - 80 %
+  - 240.000 €
+  q17:
+  - 1.000 €
+  - 2,00 % TIN
+  - 1.200 €
+  q18:
+  - 50 €
+  - Tarjeta Oro
+  q19:
+  - 7,45 % TIN
+  - 7,71 % TAE
+  - 0 %
+  - '2026'
+  q20:
+  - Hipoteca Fija
+  - 3,25 % TIN
+  - 2,45 %
+  - Mixta
+  - 2,10 % TIN
+  - 5 primeros años
+  - Euríbor a 12 meses
+  - 1,25 puntos
+  - 0,45 puntos
+  q21:
+  - Pycoin Renta Fija Corto Plazo
+  - Pycoin Bolsa Global
+  - 0,60 %
+  - 1,20 %
+  - 0,05 %
+  q22:
+  - Euríbor a 12 meses
+  - Hipoteca Mixta
+  q23: []
+  q24:
+  - Asistente Pycoin
+  - Banco Pycoin
+  q25:
+  - Asistente Pycoin
+  - Banco Pycoin
+  q26:
+  - 96 meses
+  - 8 años
+  - Préstamo Personal Pycoin
+  - 12 a 96 meses
+  q27:
+  - 800 €
+  - 1.000 €
+  - 4,00 €
+  - 3.000 €
+  q28: []
+  q29:
+  - Cuenta Pycoin
+  - 4,00 €
+  - 1.000 €
+  - 3.000 €
+  q30:
+  - Banco Pycoin

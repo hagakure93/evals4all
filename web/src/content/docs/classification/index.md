@@ -21,7 +21,7 @@ Todas las fichas usan el mismo clasificador: la decisión del asistente de Banco
 2. [Accuracy y su trampa](/classification/accuracy/): por qué un 90 % de aciertos puede no decir nada.
 3. [Precision, recall, F1 y Fβ](/classification/precision-recall-f1/): los dos errores, por separado y combinados.
 4. [Varias clases: macro, micro y weighted](/classification/multiclass/): cómo se resume un clasificador con más de dos respuestas.
-5. ROC-AUC y PR-AUC: cómo se mide un clasificador que da una puntuación (ficha próximamente).
+5. [ROC-AUC y PR-AUC](/classification/roc-auc/): cómo se mide un clasificador que da una puntuación.
 6. [Puente: las métricas RAG son precision y recall disfrazadas](/classification/rag-bridge/): qué se clasifica en realidad en Ragas.
 
 Cada ficha tiene su laboratorio en Colab, con el código desde cero y con `scikit-learn`.

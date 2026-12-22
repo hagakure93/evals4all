@@ -1,0 +1,16 @@
+{
+  "metric": "context_entity_recall",
+  "notebook": "notebooks/08_rag/context_entity_recall.ipynb",
+  "values": {
+    "calls": 120,
+    "empty.n": 3,
+    "n": 60,
+    "out_of_domain.mean": 1.0,
+    "q17.v1.recall": 0.3333,
+    "q20.v2.recall": 0.6667,
+    "same": 0.4667,
+    "spearman": 0.3264,
+    "v1.mean": 0.7078,
+    "v2.mean": 0.7583
+  }
+}

@@ -1,0 +1,32 @@
+# Ficha de metadatos de los intervalos de confianza (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: no es una métrica, sino cómo acompañar cualquier métrica.
+id: confidence_intervals
+kind: concept
+family: 12_estadistica
+name:
+  es: Intervalos de confianza
+  en: Confidence intervals
+tagline:
+  es: Con otras preguntas parecidas, ¿cuánto podría cambiar la cifra?
+summary:
+  es: >-
+    Una tasa de aprobados sobre 30 preguntas es una estimación, no la verdad. El intervalo
+    de confianza da el rango de valores compatibles con lo observado. Para proporciones,
+    el de Wilson; para cualquier otra cifra, el bootstrap; y si varias medidas salen de la
+    misma pregunta, el bootstrap por clústeres.
+detects:
+  es: >-
+    Diferencias y cifras que no se pueden afirmar con tan pocos casos, y segmentos con
+    tan pocas preguntas que su tasa no dice nada.
+misses:
+  es: >-
+    Los sesgos del dataset: si las preguntas no se parecen a las de los usuarios, el
+    intervalo es estrecho y equivocado a la vez.
+tools: [scipy]
+relations:
+  complements: [dataset_design, precision_recall_f1]
+notebook: notebooks/12_estadistica/confidence_intervals.ipynb
+references:
+  - https://doi.org/10.1214/ss/1009213286
+  - https://doi.org/10.1080/01621459.1927.10502953
+  - https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html

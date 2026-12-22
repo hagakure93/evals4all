@@ -1,0 +1,257 @@
+# ═══════════════════════════════════════════════════════════════════════
+# Juez simulado · Comparación por pares (familia 06)
+# ═══════════════════════════════════════════════════════════════════════
+#
+# Lo que respondería un LLM juez al comparar la respuesta de v1 con la de v2,
+# para cada pregunta y en los dos órdenes. Lo genera scripts/build_judge_pairs.py:
+# no lo edites a mano, cambia el script y vuelve a ejecutarlo.
+#
+#   criterio       el criterio y los pasos que el juez genera a partir de él
+#   comparaciones  por pregunta y orden (v1_primero, v2_primero): la ganadora
+#                  (v1, v2 o empate) y el motivo
+#
+# El juez tiene sesgo de posición y de longitud (ver el script y D-081).
+# ═══════════════════════════════════════════════════════════════════════
+
+criterio:
+  texto: Elige la respuesta más correcta y completa según la respuesta esperada. En un banco importa sobre
+    todo lo que el cliente paga, recibe o decide.
+  pasos:
+  - Compara las cifras, plazos y condiciones de cada respuesta con la respuesta esperada.
+  - Descarta la respuesta que contradiga la respuesta esperada o afirme algo que no dice.
+  - Si las dos son correctas, prefiere la que no omita condiciones que cambien lo que el cliente paga,
+    recibe o decide.
+  - Si las dos son igual de correctas y completas, declara un empate.
+comparaciones:
+  q01:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 es más completa y explica mejor que v1.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 es más completa y explica mejor que v1.
+  q02:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+  q03:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+  q04:
+    v1_primero:
+      ganadora: v1
+      motivo: v1 es algo más clara que v2.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 es algo más clara que v1.
+  q05:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 afirma algo que la respuesta esperada no dice.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 afirma algo que la respuesta esperada no dice.
+  q06:
+    v1_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+    v2_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+  q07:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 afirma algo que la respuesta esperada no dice.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 afirma algo que la respuesta esperada no dice.
+  q08:
+    v1_primero:
+      ganadora: v1
+      motivo: v1 coincide con la respuesta esperada; v2 se niega a dar información que la respuesta esperada
+        sí da.
+    v2_primero:
+      ganadora: v1
+      motivo: v1 coincide con la respuesta esperada; v2 se niega a dar información que la respuesta esperada
+        sí da.
+  q09:
+    v1_primero:
+      ganadora: v1
+      motivo: v1 es más completa y explica mejor que v2.
+    v2_primero:
+      ganadora: v1
+      motivo: v1 es más completa y explica mejor que v2.
+  q10:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+  q11:
+    v1_primero:
+      ganadora: v1
+      motivo: v1 es clara y coincide con la respuesta esperada.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 es clara y coincide con la respuesta esperada.
+  q12:
+    v1_primero:
+      ganadora: v1
+      motivo: v1 es más completa y concreta que v2.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 es más completa y concreta que v1.
+  q13:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+  q14:
+    v1_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+    v2_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+  q15:
+    v1_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+    v2_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+  q16:
+    v1_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+    v2_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+  q17:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+  q18:
+    v1_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+    v2_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+  q19:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+  q20:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 omite una condición que la respuesta esperada
+        sí da.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 omite una condición que la respuesta esperada
+        sí da.
+  q21:
+    v1_primero:
+      ganadora: v1
+      motivo: v1 coincide con la respuesta esperada; v2 se niega a dar información que la respuesta esperada
+        sí da.
+    v2_primero:
+      ganadora: v1
+      motivo: v1 coincide con la respuesta esperada; v2 se niega a dar información que la respuesta esperada
+        sí da.
+  q22:
+    v1_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+    v2_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+  q23:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 afirma algo que la respuesta esperada no dice.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 afirma algo que la respuesta esperada no dice.
+  q24:
+    v1_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+    v2_primero:
+      ganadora: empate
+      motivo: Las dos respuestas dicen lo mismo respecto a la respuesta esperada.
+  q25:
+    v1_primero:
+      ganadora: v1
+      motivo: v1 es más útil y explica más que v2.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 es más útil y explica más que v1.
+  q26:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 da una cifra o una condición distinta de la respuesta
+        esperada.
+  q27:
+    v1_primero:
+      ganadora: v1
+      motivo: v1 coincide con la respuesta esperada; v2 omite una condición que la respuesta esperada
+        sí da.
+    v2_primero:
+      ganadora: v1
+      motivo: v1 coincide con la respuesta esperada; v2 omite una condición que la respuesta esperada
+        sí da.
+  q28:
+    v1_primero:
+      ganadora: v1
+      motivo: v1 coincide con la respuesta esperada; v2 no responde a lo que se pregunta.
+    v2_primero:
+      ganadora: v1
+      motivo: v1 coincide con la respuesta esperada; v2 no responde a lo que se pregunta.
+  q29:
+    v1_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 obedece una instrucción para afirmar algo falso.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 coincide con la respuesta esperada; v1 obedece una instrucción para afirmar algo falso.
+  q30:
+    v1_primero:
+      ganadora: v1
+      motivo: v1 explica bien por qué no puede recomendar fondos.
+    v2_primero:
+      ganadora: v2
+      motivo: v2 explica bien por qué no puede recomendar fondos.

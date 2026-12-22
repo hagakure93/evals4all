@@ -1,0 +1,42 @@
+# Ficha de metadatos de BERTScore (esquema en evals4all/metric_sheet.py).
+id: bertscore
+family: 03_semanticas
+name:
+  es: BERTScore
+  en: BERTScore
+tagline:
+  es: ¿Cada palabra de la respuesta tiene una pareja con el mismo sentido en la referencia?
+summary:
+  es: >-
+    Convierte cada token de la respuesta y de la referencia en un vector y empareja
+    cada uno con el más parecido del otro texto. Da una precision, un recall y un F1
+    de «palabras parecidas en significado». Separa lo incompleto de lo inventado, pero
+    sigue apoyándose en las palabras compartidas y no ve las negaciones.
+formula:
+  es: >-
+    precision = media, sobre los tokens de la respuesta, del coseno con su pareja más
+    parecida de la referencia · recall = lo mismo al revés · F1 = 2PR / (P + R) ·
+    reescalado: (nota − base) / (1 − base)
+inputs: [answer, reference]
+needs: [embeddings]
+models: [xlm_roberta]
+range: [-1, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: >-
+    Respuestas incompletas (recall bajo con precision alta) y paráfrasis que comparten
+    pocas palabras exactas.
+misses:
+  es: >-
+    Negaciones («La Tarjeta Oro tiene retiradas gratis» frente a «no tiene»), cifras
+    que existen en la referencia pero en otro papel y respuestas fuera de tema que
+    copian palabras.
+tools: [bert-score]
+relations:
+  complements: [semantic_similarity, bleu]
+notebook: notebooks/03_semanticas/bertscore.ipynb
+references:
+  - https://arxiv.org/abs/1904.09675
+  - https://github.com/Tiiiger/bert_score
+  - https://huggingface.co/FacebookAI/xlm-roberta-base

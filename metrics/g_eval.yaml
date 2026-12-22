@@ -1,0 +1,32 @@
+# Ficha de metadatos de G-Eval (esquema en evals4all/metric_sheet.py).
+# Es una ficha conceptual: un método para que un LLM juez puntúe con un criterio propio.
+id: g_eval
+kind: concept
+family: 06_llm_as_a_judge
+name:
+  es: G-Eval
+  en: G-Eval
+tagline:
+  es: Del criterio a los pasos, y una nota ponderada por la duda del juez.
+summary:
+  es: >-
+    G-Eval convierte un criterio escrito en lenguaje natural en pasos de evaluación, pide
+    al juez una nota siguiendo esos pasos y se queda con la media de las notas posibles,
+    ponderada por la probabilidad que el modelo da a cada una. La nota ponderada deshace
+    empates y conserva la duda del juez. En DeepEval es la métrica GEval.
+detects:
+  es: >-
+    Cualquier cualidad que se pueda escribir como criterio: corrección, completitud, tono,
+    claridad. La nota ponderada distingue además las respuestas en las que el juez duda.
+misses:
+  es: >-
+    Lo que el criterio o los pasos no recogen. Sin las probabilidades de los tokens (que no
+    todas las APIs dan), la nota es la entera y se pierde la ponderación.
+tools: [DeepEval]
+relations:
+  complements: [custom_criteria, judge_design, roc_auc, nondeterminism]
+notebook: notebooks/06_llm_as_a_judge/g_eval.ipynb
+references:
+  - https://arxiv.org/abs/2303.16634
+  - https://arxiv.org/abs/2310.05657
+  - https://deepeval.com/docs/metrics-llm-evals

@@ -58,6 +58,16 @@ MODELS: dict[str, LocalModel] = {
             peak_ram_gb=1.1,
             used_for="detectar afirmaciones no respaldadas (familia 07)",
         ),
+        LocalModel(
+            key="qwen_small",
+            hf_id="Qwen/Qwen2.5-0.5B",
+            name="Qwen2.5 0.5B",
+            kind="modelo de lenguaje (predice la siguiente palabra)",
+            license="Apache 2.0",
+            download_mb=988,
+            peak_ram_gb=3.3,  # en float32 (D-076), medido el 2026-12-18
+            used_for="Perplexity",
+        ),
     )
 }
 

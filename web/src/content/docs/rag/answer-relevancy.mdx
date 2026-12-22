@@ -1,0 +1,144 @@
+---
+title: Answer Relevancy
+description: ¿Responde la respuesta a lo que se preguntó?
+sidebar:
+  order: 6
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="answer_relevancy" {...props} />;
+
+<MetricCard id="answer_relevancy" />
+
+## La idea
+
+Una respuesta puede ser fiel a los documentos y no contestar a lo que se preguntó: hablar de otra cosa, quedarse en lo general o no comprometerse. Answer Relevancy (Response Relevancy en Ragas) mira eso, solo con la pregunta y la respuesta.
+
+Piensa en el juego de Jeopardy!, donde te dan la respuesta y tienes que adivinar la pregunta. Si a partir de lo que dijo el asistente adivinas la pregunta del cliente, la respuesta iba al grano. Si la única pregunta posible es «¿me ayudas con algo?», no.
+
+## Cómo se calcula
+
+1. El juez escribe la pregunta que respondería la respuesta y dice si es evasiva («no lo sé», «no puedo ayudarte»). Lo hace tres veces (`strictness=3`).
+2. Un modelo de embeddings compara cada pregunta reconstruida con la original ([similitud coseno](/semantic/semantic-similarity/)).
+3. Answer Relevancy = la media de los cosenos, o 0 si el juez marca la respuesta como evasiva en las tres.
+
+Decisiones que cambian el resultado:
+
+- **El modelo de embeddings.** Cambia la escala: dos preguntas que no tienen nada que ver no dan un coseno de 0.
+- **Lo que adivina el juez.** Con un LLM real, cada llamada reconstruye una pregunta distinta; `strictness` hace la media, a cambio de más llamadas.
+- **Las respuestas evasivas** sacan 0, sean prudentes o perezosas.
+- **DeepEval, con el mismo nombre, pregunta otra cosa**: parte la respuesta en afirmaciones y mira si cada una viene a cuento («yes», «no» o «borderline», que cuenta como relevante). La nota es la parte relevante.
+
+## Ejemplo
+
+Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones, con MiniLM como modelo de embeddings. v1 saca de media <R key="v1.ragas" /> en Ragas y v2, <R key="v2.ragas" />: v2 se abstiene más.
+
+**Cuando funciona.** A «como cambio el pin de la tarjeta?», v1 responde «Desde la app, en Tarjetas → Cambiar PIN…». El juez reconstruye casi la misma pregunta, y la nota es <R key="q01.v1" />.
+
+**Las evasivas.** <R key="evasive.n" digits={0} /> respuestas son evasivas y sacan 0, pero <R key="evasive.passed" digits={0} /> son correctas: cuando la documentación no da un dato o la consulta no es de Banco Pycoin, lo que debe hacer el asistente es decirlo. La métrica no distingue un «no sé» prudente de uno perezoso.
+
+**La escala.** Con MiniLM, una pregunta comparada con la pregunta reconstruida de otra cualquiera ya saca de media <R key="baseline" />: todas hablan de cuentas, tarjetas y préstamos. Y la forma pesa: a «teneis oficinas?», v1 responde bien y el juez reconstruye «¿Tiene Banco Pycoin oficinas físicas?», la misma pregunta, pero la nota es <R key="q09.v1" />. La paráfrasis de v2 en la pregunta del PIN, también correcta, saca <R key="q01.v2" />.
+
+**Relevante no es correcto.** Las respuestas con una cifra equivocada o inventada sacan de media <R key="wrong.mean" />: «4,50 €» responde a «¿cuánto pago?» igual que «3,00 €». Una explicación de qué es la inflación, que el asistente de un banco no debería dar, saca <R key="q25.v1" />. Ordenar las respuestas por esta nota apenas separa las buenas de las malas (ROC-AUC de <R key="auc.ragas" />).
+
+**En DeepEval.** Solo <R key="deepeval.below_one" digits={0} /> respuestas bajan de 1: una explica cómo bloquear la tarjeta cuando se pregunta por el reembolso, y la otra es una negativa genérica. Las abstenciones sacan 1: «no tengo información sobre el precio del seguro de hogar» viene a cuento de la pregunta.
+
+### Lo que nos enseña
+
+- Answer Relevancy mide si la respuesta **contesta a lo que se preguntó**, no si es correcta ni fiel.
+- En Ragas, **castiga las abstenciones correctas** y su escala depende del modelo de embeddings: compara notas solo con el mismo modelo.
+- Ragas y DeepEval hacen preguntas distintas: «¿se adivina la pregunta?» frente a «¿sobra algo?».
+
+**Úsala cuando** quieras detectar respuestas que se van por las ramas o no se comprometen. **No la uses sola** ni como nota de calidad: júntala con [Faithfulness](/rag/faithfulness/) y con una métrica frente a la referencia, como [Factual Correctness](/rag/factual-correctness/),, y trata aparte las preguntas que el asistente debe rechazar.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con las preguntas que reconstruyó el juez:
+
+```python
+import numpy as np
+
+from evals4all.metrics.semantic import embed
+
+
+def answer_relevancy(question, generated, evasive):
+    if all(evasive):
+        return 0.0
+    vectors = embed([question, *generated])
+    q, g = vectors[0], vectors[1:]
+    return float(((g @ q) / (np.linalg.norm(g, axis=1) * np.linalg.norm(q))).mean())
+```
+
+Con Ragas (extras `llm` y `semantic`) y con DeepEval:
+
+```python
+from deepeval.metrics import AnswerRelevancyMetric
+from deepeval.test_case import LLMTestCase
+from ragas.embeddings import HuggingFaceEmbeddings
+from ragas.metrics.collections import AnswerRelevancy
+
+embeddings = HuggingFaceEmbeddings(
+    model="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", device="cpu"
+)
+await AnswerRelevancy(llm=llm, embeddings=embeddings).ascore(user_input=question, response=answer)
+
+metric = AnswerRelevancyMetric(model=model)
+metric.measure(LLMTestCase(input=question, actual_output=answer))
+```
+
+En el laboratorio, `llm` es el juez simulado de [la tríada](/rag/rag-triad/), con las preguntas reconstruidas escritas a mano, y `model` el juez de RAG, que parte la respuesta con la capa de hechos del curso. Ragas da lo mismo que el cálculo desde cero, con <R key="calls.ragas" digits={0} /> llamadas al juez (tres por respuesta).
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/08_rag/answer_relevancy.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Depende del modelo de embeddings**: una nota de 0,7 con MiniLM no se compara con una de 0,7 con otro modelo.
+- **Depende de lo que el juez adivine**, y con un LLM real cambia en cada llamada ([no determinismo](/statistics/nondeterminism/)).
+- **Premia repetir las palabras de la pregunta** frente a parafrasearla.
+- **Castiga las abstenciones correctas** (en Ragas) y no ve las cifras equivocadas (en las dos).
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- No necesita referencia ni contexto: se puede usar con tráfico real.
+- Detecta las respuestas que se van por las ramas y las que no se comprometen.
+- La comparación final no usa el juez: es un coseno.
+
+**Contras**
+
+- No mide si la respuesta es correcta.
+- Pone un 0 a las abstenciones correctas.
+- Su escala depende del modelo de embeddings, y no empieza en 0.
+- La misma métrica pregunta cosas distintas en Ragas y en DeepEval.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se confunde con [Faithfulness](/rag/faithfulness/)**: aquella mira si la respuesta sale del contexto; esta, si contesta a la pregunta. Una respuesta puede cumplir una y no la otra.
+- **Es una [similitud coseno](/semantic/semantic-similarity/)** entre preguntas, con todos sus problemas de escala.
+- **Es la tercera pata de [la tríada RAG](/rag/rag-triad/)**.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Es, James, Espinosa-Anke y Schockaert (2023). [Ragas: Automated Evaluation of Retrieval Augmented Generation](https://arxiv.org/abs/2309.15217).
+- Ragas. [Answer Relevancy](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/answer_relevance/).
+- DeepEval. [Answer Relevancy](https://deepeval.com/docs/metrics-answer-relevancy).
+
+</details>

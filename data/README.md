@@ -16,6 +16,7 @@ Todas las fichas y laboratorios de Evals4all usan el mismo ejemplo: el **Asisten
 | `runs/v1.jsonl`, `runs/v2.jsonl` | Lo que respondieron dos versiones del sistema, con latencia, tokens, coste y feedback |
 | `human_labels.jsonl` | Etiquetas de dos anotadores (aprobado o suspenso) sobre esas 60 respuestas |
 | `coverage.yaml` | Qué fallo enseña cada familia del núcleo y qué casos lo provocan |
+| `judge_fixtures/` | Lo que respondería el juez simulado: los pasos de Faithfulness (`faithfulness.yaml`) y el veredicto de cada respuesta de v1 y v2 sin referencia, con referencia, con contexto y con un criterio escrito (`veredictos.yaml`), sus juicios con criterios y rúbricas a medida (`criterios.yaml`), con G-Eval, con la probabilidad de cada nota (`geval.yaml`), sus comparaciones de v1 con v2 en los dos órdenes (`pares.yaml`) sus juicios de respuestas manipuladas para medir sus sesgos (`sesgos.yaml`) y, en RAG, sus notas de relevancia del contexto, fundamentación y relevancia de la respuesta (`triada.yaml`), la capa común de hechos de la que salen los demás juicios de RAG: la referencia y cada respuesta partidas en afirmaciones, con los fragmentos que las respaldan (`rag_hechos.yaml`, escrita a mano), y las entidades de cada fragmento y de cada referencia para Context Entity Recall (`rag_entidades.yaml`) |
 
 Desde Python se cargan con `evals4all.data`, que cita los casos con la misma sintaxis que `coverage.yaml`:
 
@@ -103,6 +104,7 @@ Además, cada uno comete un error puntual, anotado en el campo `note`. Coinciden
 - **Una cifra del banco:** cámbiala en `bank_facts.yaml` y ejecuta `uv run pytest`. Los tests dicen qué documentos y qué preguntas hay que actualizar.
 - **Una respuesta de v1 o v2, el feedback o una etiqueta:** edita la tabla de `scripts/build_runs.py` y ejecuta `uv run python scripts/build_runs.py`.
 - **Una pregunta nueva:** añádela a `golden.jsonl` y a la tabla `RUNS` del script, y regenera.
+- **Un veredicto del juez de la familia 06:** edita las reglas de `scripts/build_judge_verdicts.py` y ejecuta `uv run python scripts/build_judge_verdicts.py`.
 
 ## Limitaciones
 

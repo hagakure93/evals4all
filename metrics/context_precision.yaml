@@ -1,0 +1,41 @@
+# Ficha de metadatos de Context Precision (esquema en evals4all/metric_sheet.py).
+id: context_precision
+family: 08_rag
+underlying: precision
+name:
+  es: Context Precision
+  en: Context Precision
+tagline:
+  es: ¿Están arriba los fragmentos que sirven?
+summary:
+  es: >-
+    Un juez lee cada fragmento recuperado y decide si sirve para llegar a la referencia;
+    con esos veredictos se calcula la Average Precision del ranking. Es alta si los
+    fragmentos útiles van arriba. Sin referencia (ContextUtilization en Ragas), el juez
+    compara con la respuesta del sistema y mide qué fragmentos usó, no cuáles hacían falta.
+formula:
+  es: >-
+    Σ (Precision@k × v_k) / número de fragmentos útiles, con v_k = 1 si el juez da por útil
+    el fragmento de la posición k · 1 = todos los útiles arriba
+inputs: [question, context, reference]
+needs: [llm]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: >-
+    Buscadores que recuperan lo necesario pero lo dejan abajo, debajo de fragmentos que no
+    sirven, y recuperaciones sin nada útil.
+misses:
+  es: >-
+    Los fragmentos útiles que no se recuperaron, porque solo divide entre los útiles
+    recuperados, y los documentos caducados que dicen lo mismo que los vigentes. Sin
+    referencia, da nota perfecta a una respuesta equivocada que usó sus fragmentos.
+tools: [ragas]
+relations:
+  confused_with: [map]
+  complements: [rag_triad, precision_recall_at_k, judge_evaluation]
+notebook: notebooks/08_rag/context_precision.ipynb
+references:
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/
+  - https://arxiv.org/abs/2309.15217

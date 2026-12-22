@@ -20,11 +20,12 @@ jobs:
   lint-test:
     name: Lint y tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     # Sin estadísticas de uso de Ragas ni de DeepEval.
     env:
       RAGAS_DO_NOT_TRACK: "true"
       DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+      HF_HUB_DISABLE_TELEMETRY: "1"
     steps:
       # Acciones fijadas por SHA (con la versión en el comentario) para evitar cambios inesperados.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,10 +38,19 @@ jobs:
           enable-cache: true
 
       # Con los extras «llm» (Ragas y DeepEval, para el juez simulado), «lexical» (sacrebleu,
-      # referencia de BLEU) y «classification» (scikit-learn).
-      # Sin «tracing» ni «semantic»: Phoenix y PyTorch pesan mucho y sus tests se saltan.
+      # referencia de BLEU), «classification» (scikit-learn) y «semantic» (sentence-transformers
+      # y bert-score, con PyTorch para CPU: D-069). Sin «tracing»: Phoenix pesa mucho y sus
+      # tests se saltan.
       - name: Instalar dependencias (Python de .python-version, versiones de uv.lock)
-        run: uv sync --locked --extra llm --extra lexical --extra classification
+        run: uv sync --locked --extra llm --extra lexical --extra classification --extra semantic
+
+      # D-069: los modelos de Hugging Face (MiniLM y XLM-RoBERTa, unos 1,6 GB) se descargan una
+      # vez y se guardan en caché. La clave cambia si cambia el registro de modelos.
+      - name: Caché de los modelos de Hugging Face
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/huggingface
+          key: hf-models-${{ hashFiles('evals4all/models.py', 'metrics/*.yaml') }}
 
       - name: Ruff (lint)
         run: uv run ruff check .
@@ -53,17 +63,18 @@ jobs:
 
       # Google Colab usa Python 3.13 desde su versión 2026.10: los laboratorios se ejecutan allí.
       - name: Tests con Python 3.13 (el de Colab)
-        run: uv run --python 3.13 --locked --extra llm --extra lexical --extra classification pytest
+        run: uv run --python 3.13 --locked --extra llm --extra lexical --extra classification --extra semantic pytest
 
       # Ejecuta cada laboratorio de principio a fin, como lo haría un lector (sin guardar salidas).
       # Con los extras explícitos: el paso de 3.13 rehace el entorno y uv run los quitaría.
       - name: Laboratorios (notebooks)
-        run: uv run --locked --extra llm --extra lexical --extra classification pytest --nbmake notebooks/
+        run: uv run --locked --extra llm --extra lexical --extra classification --extra semantic pytest --nbmake notebooks/
 
       # D-048: los laboratorios reescriben web/src/data/results/. Si cambia algo, alguien olvidó
-      # volver a ejecutar un laboratorio y la ficha mostraría cifras desfasadas.
+      # volver a ejecutar un laboratorio y la ficha mostraría cifras desfasadas. Se compara con
+      # tolerancia: los modelos en float32 varían en el quinto dígito entre procesadores (D-077).
       - name: Resultados de los laboratorios al día
-        run: git diff --exit-code -- web/src/data/results/
+        run: uv run --locked --extra llm --extra lexical --extra classification --extra semantic python -m evals4all.results check
 
       # ─── Web (D-049): solo se comprueba que compila; no se despliega hasta el lanzamiento ───
       - name: Instalar Node (versión de web/.nvmrc)

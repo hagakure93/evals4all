@@ -13,12 +13,16 @@ Las fichas no escriben números a mano: cada laboratorio guarda sus cifras en
     )
 
 El fichero sale siempre igual con los mismos datos (claves ordenadas y cifras
-redondeadas), para que el CI pueda comprobar que está al día.
+redondeadas), para que el CI pueda comprobar que está al día. Los modelos en
+float32 pueden variar en el quinto dígito entre procesadores, así que el CI
+compara con tolerancia (`python -m evals4all.results check`, D-077).
 """
 
 import json
 import math
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 from evals4all import data
@@ -67,3 +71,63 @@ def save_results(metric_id: str, values: dict, *, notebook: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return path
+
+
+# Tolerancia del CI (D-077): las fichas muestran 2 o 3 cifras; lo que cambia menos que esto
+# es ruido de coma flotante entre procesadores, no un laboratorio desfasado.
+REL_TOL = 1e-3
+ABS_TOL = 1e-4
+
+
+def results_drift(old: dict, new: dict) -> list[str]:
+    """Las diferencias entre dos ficheros de resultados que no son ruido numérico.
+
+    Textos y enteros tienen que coincidir; los decimales, dentro de REL_TOL o ABS_TOL.
+    """
+    problems = []
+    for key in ("metric", "notebook"):
+        if old.get(key) != new.get(key):
+            problems.append(f"{key}: {old.get(key)!r} → {new.get(key)!r}")
+    before, after = old.get("values", {}), new.get("values", {})
+    for key in sorted(before.keys() - after.keys()):
+        problems.append(f"{key}: ya no se calcula")
+    for key in sorted(after.keys() - before.keys()):
+        problems.append(f"{key}: es nueva ({after[key]!r})")
+    for key in sorted(before.keys() & after.keys()):
+        a, b = before[key], after[key]
+        both_float = isinstance(a, float) or isinstance(b, float)
+        numbers = all(isinstance(v, int | float) and not isinstance(v, bool) for v in (a, b))
+        if numbers and both_float:
+            if not math.isclose(a, b, rel_tol=REL_TOL, abs_tol=ABS_TOL):
+                problems.append(f"{key}: {a} → {b}")
+        elif a != b:
+            problems.append(f"{key}: {a!r} → {b!r}")
+    return problems
+
+
+def check_against_git(ref: str = "HEAD") -> list[str]:
+    """Compara los resultados de la carpeta con los de `ref` en git (lo que hace el CI)."""
+    root = data.root()
+    problems = []
+    for path in sorted(results_dir().glob("*.json")):
+        relative = path.relative_to(root).as_posix()
+        shown = subprocess.run(
+            ["git", "show", f"{ref}:{relative}"], cwd=root, capture_output=True, text=True
+        )
+        if shown.returncode != 0:
+            problems.append(f"{relative}: no está en {ref} (¿falta añadirlo?)")
+            continue
+        drift = results_drift(json.loads(shown.stdout), json.loads(path.read_text("utf-8")))
+        problems += [f"{relative} · {p}" for p in drift]
+    return problems
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["check"]:
+        sys.exit("Uso: python -m evals4all.results check")
+    found = check_against_git()
+    for line in found:
+        print(line)
+    if found:
+        sys.exit("Resultados desfasados: vuelve a ejecutar esos laboratorios (D-048).")
+    print("Resultados al día (con la tolerancia de D-077).")

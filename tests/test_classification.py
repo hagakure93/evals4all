@@ -9,14 +9,20 @@ from evals4all import data
 from evals4all.metrics.classification import (
     ConfusionMatrix,
     accuracy,
+    auc,
+    average_precision,
     averaged,
     balanced_accuracy,
     confusion_matrix,
     f1,
     fbeta,
     multiclass_confusion,
+    pairwise_auc,
     precision,
+    precision_recall_curve,
     recall,
+    roc_auc,
+    roc_curve,
 )
 
 
@@ -202,3 +208,59 @@ def test_averages_same_as_sklearn(version, average):
         assert ours == pytest.approx(list(expected[:3]))
     sk_matrix = metrics.confusion_matrix(truth, predicted, labels=ACTIONS)
     assert [list(row) for row in m.counts] == sk_matrix.tolist()
+
+
+# ─── Clasificadores con puntuación ─────────────────────────────────────────
+
+
+def test_roc_by_hand():
+    truth = [True, False, True, False]
+    scores = [0.9, 0.8, 0.4, 0.1]
+    curve = roc_curve(truth, scores)
+    assert curve.x == (0.0, 0.0, 0.5, 0.5, 1.0)
+    assert curve.y == (0.0, 0.5, 0.5, 1.0, 1.0)
+    # 3 de las 4 parejas (positivo, negativo) están bien ordenadas
+    assert roc_auc(truth, scores) == pairwise_auc(truth, scores) == 0.75
+    assert auc([0, 1], [0, 1]) == 0.5
+
+
+def test_ties_count_half():
+    assert roc_auc([True, False], [0.5, 0.5]) == pairwise_auc([True, False], [0.5, 0.5]) == 0.5
+
+
+def test_average_precision_by_hand():
+    # umbral 0,9: R 0,5 P 1 · 0,8: R 0,5 P 0,5 · 0,4: R 1 P 2/3 · 0,1: R 1 P 0,5
+    truth, scores = [True, False, True, False], [0.9, 0.8, 0.4, 0.1]
+    assert average_precision(truth, scores) == pytest.approx(0.5 * 1 + 0.5 * 2 / 3)
+
+
+def test_scores_need_both_classes():
+    with pytest.raises(ValueError, match="cada clase"):
+        roc_auc([True, True], [0.1, 0.2])
+    with pytest.raises(ValueError, match="puntuaciones"):
+        roc_auc([True, False], [0.1])
+
+
+def test_curves_same_as_sklearn():
+    metrics = pytest.importorskip("sklearn.metrics")
+    rng = random.Random(0)
+    for _ in range(50):
+        n = rng.randint(4, 40)
+        truth = [rng.random() < 0.3 for _ in range(n)]
+        if all(truth) or not any(truth):
+            continue
+        scores = [round(rng.random(), 1) for _ in range(n)]  # redondeo: con empates
+        fpr, tpr, thresholds = metrics.roc_curve(truth, scores, drop_intermediate=False)
+        curve = roc_curve(truth, scores)
+        assert curve.x == pytest.approx(tuple(fpr))
+        assert curve.y == pytest.approx(tuple(tpr))
+        assert curve.thresholds[1:] == pytest.approx(tuple(thresholds[1:]))
+        assert roc_auc(truth, scores) == pytest.approx(metrics.roc_auc_score(truth, scores))
+        assert pairwise_auc(truth, scores) == pytest.approx(metrics.roc_auc_score(truth, scores))
+        assert average_precision(truth, scores) == pytest.approx(
+            metrics.average_precision_score(truth, scores)
+        )
+        prec, rec, _ = metrics.precision_recall_curve(truth, scores)
+        curve = precision_recall_curve(truth, scores)
+        assert curve.x == pytest.approx(tuple(rec[:-1][::-1]))
+        assert curve.y == pytest.approx(tuple(prec[:-1][::-1]))

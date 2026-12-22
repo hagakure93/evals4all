@@ -21,7 +21,7 @@ Casi nunca lo hace. Esa es la lección de la familia: estas métricas miden **pa
 3. [ROUGE](/lexical/rouge/): cuánto de la referencia aparece en la respuesta.
 4. [chrF y METEOR](/lexical/chrf-meteor/): la comparación con letras y con raíces, más tolerante con tildes y plurales.
 5. [Distancia de edición, WER y CER](/lexical/edit-distance/): cuántos cambios separan la respuesta de la referencia.
-6. Perplexity: lo sorprendido que queda un modelo de lenguaje al leer el texto (ficha próximamente).
+6. [Perplexity](/lexical/perplexity/): lo sorprendido que queda un modelo de lenguaje al leer el texto. No usa referencia y no mide si la respuesta es correcta.
 
 Cada ficha tiene su laboratorio en Colab, con el código desde cero y con las librerías habituales (`sacrebleu`, `rouge-score`, `nltk`, `jiwer` y Ragas).
 

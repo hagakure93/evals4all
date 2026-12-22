@@ -1,0 +1,161 @@
+---
+title: Intervalos de confianza
+description: Con otras preguntas parecidas, ¿cuánto podría cambiar la cifra?
+sidebar:
+  order: 1
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="confidence_intervals" {...props} />;
+
+<MetricCard id="confidence_intervals" />
+
+## La idea
+
+Una tasa de aprobados sobre 30 preguntas es una **estimación**. Con otras 30 preguntas parecidas saldría otra cifra. El intervalo de confianza da el rango de valores de la tasa «real» (la que veríamos con infinitas preguntas como estas) que son compatibles con lo que hemos visto.
+
+Piensa en una encuesta electoral. Nadie publica «el partido sacará un 31,4 %», sino «entre un 28 % y un 35 %». Con 30 preguntas, una evaluación es una encuesta muy pequeña: su margen de error es grande, y hay que publicarlo junto a la cifra.
+
+{/* TODO animación (fase 2): se sacan muchos datasets parecidos, cada uno con su intervalo; la mayoría atrapan la tasa real y unos pocos no. */}
+
+## Cómo se calcula
+
+Para una **proporción** (k aciertos de n):
+
+```
+Wald (el de libro)   p ± 1,96 · √(p (1 − p) / n)
+Wilson               busca las proporciones con las que lo observado no sería raro
+Exacto               lo mismo, con la distribución binomial sin aproximar (Clopper-Pearson)
+```
+
+Para **cualquier otra cifra** (una media de BLEU, una mediana, una F1), el **bootstrap**: se remuestrean las preguntas con reemplazo miles de veces, se recalcula la cifra en cada remuestra y el intervalo son los percentiles 2,5 y 97,5 de los resultados.
+
+Si **varias medidas salen de la misma pregunta** (dos anotadores, varias ejecuciones, varios turnos), el **bootstrap por clústeres**: se remuestrean preguntas enteras, con todas sus medidas.
+
+**Qué significa «95 %».** No que la tasa real esté dentro con un 95 % de probabilidad, sino que **el método** acierta el 95 % de las veces: con muchos datasets parecidos, el 95 % de sus intervalos contendría la tasa real.
+
+Decisiones que cambian el resultado:
+
+- **El método.** Cerca del 0 o del 100 %, Wald falla mucho.
+- **La unidad que se remuestrea.** La que es independiente, normalmente la pregunta.
+- **El nivel.** Al 99 %, el intervalo es más ancho que al 95 %.
+
+## Ejemplo
+
+**El caso.** La anotadora A aprueba <R key="v1.passed" digits={0} /> de las <R key="n" digits={0} /> respuestas de v1 y <R key="v2.passed" digits={0} /> de las de v2. Con los cuatro métodos:
+
+| | v1 | v2 |
+|---|---|---|
+| Wald | <R key="v1.wald.low" percent digits={0} /> – <R key="v1.wald.high" percent digits={0} /> | <R key="v2.wald.low" percent digits={0} /> – <R key="v2.wald.high" percent digits={0} /> |
+| Wilson | <R key="v1.wilson.low" percent digits={0} /> – <R key="v1.wilson.high" percent digits={0} /> | <R key="v2.wilson.low" percent digits={0} /> – <R key="v2.wilson.high" percent digits={0} /> |
+| Exacto | <R key="v1.exact.low" percent digits={0} /> – <R key="v1.exact.high" percent digits={0} /> | <R key="v2.exact.low" percent digits={0} /> – <R key="v2.exact.high" percent digits={0} /> |
+| Bootstrap | <R key="v1.bootstrap.low" percent digits={0} /> – <R key="v1.bootstrap.high" percent digits={0} /> | <R key="v2.bootstrap.low" percent digits={0} /> – <R key="v2.bootstrap.high" percent digits={0} /> |
+
+Con 30 preguntas, el margen es de unos ±15 puntos. Los cuatro coinciden en lo grueso; en v2, más cerca del 100 %, Wald y el bootstrap llegan más arriba que Wilson.
+
+**¿Aciertan el 95 % de las veces?** La cobertura real de cada método, con 30 preguntas, calculada de forma exacta con la distribución binomial:
+
+| Tasa real | Wald | Wilson | Exacto |
+|---|---|---|---|
+| 50 % | <R key="coverage.wald.50" percent digits={1} /> | <R key="coverage.wilson.50" percent digits={1} /> | <R key="coverage.exact.50" percent digits={1} /> |
+| 90 % | <R key="coverage.wald.90" percent digits={1} /> | <R key="coverage.wilson.90" percent digits={1} /> | <R key="coverage.exact.90" percent digits={1} /> |
+| 97 % | <R key="coverage.wald.97" percent digits={1} /> | <R key="coverage.wilson.97" percent digits={1} /> | <R key="coverage.exact.97" percent digits={1} /> |
+
+El intervalo de libro, «al 95 %», acierta solo el <R key="coverage.wald.97" percent digits={0} /> de las veces cuando la tasa real es del 97 %. Y los sistemas buenos están justo ahí. Wilson se mantiene cerca del 95 %; el exacto nunca baja de él, a cambio de ser más ancho.
+
+**Todo aciertos.** v2 detecta las 6 abstenciones de 6 (ficha de [precision y recall](/classification/precision-recall-f1/)). Wald y el bootstrap dan un intervalo de un solo punto, del 100 % al 100 %, como si no hubiera duda. Wilson empieza en <R key="six.wilson.low" percent digits={0} /> y el exacto, en <R key="six.exact.low" percent digits={0} />.
+
+**Dos etiquetas por pregunta.** Si juntamos las etiquetas de las dos anotadoras, v1 tiene 60 etiquetas, pero siguen siendo 30 preguntas, y las anotadoras coinciden en <R key="cluster.v1.agree" digits={0} />. El bootstrap normal da un intervalo de <R key="cluster.v1.plain" percent digits={0} /> de ancho; el bootstrap por clústeres, que remuestrea preguntas, <R key="cluster.v1.clustered" percent digits={0} />. El normal finge tener el doble de información.
+
+**Más preguntas.** Con la tasa de v2, el ancho del intervalo de Wilson pasa de <R key="width.30" percent digits={0} /> con 30 preguntas a <R key="width.100" percent digits={0} /> con 100, <R key="width.300" percent digits={1} /> con 300 y <R key="width.1000" percent digits={1} /> con 1.000. Baja con la raíz cuadrada de n: para dividirlo entre 2, hacen falta 4 veces más preguntas.
+
+**Por categoría.** Con 3 a 5 preguntas por categoría, el intervalo más estrecho ya ocupa <R key="category.min_width" percent digits={0} /> de la escala. Las tasas por categoría sirven para decidir dónde mirar, no para afirmar nada.
+
+### Lo que nos enseña
+
+- **Acierta** al decir cuánto se puede fiar uno de una cifra: con 30 preguntas, poco.
+- **Engaña** si se usa el intervalo de libro cerca del 100 %, o si se remuestrean medidas que no son independientes.
+- Solo mide la variación por azar de las preguntas elegidas: no arregla un dataset que no se parece al uso real.
+
+**Úsalos siempre** que des una cifra de evaluación. Para una proporción, **Wilson**; para el resto, **bootstrap**; y si hay varias medidas por pregunta, **por clústeres**.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con la implementación del curso (`evals4all/stats`):
+
+```python
+from evals4all.stats import (
+    bootstrap_ci, clopper_pearson_ci, cluster_bootstrap_ci, wald_ci, wilson_ci,
+)
+
+wilson_ci(14, 30)  # estimación, extremos y nivel
+clopper_pearson_ci(14, 30)
+bootstrap_ci(scores)  # cualquier lista de puntuaciones; también stat=np.median
+cluster_bootstrap_ci(scores, question_ids)  # remuestrea preguntas enteras
+```
+
+Con `scipy`:
+
+```python
+from scipy import stats
+
+stats.binomtest(14, 30).proportion_ci(method="wilson")  # también "exact" (por defecto)
+stats.bootstrap((scores,), np.mean)  # por defecto, el método BCa
+```
+
+`scipy.stats.bootstrap` usa por defecto el método **BCa**, que corrige el sesgo y la asimetría; el del curso es el de **percentiles**, el más sencillo. Con la tasa de v1 coinciden (<R key="v1.bca.low" percent digits={0} /> – <R key="v1.bca.high" percent digits={0} />); con cifras muy asimétricas pueden diferir.
+
+El laboratorio dibuja la cobertura de cada método para todas las tasas reales: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/12_estadistica/confidence_intervals.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+Un intervalo de confianza solo cubre la variación por azar de haber elegido estas preguntas y no otras parecidas. No cubre:
+
+- **Un dataset que no se parece al uso real.** Si las preguntas son más fáciles que las de los usuarios, el intervalo puede ser estrecho y estar entero en el sitio equivocado.
+- **Etiquetas con ruido.** Si los anotadores se equivocan, el intervalo es el de su juicio, no el de la verdad.
+- **Dependencias ocultas.** Si los casos no son independientes, hay que remuestrear la unidad correcta.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Dicen cuánto se puede fiar uno de una cifra.
+- Wilson y el exacto funcionan con pocos casos y cerca de los extremos.
+- El bootstrap sirve para cualquier cifra, sin fórmulas.
+
+**Contras**
+
+- Se malinterpretan con facilidad («hay un 95 % de probabilidad de que…»).
+- El bootstrap no ve la incertidumbre cuando todos los casos son iguales (todo aciertos).
+- No corrigen los sesgos del dataset ni de las etiquetas.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se aplican a todas las fichas**: la sección «Fiabilidad» de cada laboratorio usa el bootstrap.
+- **Parten de** [Diseñar un dataset](/fundamentals/dataset-design/), que ya mostraba lo poco que dicen 30 preguntas por categoría.
+- **Llevan a** calcular cuántas preguntas hacen falta ([tamaño de muestra](/statistics/sample-size/)) y a comparar dos sistemas con [tests pareados](/statistics/paired-tests/).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Wilson (1927). [Probable Inference, the Law of Succession, and Statistical Inference](https://doi.org/10.1080/01621459.1927.10502953). *Journal of the American Statistical Association*.
+- Brown, Cai y DasGupta (2001). [Interval Estimation for a Binomial Proportion](https://doi.org/10.1214/ss/1009213286). *Statistical Science*: por qué el intervalo de Wald falla y cuál usar.
+- [Documentación de `scipy.stats.binomtest`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html).
+
+</details>

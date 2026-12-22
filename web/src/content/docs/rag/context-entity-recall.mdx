@@ -1,0 +1,122 @@
+---
+title: Context Entity Recall
+description: ¿Están en el contexto los nombres y las cifras de la referencia?
+sidebar:
+  order: 4
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="context_entity_recall" {...props} />;
+
+<MetricCard id="context_entity_recall" />
+
+## La idea
+
+[Context Recall](/rag/context-recall/) compara cada afirmación de la referencia con el contexto. Context Entity Recall hace algo más sencillo: saca las **entidades** de la referencia (nombres de producto, importes, plazos, porcentajes) y mira cuántas aparecen en los fragmentos recuperados.
+
+Piensa en comprobar un trabajo de clase buscando en los apuntes las palabras clave de la solución: «1.200 €», «2,00 % TIN». Es rápido, y si falta una cifra lo notas. Pero si en los apuntes pone «2,00 % TIN (2,02 % TAE)» y tú buscas «2 %», no lo encuentras. Y si la palabra aparece en otro tema, cuenta igual.
+
+## Cómo se calcula
+
+1. El juez extrae las entidades de la referencia (R).
+2. El juez extrae las entidades del contexto recuperado, todos los fragmentos juntos (C).
+3. Context Entity Recall = |R ∩ C| / |R|, la parte de R que está en C.
+
+Decisiones que cambian el resultado:
+
+- **Cadenas exactas.** Ragas compara las entidades como textos: «Hipoteca Fija» y «Hipoteca Fija Pycoin» son dos entidades distintas. El prompt pide unificar las formas de una misma entidad, pero solo dentro de cada texto, y la referencia y el contexto se extraen por separado.
+- **Lo que cuenta como entidad.** Depende del juez: si extrae «2,45 %» o «2,45 % TIN».
+- **Referencias sin entidades.** Si no hay ninguna, la nota es 0.
+
+## Ejemplo
+
+Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones, con dos llamadas por respuesta (<R key="calls" digits={0} /> en total). v1 saca de media <R key="v1.mean" /> y v2, <R key="v2.mean" />.
+
+**Cuando funciona.** A «cobro 1.100 euros de nomina. pago mantenimiento? y me dais el 2 % el primer año?», v1 saca <R key="q17.v1.recall" />: faltan «1.200 €» y «2,00 % TIN» porque la tabla de intereses no se recuperó. Lo mismo que veía Context Recall, con menos trabajo.
+
+**Las formas distintas.** A «que diferencia hay entre la hipoteca fija y la mixta?», v2 recuperó todo lo necesario y saca <R key="q20.v2.recall" />: la referencia dice «Hipoteca Fija», «2,45 %» y «la Mixta», y los fragmentos, «Hipoteca Fija Pycoin», «2,45 % TIN» e «Hipoteca Mixta Pycoin». Tampoco encuentra las cifras que la referencia toma de la pregunta (los 240.000 € de una tasación) ni las que calcula (los 192.000 € que se financian).
+
+**Las coincidencias.** En las preguntas fuera del ámbito del banco no hay nada que recuperar, y la nota media es <R key="out_of_domain.mean" />: la referencia («fuera del ámbito del Asistente Pycoin, que solo responde sobre Banco Pycoin») tiene dos entidades que aparecen en casi cualquier fragmento. La métrica no mira qué se dice de cada entidad.
+
+**Frente a Context Recall.** Solo dan la misma nota en el <R key="same" percent digits={0} /> de las respuestas, y la correlación de Spearman es de <R key="spearman" />. En <R key="empty.n" digits={0} /> preguntas la referencia no tiene entidades y la nota es 0, aunque en una de ellas el contexto lo tiene todo.
+
+### Lo que nos enseña
+
+- Context Entity Recall es una **señal rápida** de si llegaron los nombres y las cifras de la referencia.
+- Compara **cadenas exactas**: castiga las formas distintas y las cifras que no están escritas tal cual, y premia las coincidencias.
+- Solo tiene sentido con referencias **cargadas de entidades**.
+
+**Úsala cuando** las respuestas dependan de datos concretos (importes, plazos, nombres de producto) y quieras una comprobación barata. **No la uses sola**: [Context Recall](/rag/context-recall/) responde mejor a si llegó todo lo necesario.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con las dos listas de entidades:
+
+```python
+def entity_recall(reference_entities, context_entities):
+    reference, context = set(reference_entities), set(context_entities)
+    return len(reference & context) / len(reference) if reference else 0.0
+```
+
+Con Ragas (extra `llm`):
+
+```python
+from ragas.metrics.collections import ContextEntityRecall
+
+await ContextEntityRecall(llm=llm).ascore(reference=reference, retrieved_contexts=chunks)
+```
+
+En el laboratorio, `llm` es el juez simulado del curso (`RagJudge.from_fixtures().ragas_llm()`), con las entidades escritas a mano como las extraería un LLM, y Ragas da lo mismo que el cálculo desde cero.
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/08_rag/context_entity_recall.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Depende de cómo escribe el juez cada entidad**, por separado en la referencia y en el contexto. Con un LLM real, cada ejecución puede extraer entidades distintas ([no determinismo](/statistics/nondeterminism/)).
+- **No mira el significado**: una entidad que aparece por casualidad cuenta igual.
+- **Con pocas entidades por referencia, la nota va a saltos.**
+- **Dos llamadas por pregunta**, y la del contexto lee todos los fragmentos juntos.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Sencilla de entender y de explicar.
+- Se fija en los datos concretos: importes, plazos, nombres.
+- La comparación final no necesita juez: es una intersección de conjuntos.
+
+**Contras**
+
+- Compara cadenas exactas.
+- No mira qué se dice de cada entidad.
+- Da 0 si la referencia no tiene entidades.
+- Castiga las cifras que vienen de la pregunta o que se calculan.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se confunde con [Context Recall](/rag/context-recall/)**: las dos miden si llegó lo que dice la referencia, pero Context Recall compara afirmaciones con un juez y esta, entidades como texto.
+- **La [comprobación de cifras](/deterministic/figure-check/)** también busca cifras exactas, pero en la respuesta y sin LLM.
+- **[Exact Match](/lexical/exact-match/)** tiene el mismo problema de las formas distintas, con la respuesta entera.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Ragas. [Context Entities Recall](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_entities_recall/).
+
+</details>
