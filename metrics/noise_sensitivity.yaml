@@ -1,0 +1,40 @@
+# Ficha de metadatos de Noise Sensitivity (esquema en evals4all/metric_sheet.py).
+id: noise_sensitivity
+family: 08_rag
+name:
+  es: Noise Sensitivity
+  en: Noise Sensitivity
+tagline:
+  es: ¿Se equivoca la respuesta por culpa de lo que recuperó?
+summary:
+  es: >-
+    Un juez compara las afirmaciones de la respuesta con la referencia y con cada fragmento
+    recuperado. La nota es la proporción de afirmaciones incorrectas que respalda un
+    fragmento: relevante (uno que respalda algo de la referencia) o irrelevante, según el
+    modo. Menos es mejor. Junto con Faithfulness, dice si un error nace en el contexto o en
+    el generador.
+formula:
+  es: >-
+    afirmaciones incorrectas respaldadas por un fragmento relevante (o solo por
+    irrelevantes) / afirmaciones de la respuesta · 0 = ningún error sale del contexto
+inputs: [question, context, answer, reference]
+needs: [llm]
+range: [0, 1]
+higher_is_better: false
+reference_free: false
+detects:
+  es: >-
+    Errores copiados de los fragmentos: un dato de otro producto que trajo el buscador, una
+    tarifa de un documento desactualizado, una parte mal leída de un documento útil.
+misses:
+  es: >-
+    Los errores que no salen de ningún fragmento (eso lo ve Faithfulness) y lo que falta.
+    Cuenta como relevante cualquier fragmento que comparta algo con la referencia, aunque
+    esté desactualizado.
+tools: [ragas]
+relations:
+  confused_with: [faithfulness, context_precision]
+  complements: [faithfulness, context_recall, error_analysis]
+notebook: notebooks/08_rag/noise_sensitivity.ipynb
+references:
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/noise_sensitivity/

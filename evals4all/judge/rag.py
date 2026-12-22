@@ -15,6 +15,9 @@ un juez real. Responde a estas métricas de Ragas 0.4.4:
   contexto recuperado, escritas a mano en `data/judge_fixtures/rag_entidades.yaml`.
 - Faithfulness (`Faithfulness`): las afirmaciones de la respuesta son las de la capa de
   hechos, y el juez da por buena (1) cada una que respalde un fragmento del contexto.
+- Noise Sensitivity (`NoiseSensitivity`): los mismos pasos, fragmento a fragmento, y
+  además las afirmaciones de la respuesta frente a la referencia: el juez da por buenas
+  las que coinciden con ella.
 
 Y a `FaithfulnessMetric` de DeepEval 4.3.7, con los mismos juicios: «yes» si un fragmento
 la respalda, «no» si el contexto dice lo contrario (la afirmación contradice la referencia
@@ -57,6 +60,9 @@ STEPS = {
     "Structured output for entity extraction.": "ContextEntityRecall",
     "Structured output for statement generation.": "Statements",
     "Structured output for NLI statement evaluation.": "Faithfulness",
+    # Noise Sensitivity usa los mismos pasos, con otros nombres de esquema.
+    "Output from statement generation.": "Statements",
+    "Output from NLI statement evaluation.": "Faithfulness",
 }
 
 # Errores del juez en Context Precision: (pregunta o respuesta, fragmento) → (veredicto, motivo).
@@ -297,6 +303,30 @@ class RagJudge(SimulatedJudge):
             )
         return out
 
+    def reference_verdicts(self, key: str) -> list[dict]:
+        """Cada afirmación de una respuesta («q13.v1») frente a la referencia: 1 si coincide.
+
+        Con una referencia («q13»), todas sus afirmaciones se deducen de ella misma.
+        """
+        if "." not in key:
+            return [
+                {"statement": s.text, "verdict": 1, "reason": "Lo dice la referencia."}
+                for s in self.facts.reference[key]
+            ]
+        reasons = {
+            "coincide": "Lo dice la referencia.",
+            "contradice": "La referencia dice otra cosa.",
+            "sobra": "La referencia no lo dice.",
+        }
+        return [
+            {
+                "statement": s.text,
+                "verdict": int(s.relation == "coincide"),
+                "reason": reasons[s.relation],
+            }
+            for s in self.facts.answers[key]
+        ]
+
     def truths(self, chunk_ids) -> list[str]:
         """Las verdades que DeepEval saca del contexto: las afirmaciones de la capa de hechos
         que respaldan estos fragmentos, por orden de fragmento y sin repetir."""
@@ -455,10 +485,16 @@ class RagJudge(SimulatedJudge):
             response = {"statements": [s.text for s in self._statements(label)]}
         elif step == "Faithfulness":
             label, chunk_ids = self._faithfulness_case(case.get("context"), case.get("statements"))
+            qid = label.split(".")[0]
+            if case.get("context") == data.question(qid).reference:
+                verdicts = self.reference_verdicts(label)
+                label = f"{label}:referencia"
+            else:
+                verdicts = self.faithfulness_verdicts(label, chunk_ids)
             response = {
                 "statements": [
                     {"statement": v["statement"], "reason": v["reason"], "verdict": v["verdict"]}
-                    for v in self.faithfulness_verdicts(label, chunk_ids)
+                    for v in verdicts
                 ]
             }
         else:

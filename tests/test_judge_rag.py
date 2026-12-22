@@ -238,3 +238,34 @@ def test_deepeval_answer_relevancy():
         "Verdicts",
         "AnswerRelevancyScoreReason",
     ]
+
+
+def test_reference_verdicts():
+    assert [v["verdict"] for v in JUDGE.reference_verdicts("q13.v1")] == [0, 1]
+    assert all(v["verdict"] == 1 for v in JUDGE.reference_verdicts("q13"))
+
+
+def test_ragas_noise_sensitivity():
+    pytest.importorskip("ragas")
+    from ragas.metrics.collections import NoiseSensitivity
+
+    judge = RagJudge.from_fixtures()
+
+    def score(ref, mode):
+        qid, version = ref.split(".")
+        question = data.question(qid)
+        metric = NoiseSensitivity(llm=judge.ragas_llm(), mode=mode)
+        result = metric.ascore(
+            user_input=question.question,
+            response=data.answer(ref),
+            reference=question.reference,
+            retrieved_contexts=data.context(qid, version),
+        )
+        return asyncio.run(result).value
+
+    # Copia la tarifa del folleto de 2025, que cuenta como relevante.
+    assert score("q13.v1", "relevant") == pytest.approx(0.5)
+    # Copia el plazo del préstamo personal: ruido irrelevante.
+    assert score("q23.v1", "irrelevant") == pytest.approx(1)
+    assert score("q23.v1", "relevant") == 0
+    assert any(c.ref == "q13.v1:referencia" for c in judge.calls)
