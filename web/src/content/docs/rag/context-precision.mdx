@@ -98,7 +98,7 @@ El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.goog
 <summary>Fiabilidad</summary>
 
 - **Depende del juez**, que decide fragmento a fragmento. Con un LLM real, cada ejecución puede dar veredictos distintos ([no determinismo](/statistics/nondeterminism/)); conviene medir su acuerdo con unas etiquetas ([evaluar al evaluador](/llm-as-a-judge/judge-evaluation/)).
-- **El juez ve un fragmento suelto**: una tabla sin el título de su documento puede no decir de qué producto es.
+- **El juez ve un fragmento suelto**: con una pregunta de varias partes, puede descartar un fragmento que solo responde a una (en el ejemplo, la tabla de la Tarjeta Oro, que dice que la tarjeta nueva es gratis, pero no habla del robo).
 - **Con cinco fragmentos, la nota da saltos**: un solo veredicto la mueve varias décimas.
 - **Cuesta una llamada por fragmento**: más que la relevancia del contexto de la [tríada](/rag/rag-triad/), que juzga todos de una vez.
 

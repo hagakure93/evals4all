@@ -7,7 +7,13 @@ import yaml
 
 from evals4all import data
 from evals4all.judge.fixtures import FixtureError, fixtures_dir
-from evals4all.judge.rag_facts import RELATIONS, load_facts, parse_facts
+from evals4all.judge.rag_facts import (
+    RELATIONS,
+    load_entities,
+    load_facts,
+    parse_entities,
+    parse_facts,
+)
 
 FACTS = load_facts()
 RAW = yaml.safe_load((fixtures_dir() / "rag_hechos.yaml").read_text(encoding="utf-8"))
@@ -120,3 +126,31 @@ def test_rejects_wrong_shortcuts():
     assert "palabra por palabra" in bad(not_the_reference)
     assert "no responde igual" in bad(not_the_same)
     assert "q30" in bad(missing_question)
+
+
+# ─── Entidades (Context Entity Recall) ────────────────────────────────────
+
+ENTITIES = load_entities()
+
+
+def test_entities_cover_the_corpus_and_the_references():
+    assert set(ENTITIES.chunks) == set(data.corpus())
+    assert set(ENTITIES.references) == {q.id for q in data.golden()}
+
+
+def test_context_entities_keep_order_without_repeats():
+    entities = ENTITIES.of_context(["cuenta_nomina#2", "folleto_tarifas_2026#1"])
+    assert entities == ("4,00 €", "1.000 €", "3.000 €", "Cuenta Pycoin", "SEPA")
+
+
+def test_entities_keep_the_exact_form_of_the_text():
+    """La misma cosa con dos formas: así se ve que Ragas compara cadenas exactas."""
+    assert "Pycoin Bolsa Global" in ENTITIES.references["q21"]
+    assert "Pycoin Bolsa Global, FI" in ENTITIES.chunks["fondos_inversion#2"]
+
+
+def test_entities_reject_forms_not_in_the_text():
+    raw = yaml.safe_load((fixtures_dir() / "rag_entidades.yaml").read_text(encoding="utf-8"))
+    raw["referencias"]["q13"] = ["4 euros"]
+    with pytest.raises(FixtureError, match="no aparecen tal cual"):
+        parse_entities(raw)
