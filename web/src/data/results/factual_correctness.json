@@ -1,0 +1,20 @@
+{
+  "metric": "factual_correctness",
+  "notebook": "notebooks/08_rag/factual_correctness.ipynb",
+  "values": {
+    "abstention.mean": 0.9,
+    "auc.faithfulness": 0.6056,
+    "auc.fc": 0.9896,
+    "calls": 240,
+    "faithful_wrong.n": 11,
+    "n": 60,
+    "q12.v1.f1": 0.89,
+    "q16.fc": 0.33,
+    "q20.v1.f1": 0.57,
+    "q20.v1.fn": 3,
+    "q20.v1.fp": 0,
+    "q20.v1.tp": 2,
+    "v1.mean": 0.5827,
+    "v2.mean": 0.8397
+  }
+}

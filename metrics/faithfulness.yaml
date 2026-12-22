@@ -34,7 +34,7 @@ misses:
     abstenciones correctas, que el contexto no respalda.
 tools: [ragas, deepeval]
 relations:
-  confused_with: [figure_check, rag_triad]
+  confused_with: [factual_correctness, figure_check, rag_triad]
   complements: [context_recall, context_precision, judge_modalities]
 notebook: notebooks/08_rag/faithfulness.ipynb
 references:

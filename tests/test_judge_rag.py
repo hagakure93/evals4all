@@ -269,3 +269,27 @@ def test_ragas_noise_sensitivity():
     assert score("q23.v1", "irrelevant") == pytest.approx(1)
     assert score("q23.v1", "relevant") == 0
     assert any(c.ref == "q13.v1:referencia" for c in judge.calls)
+
+
+def test_coverage_verdicts():
+    # q20.v1 dice la Hipoteca Fija y no explica la Mixta.
+    assert [v["verdict"] for v in JUDGE.coverage_verdicts("q20.v1")] == [1, 1, 0, 0, 0]
+    assert all(v["verdict"] == 1 for v in JUDGE.coverage_verdicts("q20.v2"))
+
+
+def test_ragas_factual_correctness():
+    pytest.importorskip("ragas")
+    from ragas.metrics.collections import FactualCorrectness
+
+    judge = RagJudge.from_fixtures()
+
+    def score(ref, mode="f1"):
+        metric = FactualCorrectness(llm=judge.ragas_llm(), mode=mode)
+        reference = data.question(ref.split(".")[0]).reference
+        return asyncio.run(metric.ascore(response=data.answer(ref), reference=reference)).value
+
+    assert score("q20.v1") == pytest.approx(0.57)
+    assert score("q20.v1", "precision") == pytest.approx(1)
+    assert score("q12.v1") == pytest.approx(0.89)
+    # q24 y q25 tienen la misma referencia: el juez la parte igual y compara por orden.
+    assert score("q25.v2") == pytest.approx(1)
