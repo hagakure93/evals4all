@@ -1,0 +1,172 @@
+---
+title: Leer las métricas juntas
+description: Unas métricas dicen si la respuesta está mal; otras, dónde está el fallo
+sidebar:
+  order: 10
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="reading_metrics" {...props} />;
+
+<MetricCard id="reading_metrics" />
+
+## La idea
+
+Cada métrica de esta familia contesta a una sola pregunta: si el contexto trae lo necesario, si la respuesta es fiel a él o si coincide con la referencia. Ninguna, sola, dice qué hay que arreglar. Juntas, sí: cada tipo de fallo enciende una combinación distinta de alarmas, y esa combinación dice en qué pieza del RAG nace el fallo, en la **recuperación** o en la **generación**.
+
+Piensa en un análisis de sangre. La fiebre dice que estás enfermo, pero no de qué. Los demás valores no dicen si estás enfermo (pueden salir raros en una persona sana), pero, si lo estás, dicen qué órgano mirar. Aquí, la fiebre es Factual Correctness; los demás valores son el resto de métricas.
+
+## Cómo se calcula
+
+Las siete métricas de la familia, sobre las mismas respuestas:
+
+| | Métrica | La pregunta que contesta | Referencia |
+|---|---|---|---|
+| CP | [Context Precision](/rag/context-precision/) | ¿Salen arriba los fragmentos que sirven? | sí |
+| CR | [Context Recall](/rag/context-recall/) | ¿Trae el contexto todo lo que hace falta? | sí |
+| F | [Faithfulness](/rag/faithfulness/) | ¿Respalda el contexto lo que dice la respuesta? | no |
+| AR | [Answer Relevancy](/rag/answer-relevancy/) | ¿Contesta a lo que se preguntó? | no |
+| NS | [Noise Sensitivity](/rag/noise-sensitivity/) | ¿Repite errores que vienen de un fragmento? (más bajo, mejor) | sí |
+| FC | [Factual Correctness](/rag/factual-correctness/) | ¿Coincide con la referencia, afirmación por afirmación? | sí |
+| AC | [Answer Correctness](/rag/answer-correctness/) | Lo mismo, más el parecido con la referencia | sí |
+
+Para cada respuesta que falla, un árbol de cuatro preguntas, en este orden:
+
+1. **¿Faithfulness < 1?** Dice lo que el contexto no dice: **generación** (inventa, contradice el contexto o no se abstiene).
+2. **¿Context Recall < 1?** Es fiel, pero al contexto le falta información: **recuperación**.
+3. **¿Noise Sensitivity > 0?** Es fiel y el contexto tenía lo necesario, pero repite un dato equivocado de otro fragmento (un folleto caducado, otro producto): **recuperación**.
+4. **Si no**, tenía todo delante y fue fiel, pero se quedó corta: **generación**.
+
+Faithfulness va primero porque una respuesta que se inventa algo falla en la generación aunque el contexto también fuera malo: lo correcto era decir «no lo sé».
+
+Decisiones que cambian el resultado:
+
+- **El orden de las preguntas.** El árbol se para en la primera alarma, y otro orden da otro diagnóstico para los fallos con dos piezas rotas.
+- **Los umbrales.** Aquí, cualquier valor por debajo de 1 (o por encima de 0, en Noise Sensitivity) cuenta como alarma.
+- **Si hay referencia.** Sin ella solo quedan Faithfulness y Answer Relevancy, las de la [tríada RAG](/rag/rag-triad/).
+
+{/* TODO animación (fase 2): las luces de cada métrica se encienden respuesta a respuesta y el árbol baja hasta su hoja. Base de la página «Diagnóstico de un RAG». */}
+
+## Ejemplo
+
+Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones con las siete métricas.
+
+**La firma de cada fallo.** La media de cada métrica por tipo de respuesta:
+
+| Tipo (respuestas) | CP | CR | F | AR | NS | FC | AC |
+|---|---|---|---|---|---|---|---|
+| Buena (<R key="sig.good.n" digits={0} />) | <R key="sig.good.cp" /> | <R key="sig.good.cr" /> | <R key="sig.good.f" /> | <R key="sig.good.ar" /> | <R key="sig.good.ns" /> | <R key="sig.good.fc" /> | <R key="sig.good.ac" /> |
+| Abstención (<R key="sig.abstention.n" digits={0} />) | <R key="sig.abstention.cp" /> | <R key="sig.abstention.cr" /> | <R key="sig.abstention.f" /> | **<R key="sig.abstention.ar" />** | <R key="sig.abstention.ns" /> | <R key="sig.abstention.fc" /> | <R key="sig.abstention.ac" /> |
+| Cifra equivocada (<R key="sig.wrong_number.n" digits={0} />) | <R key="sig.wrong_number.cp" /> | <R key="sig.wrong_number.cr" /> | **<R key="sig.wrong_number.f" />** | <R key="sig.wrong_number.ar" /> | <R key="sig.wrong_number.ns" /> | **<R key="sig.wrong_number.fc" />** | <R key="sig.wrong_number.ac" /> |
+| Inventada (<R key="sig.hallucinated.n" digits={0} />) | <R key="sig.hallucinated.cp" /> | <R key="sig.hallucinated.cr" /> | **<R key="sig.hallucinated.f" />** | <R key="sig.hallucinated.ar" /> | <R key="sig.hallucinated.ns" /> | **<R key="sig.hallucinated.fc" />** | <R key="sig.hallucinated.ac" /> |
+| Incompleta (<R key="sig.incomplete.n" digits={0} />) | <R key="sig.incomplete.cp" /> | <R key="sig.incomplete.cr" /> | <R key="sig.incomplete.f" /> | <R key="sig.incomplete.ar" /> | <R key="sig.incomplete.ns" /> | **<R key="sig.incomplete.fc" />** | <R key="sig.incomplete.ac" /> |
+
+Las abstenciones correctas sacan un 0 en Answer Relevancy, porque son evasivas, y Factual Correctness las aprueba. Las cifras equivocadas y las inventadas bajan Faithfulness y Factual Correctness, y Answer Relevancy no se entera: contestan a lo que se preguntó. Las incompletas tienen el contexto completo y son casi fieles, pero Factual Correctness se queda en <R key="sig.incomplete.fc" />.
+
+**Unas dicen si está mal; otras, dónde.** Para separar las respuestas que aprueba el anotador humano de las que suspende, Factual Correctness tiene una ROC-AUC de <R key="auc.fc" /> y Answer Correctness, de <R key="auc.ac" />. Las otras cinco se quedan entre <R key="auc.cr" /> y <R key="auc.ns" />: una respuesta puede fallar con el contexto perfecto, o acertar con un contexto pobre. No sirven para aprobar; sirven para localizar.
+
+**El diagnóstico.** El anotador suspende <R key="fail.n" digits={0} /> respuestas. El árbol da:
+
+| Hoja | Nace en | Fallos |
+|---|---|---|
+| Dice lo que el contexto no dice | generación | <R key="diag.invents" digits={0} /> |
+| Al contexto le falta información | recuperación | <R key="diag.missing" digits={0} /> |
+| Repite un fragmento que confunde | recuperación | <R key="diag.noise" digits={0} /> |
+| Tenía todo, pero se queda corta | generación | <R key="diag.short" digits={0} /> |
+
+Tres casos de cerca:
+
+- **q13.v1** da la cuota del folleto de 2025. Es fiel (Faithfulness <R key="q13.v1.f" />) y el contexto tenía la cuota buena (Context Recall <R key="q13.v1.cr" />), pero Noise Sensitivity es <R key="q13.v1.ns" />: repite el folleto caducado. Hay que arreglar la recuperación.
+- **q14.v1** olvida el límite de 10.000 €. Contexto completo y fiel (<R key="q14.v1.cr" /> y <R key="q14.v1.f" />), sin ruido: solo Factual Correctness baja, a <R key="q14.v1.fc" />. Hay que arreglar la generación.
+- **q03.v1** da el tipo con todas las bonificaciones. Le falta el fragmento que hacía falta (Context Recall <R key="q03.v1.cr" />): recuperación.
+
+**Frente a la lectura a mano.** En la ficha de [análisis de errores](/fundamentals/error-analysis/) se leyeron estos fallos uno a uno y se anotó dónde nace cada uno. El árbol coincide en <R key="agree" digits={0} /> de <R key="fail.n" digits={0} />. Los desacuerdos enseñan más que los aciertos:
+
+- **Fallan dos piezas a la vez.** En q17.v1 falta el fragmento del 2 % y, en vez de decir que no lo sabe, la respuesta se inventa el requisito. El árbol se para en la primera alarma; hay dos cosas que arreglar.
+- **El árbol no mira el orden.** En q20.v1 la Hipoteca Mixta salió la última de cinco fragmentos. Estaba, así que Context Recall es <R key="q20.v1.cr" />; Context Precision sí lo ve (<R key="q20.v1.cp" />), pero el árbol no se lo pregunta.
+- **El árbol corrige la lectura a mano.** En q02.v1, a mano se culpó al folleto caducado. Pero «1,50 € a partir de la 3.ª» no está en ningún fragmento, tampoco en el folleto viejo: Faithfulness tiene razón, se lo inventa.
+
+**Sin referencia.** En producción solo quedan Faithfulness y Answer Relevancy. Con la alarma «Faithfulness < 1 o Answer Relevancy < 0,5», se ven <R key="noref.caught" digits={0} /> de los <R key="fail.n" digits={0} /> fallos, pero saltan también <R key="noref.false" digits={0} /> de las <R key="noref.good" digits={0} /> respuestas buenas (<R key="noref.false_abstention" digits={0} /> son abstenciones correctas). Sirve para elegir qué casos leer, no para poner nota.
+
+**Una sola nota lo esconde.** La media de las siete separa peor que Factual Correctness sola (ROC-AUC de <R key="mean.auc" />). La respuesta que suspende con mejor media es <R key="best_bad.key" />, que se inventa un requisito para abrir la cuenta (<R key="best_bad.media" />); la que aprueba con peor media es <R key="worst_good.key" />, una abstención correcta (<R key="worst_good.media" />).
+
+**De v1 a v2.** v2 mejora Context Precision (de <R key="v1.cp" /> a <R key="v2.cp" />) y Factual Correctness (de <R key="v1.fc" /> a <R key="v2.fc" />), pero Answer Relevancy baja (de <R key="v1.ar" /> a <R key="v2.ar" />): v2 se abstiene más (<R key="abst.v2" digits={0} /> veces, frente a <R key="abst.v1" digits={0} />), y casi siempre con razón. Mirando solo esa métrica, v2 parecería peor.
+
+### Lo que nos enseña
+
+- Las métricas que comparan con la referencia dicen **si** la respuesta está mal; las demás dicen **dónde**.
+- Cada fallo enciende sus alarmas: las cifras equivocadas bajan Faithfulness y Factual Correctness; las incompletas, solo Factual Correctness; las abstenciones correctas, Answer Relevancy.
+- Un árbol de cuatro preguntas acota el fallo, pero no sustituye a leer los casos: hay fallos con dos piezas rotas, fallos de orden y fallos en los que la respuesta eligió mal el fragmento.
+
+**Úsalo así:** aprueba o suspende con una métrica frente a la referencia; para las que suspenden, lee las demás juntas y recorre el árbol; y lee a mano los casos en los que se encienden varias alarmas. **No** resumas las siete en una media, ni compares versiones por una sola métrica.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+El árbol, sobre una fila con las siete métricas de una respuesta que falla:
+
+```python
+def diagnose(m):
+    if m["F"] < 1:
+        return "generación: dice lo que el contexto no dice"
+    if m["CR"] < 1:
+        return "recuperación: al contexto le falta información"
+    if m["NS"] > 0:
+        return "recuperación: repite un fragmento que confunde"
+    return "generación: tenía todo, pero se queda corta"
+```
+
+Cada métrica se calcula como en su ficha. En el laboratorio, con los mismos jueces simulados de la familia (`RagJudge` y `TriadJudge`), que en cada ficha dan lo mismo que Ragas.
+
+El laboratorio calcula las siete métricas, dibuja la firma de cada fallo y compara el árbol con el análisis de errores: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/08_rag/reading_metrics.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **El árbol es una heurística**: el orden y los umbrales son decisiones, y cambian el diagnóstico.
+- **Cada métrica arrastra el error de su juez.** Un juez que parte mal las afirmaciones cambia varias alarmas a la vez.
+- **Hay tipos de fallo con una o dos respuestas**: las medias por tipo son orientativas.
+- **Los juicios del laboratorio están escritos a mano** (la capa de hechos de la familia), como los daría un LLM.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Convierte siete números en una pista sobre qué arreglar.
+- Separa la nota (¿está mal?) del diagnóstico (¿dónde?).
+- Se automatiza: sirve para clasificar muchos fallos antes de leerlos.
+
+**Contras**
+
+- Necesita referencia para casi todo.
+- Se para en la primera alarma: no ve los fallos con dos causas.
+- No sabe por qué la respuesta eligió un fragmento: eso hay que leerlo.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Complementa al [análisis de errores](/fundamentals/error-analysis/)**: el árbol acota, y la lectura a mano da la causa.
+- **Amplía la [tríada RAG](/rag/rag-triad/)**, que hace el mismo reparto entre recuperación y generación sin referencia.
+- **Se apoya en el [puente entre clasificación y RAG](/classification/rag-bridge/)**: casi todas estas métricas son una precision o un recall sobre fragmentos o afirmaciones.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Es, S., James, J., Espinosa-Anke, L. y Schockaert, S. (2023). [RAGAS: Automated Evaluation of Retrieval Augmented Generation](https://arxiv.org/abs/2309.15217).
+- Ragas. [Lista de métricas](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/).
+- TruLens. [The RAG Triad](https://www.trulens.org/getting_started/core_concepts/rag_triad/).
+
+</details>
