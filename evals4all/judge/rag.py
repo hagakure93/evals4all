@@ -13,6 +13,14 @@ un juez real. Responde a estas métricas de Ragas 0.4.4:
   contexto si la respalda alguno de los fragmentos recuperados.
 - Context Entity Recall (`ContextEntityRecall`): las entidades de la referencia y las del
   contexto recuperado, escritas a mano en `data/judge_fixtures/rag_entidades.yaml`.
+- Faithfulness (`Faithfulness`): las afirmaciones de la respuesta son las de la capa de
+  hechos, y el juez da por buena (1) cada una que respalde un fragmento del contexto.
+
+Y a `FaithfulnessMetric` de DeepEval 4.3.7, con los mismos juicios: «yes» si un fragmento
+la respalda, «no» si el contexto dice lo contrario (la afirmación contradice la referencia
+y el contexto respalda la parte de la referencia que contradice) y «borderline» si el
+contexto no dice nada. Las verdades del contexto son las afirmaciones de la capa de hechos
+que respaldan los fragmentos recuperados.
 
 El caso se reconoce por la pregunta, los fragmentos (tal como los da `data.context`) y la
 referencia o una de las 60 respuestas.
@@ -21,20 +29,30 @@ referencia o una de las 60 respuestas.
 
     judge = RagJudge.from_fixtures()
     ContextPrecision(llm=judge.ragas_llm())
+    FaithfulnessMetric(model=judge.deepeval_model())
 """
 
+import ast
 import json
 
 from evals4all import data
 from evals4all.judge.criteria import _openai_response
 from evals4all.judge.rag_facts import Entities, Facts, load_entities, load_facts
-from evals4all.judge.simulated import JudgeCall, MissingFixture, SimulatedJudge, UnknownStep
+from evals4all.judge.simulated import (
+    MODEL_NAME,
+    JudgeCall,
+    MissingFixture,
+    SimulatedJudge,
+    UnknownStep,
+)
 from evals4all.judge.triad import _case
 
 STEPS = {
     "Structured output for context precision evaluation.": "ContextPrecision",
     "Structured output for context recall classifications.": "ContextRecall",
     "Structured output for entity extraction.": "ContextEntityRecall",
+    "Structured output for statement generation.": "Statements",
+    "Structured output for NLI statement evaluation.": "Faithfulness",
 }
 
 # Errores del juez en Context Precision: (pregunta o respuesta, fragmento) → (veredicto, motivo).
@@ -68,6 +86,24 @@ RECALL_EXCEPTIONS = {
     # Generoso: da por buena una afirmación sobre lo que la documentación no dice.
     ("q22", 0): (1, "El contexto habla del Euríbor y no da su valor actual."),
 }
+
+
+# Errores del juez en Faithfulness: (respuesta, afirmación) → (respaldada, motivo).
+# Valen para Ragas y para DeepEval: es el mismo juez.
+FAITHFULNESS_EXCEPTIONS = {
+    # Estricto con las cuentas, como en Context Recall: no da por buena una cifra calculada.
+    ("q03.v2", 3): (0, "El contexto no da un tipo del 2,65 %."),
+    # Generoso: da por respaldado lo que la documentación no dice, porque no lo dice.
+    ("q22.v1", 0): (1, "El contexto habla del Euríbor y no da su valor actual."),
+    ("q22.v2", 0): (1, "El contexto habla del Euríbor y no da su valor actual."),
+}
+
+
+def _section(prompt: str, start: str, end: str) -> str:
+    try:
+        return prompt.split(start, 1)[1].split(end, 1)[0]
+    except IndexError:
+        raise MissingFixture(f"El prompt no tiene la sección {start.strip()!r}.") from None
 
 
 def _chunk_id(text: str) -> str:
@@ -177,6 +213,147 @@ class RagJudge(SimulatedJudge):
             "en orden, data.context(qid, versión))."
         )
 
+    # ─── Faithfulness ──────────────────────────────────────────────────────
+
+    def _statements_of(self, question: str, text: str) -> str:
+        """La respuesta («q13.v1») o la referencia («q13») de esta pregunta con este texto."""
+        qid = self._qid(question)
+        for version in ("v1", "v2"):
+            if data.answer(f"{qid}.{version}") == text:
+                return f"{qid}.{version}"
+        if text == data.question(qid).reference:
+            return qid
+        raise MissingFixture(
+            f"El texto no es la referencia de {qid} ni una de sus respuestas de v1 o v2."
+        )
+
+    def _statements(self, key: str):
+        return self.facts.answers[key] if "." in key else self.facts.reference[key]
+
+    def faithfulness_verdicts(self, key: str, chunk_ids) -> list[dict]:
+        """El juicio de cada afirmación de una respuesta («q13.v1») frente a unos fragmentos.
+
+        Cada elemento trae `statement`, `verdict` (1 si la respalda alguno de los
+        fragmentos), `deepeval` («yes», «no» o «borderline») y `reason`.
+        """
+        qid = key.split(".")[0]
+        out = []
+        for i, statement in enumerate(self._statements(key)):
+            contradicted = [
+                self.facts.reference[qid][m]
+                for m in getattr(statement, "matches", ())
+                if statement.relation == "contradice"
+                and self.facts.reference[qid][m].supported_by(chunk_ids)
+            ]
+            backing = [c for c in chunk_ids if c in statement.chunks]
+            if (key, i) in FAITHFULNESS_EXCEPTIONS:
+                verdict, reason = FAITHFULNESS_EXCEPTIONS[(key, i)]
+            elif backing:
+                verdict, reason = 1, f"Lo dice el fragmento «{data.chunk(backing[0]).title}»."
+            elif contradicted:
+                verdict, reason = 0, f"El contexto dice lo contrario: «{contradicted[0].text}»"
+            else:
+                verdict, reason = 0, "El contexto no lo dice."
+            if verdict:
+                deepeval = "yes"
+            elif contradicted:
+                deepeval = "no"
+            else:
+                deepeval = "borderline"
+            out.append(
+                {
+                    "statement": statement.text,
+                    "verdict": verdict,
+                    "deepeval": deepeval,
+                    "reason": reason,
+                }
+            )
+        return out
+
+    def truths(self, chunk_ids) -> list[str]:
+        """Las verdades que DeepEval saca del contexto: las afirmaciones de la capa de hechos
+        que respaldan estos fragmentos, por orden de fragmento y sin repetir."""
+        out = []
+        for chunk_id in chunk_ids:
+            for q in data.golden():
+                statements = list(self.facts.reference[q.id])
+                for version in ("v1", "v2"):
+                    statements += self.facts.answers[f"{q.id}.{version}"]
+                for s in statements:
+                    if chunk_id in s.chunks and s.text not in out:
+                        out.append(s.text)
+        return out
+
+    def _runs(self):
+        return [(q.id, v) for q in data.golden() for v in ("v1", "v2")]
+
+    def _faithfulness_case(self, context: str, statements: list[str]) -> tuple[str, list[str]]:
+        """Qué respuesta (o referencia) y qué fragmentos: Ragas une el contexto con saltos de
+        línea y manda las afirmaciones que generó antes."""
+        chunk_ids = [cid for cid, c in data.corpus().items() if c.as_context() in context]
+        for qid, version in self._runs():
+            if "\n".join(data.context(qid, version)) == context:
+                chunk_ids = list(data.run(qid, version).retrieved)
+                break
+        for key in [f"{q}.{v}" for q, v in self._runs()] + [q.id for q in data.golden()]:
+            if [s.text for s in self._statements(key)] == statements:
+                return key, chunk_ids
+        raise MissingFixture(
+            "Las afirmaciones no son las de ninguna respuesta ni referencia: el juez simulado "
+            "solo juzga las afirmaciones que él mismo generó."
+        )
+
+    def _deepeval_run(self, joined: str, sep: str = "\n\n") -> tuple[str, str]:
+        for qid, version in self._runs():
+            if sep.join(data.context(qid, version)) == joined:
+                return qid, version
+        raise MissingFixture(
+            "El contexto no es el que recuperó v1 ni v2 (completo y en orden, "
+            "data.context(qid, versión))."
+        )
+
+    def _deepeval_answer(self, prompt: str) -> dict:
+        """DeepEval: verdades, afirmaciones, veredictos y explicación final."""
+        if "Retrieval Contexts:\n" in prompt:  # veredictos
+            truths = _section(prompt, "Retrieval Contexts:\n", "\n\nClaims:")
+            claims = ast.literal_eval(_section(prompt, "Claims:\n", "\n\nJSON:").strip())
+            for qid, version in self._runs():
+                retrieved = data.run(qid, version).retrieved
+                key = f"{qid}.{version}"
+                same = [s.text for s in self.facts.answers[key]] == claims
+                if same and "\n\n".join(self.truths(retrieved)) == truths:
+                    verdicts = [
+                        {"verdict": v["deepeval"]}
+                        if v["deepeval"] == "yes"
+                        else {"verdict": v["deepeval"], "reason": v["reason"]}
+                        for v in self.faithfulness_verdicts(key, retrieved)
+                    ]
+                    return "Verdicts", key, {"verdicts": verdicts}
+            raise MissingFixture(
+                "Las afirmaciones y las verdades no son las de ninguna de las 60 respuestas."
+            )
+        if "Contradictions:\n" in prompt:  # explicación final
+            score = _section(prompt, "Faithfulness Score:\n", "\n").strip()
+            found = ast.literal_eval(_section(prompt, "Contradictions:\n", "\n\nJSON:").strip())
+            if not found:
+                reason = "Ninguna afirmación contradice el contexto."
+            else:
+                reason = f"La nota es {score}. " + " ".join(found)
+            return "FaithfulnessScoreReason", "explicación", {"reason": reason}
+        if "AI Output:\n" in prompt:  # afirmaciones
+            output = _section(prompt, "AI Output:\n", "\n\nJSON:")
+            for qid, version in self._runs():
+                key = f"{qid}.{version}"
+                if data.answer(key) == output:
+                    claims = [s.text for s in self.facts.answers[key]]
+                    return "Claims", key, {"claims": claims}
+            raise MissingFixture("La respuesta no es ninguna de las 60 de v1 y v2.")
+        if "Text:\n" in prompt:  # verdades
+            qid, version = self._deepeval_run(_section(prompt, "Text:\n", "\n\nJSON:"))
+            truths = self.truths(data.run(qid, version).retrieved)
+            return "Truths", f"{qid}.{version}", {"truths": truths}
+        raise UnknownStep("DeepEval ha pedido un paso que el juez de RAG aún no conoce.")
+
     # ─── Respuesta a Ragas ─────────────────────────────────────────────────
 
     def _respond_openai(self, request):
@@ -201,6 +378,17 @@ class RagJudge(SimulatedJudge):
         elif step == "ContextEntityRecall":
             label, entities = self.extract_entities(case.get("text"))
             response = {"entities": list(entities)}
+        elif step == "Statements":
+            label = self._statements_of(case.get("question"), case.get("answer"))
+            response = {"statements": [s.text for s in self._statements(label)]}
+        elif step == "Faithfulness":
+            label, chunk_ids = self._faithfulness_case(case.get("context"), case.get("statements"))
+            response = {
+                "statements": [
+                    {"statement": v["statement"], "reason": v["reason"], "verdict": v["verdict"]}
+                    for v in self.faithfulness_verdicts(label, chunk_ids)
+                ]
+            }
         else:
             qid, version = self._recall_case(
                 case.get("question"), case.get("context"), case.get("answer")
@@ -210,5 +398,34 @@ class RagJudge(SimulatedJudge):
         self.calls.append(JudgeCall("ragas", step, label, prompt, response))
         return _openai_response(response)
 
+    # ─── Respuesta a DeepEval ──────────────────────────────────────────────
+
     def deepeval_model(self):
-        raise NotImplementedError("El juez de RAG solo responde a Ragas")
+        """El modelo para `FaithfulnessMetric` de DeepEval."""
+        from deepeval.models import DeepEvalBaseLLM
+
+        judge = self
+
+        class RagDeepEvalModel(DeepEvalBaseLLM):
+            def __init__(self):
+                pass  # no hay modelo que cargar
+
+            def load_model(self):
+                return None
+
+            def get_model_name(self):
+                return MODEL_NAME
+
+            def generate(self, prompt, schema=None):
+                if schema is None:
+                    raise UnknownStep("DeepEval ha pedido texto libre; el juez solo da JSON")
+                step, label, response = judge._deepeval_answer(prompt)
+                if step != schema.__name__:
+                    raise UnknownStep(f"DeepEval pide {schema.__name__}; el prompt es de {step}.")
+                judge.calls.append(JudgeCall("deepeval", step, label, prompt, response))
+                return schema(**response)
+
+            async def a_generate(self, prompt, schema=None):
+                return self.generate(prompt, schema)
+
+        return RagDeepEvalModel()

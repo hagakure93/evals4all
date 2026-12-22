@@ -1,0 +1,27 @@
+{
+  "metric": "faithfulness",
+  "notebook": "notebooks/08_rag/faithfulness.ipynb",
+  "values": {
+    "auc.deepeval": 0.6074,
+    "auc.ragas": 0.6056,
+    "bad.faithful": 11,
+    "bad.n": 21,
+    "calls.deepeval": 420,
+    "calls.ragas": 120,
+    "lenient.invented": 4,
+    "lenient.n": 16,
+    "n": 60,
+    "q12.v1.deepeval": 1.0,
+    "q12.v1.ragas": 0.8,
+    "spearman.grounded": 0.9246,
+    "strict_same": "sí",
+    "v1.deepeval": 0.8611,
+    "v1.grounded": 0.75,
+    "v1.ragas": 0.6989,
+    "v1.strict": 0.6989,
+    "v2.deepeval": 0.9778,
+    "v2.grounded": 0.8417,
+    "v2.ragas": 0.7778,
+    "v2.strict": 0.7778
+  }
+}

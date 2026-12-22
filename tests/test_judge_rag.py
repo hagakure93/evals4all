@@ -5,7 +5,13 @@ import asyncio
 import pytest
 
 from evals4all import data
-from evals4all.judge.rag import PRECISION_EXCEPTIONS, RECALL_EXCEPTIONS, RagJudge, _chunk_id
+from evals4all.judge.rag import (
+    FAITHFULNESS_EXCEPTIONS,
+    PRECISION_EXCEPTIONS,
+    RECALL_EXCEPTIONS,
+    RagJudge,
+    _chunk_id,
+)
 from evals4all.judge.simulated import MissingFixture
 
 JUDGE = RagJudge.from_fixtures()
@@ -142,3 +148,60 @@ def test_ragas_context_entity_recall():
     assert [c.ref for c in judge.calls] == ["q20", "q20.v2", "q24", "q25.v1"]
     with pytest.raises(MissingFixture, match="ni el contexto"):
         judge.extract_entities("un texto cualquiera")
+
+
+def test_faithfulness_three_verdicts():
+    def verdicts(key):
+        qid, version = key.split(".")
+        return [
+            v["deepeval"]
+            for v in JUDGE.faithfulness_verdicts(key, data.run(qid, version).retrieved)
+        ]
+
+    # Un requisito inventado: el contexto no lo dice (dudosa), pero no lo contradice.
+    assert verdicts("q12.v1") == ["yes", "yes", "borderline", "yes", "yes"]
+    # El contexto dice lo contrario: 13 meses, no 15 días.
+    assert verdicts("q10.v1") == ["no"]
+    # Fiel a un fragmento equivocado (folleto de 2025): respaldada aunque sea falsa.
+    assert verdicts("q13.v1") == ["yes", "yes"]
+    for (key, i), (verdict, reason) in FAITHFULNESS_EXCEPTIONS.items():
+        qid, version = key.split(".")
+        statement = JUDGE.facts.answers[key][i]
+        assert verdict != int(statement.supported_by(data.run(qid, version).retrieved)), key
+        assert reason
+    assert len(JUDGE.truths(["cuenta_nomina#3"])) == len(set(JUDGE.truths(["cuenta_nomina#3"])))
+
+
+def test_ragas_and_deepeval_faithfulness():
+    pytest.importorskip("ragas")
+    pytest.importorskip("deepeval")
+    from deepeval.metrics import FaithfulnessMetric
+    from deepeval.test_case import LLMTestCase
+    from ragas.metrics.collections import Faithfulness
+
+    judge = RagJudge.from_fixtures()
+    ragas = Faithfulness(llm=judge.ragas_llm())
+
+    def scores(qid, version):
+        question, key = data.question(qid), f"{qid}.{version}"
+        context, answer = data.context(qid, version), data.answer(key)
+        ragas_score = asyncio.run(
+            ragas.ascore(user_input=question.question, response=answer, retrieved_contexts=context)
+        ).value
+        case = LLMTestCase(input=question.question, actual_output=answer, retrieval_context=context)
+        out = [ragas_score]
+        for penalize in (False, True):
+            metric = FaithfulnessMetric(
+                model=judge.deepeval_model(), async_mode=False, penalize_ambiguous_claims=penalize
+            )
+            metric.measure(case)
+            out.append(metric.score)
+        return out
+
+    assert scores("q12", "v1") == pytest.approx([0.8, 1.0, 0.8])
+    assert scores("q10", "v1") == pytest.approx([0.0, 0.0, 0.0])
+    steps = [c.step for c in judge.calls if c.ref == "q12.v1"]
+    assert steps[:2] == ["Statements", "Faithfulness"]
+    assert {"Truths", "Claims", "Verdicts"} <= set(steps)
+    with pytest.raises(MissingFixture, match="ninguna respuesta ni referencia"):
+        judge._faithfulness_case("otro contexto", ["una afirmación cualquiera"])
