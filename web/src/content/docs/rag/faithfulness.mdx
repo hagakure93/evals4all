@@ -1,0 +1,151 @@
+---
+title: Faithfulness y Response Groundedness
+description: ¿Se apoya la respuesta en los documentos recuperados?
+sidebar:
+  order: 5
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="faithfulness" {...props} />;
+
+<MetricCard id="faithfulness" />
+
+## La idea
+
+Las fichas anteriores miraban la búsqueda. Faithfulness mira la generación: ¿dice la respuesta solo lo que está en los fragmentos que recibió, o se inventa algo? Es la métrica de alucinación más usada en RAG.
+
+Piensa en un periodista que escribe con las notas de una entrevista delante. Un editor repasa el artículo frase a frase y marca las que no salen de las notas. No comprueba si las notas son verdad: solo si el artículo se ciñe a ellas. Y hay dos editores posibles: uno marca todo lo que no está en las notas; el otro, solo lo que las contradice.
+
+## Cómo se calcula
+
+1. El juez parte la respuesta en afirmaciones sueltas.
+2. Para cada una, decide si se puede deducir de los fragmentos recuperados.
+3. Faithfulness = afirmaciones respaldadas / afirmaciones de la respuesta. Es una [precision](/classification/precision-recall-f1/) de afirmaciones.
+
+Decisiones que cambian el resultado:
+
+- **Respaldar o no contradecir.** Ragas pregunta si el contexto **respalda** cada afirmación. DeepEval pregunta si la **contradice**: responde «yes», «no» o «borderline» (dudosa, cuando el contexto no dice nada), y por defecto las dudosas cuentan como fieles. Con `penalize_ambiguous_claims=True` dejan de contar, y DeepEval hace la misma pregunta que Ragas.
+- **Cómo se parte la respuesta.** Una frase puede dar una afirmación o tres, y la nota cambia.
+- **Contra el contexto, no contra la verdad.** No mira la referencia.
+- **Response Groundedness** (Ragas, de NVIDIA) no parte la respuesta: dos jueces le dan una nota de 0 a 2 entera, y se hace la media. Es la pata de fundamentación de [la tríada RAG](/rag/rag-triad/).
+
+## Ejemplo
+
+Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones con Ragas y con DeepEval, con el mismo juez. v1 saca de media <R key="v1.ragas" /> en Ragas y <R key="v1.deepeval" /> en DeepEval; v2, <R key="v2.ragas" /> y <R key="v2.deepeval" />.
+
+**Cuando funciona.** A «que necesito para abrir una cuenta?», v1 responde «Ser mayor de edad, tener DNI o NIE y domiciliar una nómina…». La nómina no es un requisito: el contexto no lo dice, y Ragas da <R key="q12.v1.ragas" />, cuatro afirmaciones de cinco.
+
+**Dos herramientas, dos preguntas.** Para la misma respuesta, DeepEval da <R key="q12.v1.deepeval" />: el contexto no habla de la nómina como requisito, pero tampoco dice lo contrario, así que la afirmación es dudosa y cuenta como fiel. En <R key="lenient.n" digits={0} /> respuestas DeepEval da un 1 y Ragas no. <R key="lenient.invented" digits={0} /> traen un dato inventado (el seguro de hogar a 180 € al año, un 2,00 % TIN que no corresponde), y casi todas las demás son abstenciones («no tengo ese dato»), en general correctas, que Ragas castiga porque el contexto no respalda esa frase. Con `penalize_ambiguous_claims=True`, DeepEval da lo mismo que Ragas en todas.
+
+**Fiel no es correcto.** De las <R key="bad.n" digits={0} /> respuestas que suspende el anotador humano, <R key="bad.faithful" digits={0} /> tienen Faithfulness de 1. Unas copian bien un fragmento que no tocaba: la tarifa del folleto de 2025, el plazo de otro producto. Otras dicen la verdad, pero no toda, y Faithfulness no ve lo que falta. Ordenar las respuestas por su nota apenas separa las buenas de las malas (ROC-AUC de <R key="auc.ragas" />).
+
+**Frente a Response Groundedness.** Ordenan las respuestas casi igual (Spearman de <R key="spearman.grounded" />). Response Groundedness es más barata, pero da notas a saltos, deja medio punto a respuestas que contradicen el contexto y no dice qué afirmación falla.
+
+### Lo que nos enseña
+
+- Faithfulness mide qué parte de lo que dice la respuesta **sale del contexto**.
+- **Ragas y DeepEval no miden lo mismo con el mismo nombre**: DeepEval, por defecto, no castiga lo que el contexto no dice.
+- **Fiel no es correcto**: una respuesta fiel a un documento equivocado, o incompleta, saca la nota máxima.
+- Castiga las **abstenciones correctas**, que el contexto no respalda.
+
+**Úsala cuando** quieras saber si el generador se inventa cosas o cambia los datos de los fragmentos, y para ver qué afirmación falla. **No la uses sola**: júntala con [Context Recall](/rag/context-recall/) (¿llegó lo necesario?) y con una métrica frente a la referencia, y trata aparte las abstenciones. Si usas DeepEval, decide antes si quieres `penalize_ambiguous_claims=True`.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con los veredictos del juez:
+
+```python
+def faithfulness(verdicts):
+    return sum(v["verdict"] for v in verdicts) / len(verdicts)
+
+
+def deepeval_score(verdicts, penalize=False):
+    passing = ("yes",) if penalize else ("yes", "borderline")
+    return sum(v["deepeval"] in passing for v in verdicts) / len(verdicts)
+```
+
+Con Ragas y con DeepEval (extra `llm`):
+
+```python
+from deepeval.metrics import FaithfulnessMetric
+from deepeval.test_case import LLMTestCase
+from ragas.metrics.collections import Faithfulness, ResponseGroundedness
+
+await Faithfulness(llm=llm).ascore(user_input=question, response=answer, retrieved_contexts=chunks)
+await ResponseGroundedness(llm=llm).ascore(response=answer, retrieved_contexts=chunks)
+
+metric = FaithfulnessMetric(model=model, penalize_ambiguous_claims=True)
+metric.measure(LLMTestCase(input=question, actual_output=answer, retrieval_context=chunks))
+```
+
+En el laboratorio, `llm` y `model` son el juez simulado del curso (`RagJudge.from_fixtures()`, con `ragas_llm()` y `deepeval_model()`), que saca las afirmaciones y los veredictos de la capa de hechos escrita a mano. Ragas da lo mismo que el cálculo desde cero, con <R key="calls.ragas" digits={0} /> llamadas al juez; DeepEval hace cuatro por respuesta (<R key="calls.deepeval" digits={0} /> en total, con las dos configuraciones).
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/08_rag/faithfulness.ipynb).
+
+</details>
+
+<details>
+<summary>Ragas y DeepEval no hacen la misma pregunta</summary>
+
+| La afirmación… | Ragas | DeepEval | DeepEval con `penalize_ambiguous_claims=True` |
+|---|---|---|---|
+| sale del contexto | cuenta | «yes», cuenta | cuenta |
+| choca con el contexto | no cuenta | «no», no cuenta | no cuenta |
+| no está en el contexto | no cuenta | «borderline», **cuenta** | no cuenta |
+
+La última fila es la de las alucinaciones más peligrosas: datos verosímiles que no están en ningún documento. Ragas las ve; DeepEval, por defecto, no. DeepEval, además, no compara con los fragmentos tal cual: primero saca de ellos una lista de «verdades» y juzga contra esa lista, así que lo que el juez no extrae no cuenta.
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Depende de cómo parte el juez la respuesta**, y con un LLM real cada ejecución puede partirla distinto ([no determinismo](/statistics/nondeterminism/)).
+- **El juez también se equivoca**: en el ejemplo, no da por respaldado un tipo del 2,65 % que sale de restar las bonificaciones (no está escrito tal cual) y da por respaldado «la documentación no da el valor actual del Euríbor».
+- **Compara solo notas de la misma herramienta y configuración.**
+- **Si el buscador trae el documento equivocado**, una respuesta falsa sale fiel.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- No necesita referencia: se puede usar con tráfico real.
+- Dice qué afirmación falla, no solo la nota.
+- Es la forma más directa de detectar alucinaciones respecto al contexto.
+
+**Contras**
+
+- Fiel no es correcto: no ve los documentos equivocados ni lo que falta.
+- Castiga las abstenciones correctas (en Ragas).
+- La misma métrica da notas distintas en Ragas y en DeepEval.
+- Dos llamadas al juez por respuesta en Ragas y cuatro en DeepEval.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se confunde con la [comprobación de cifras](/deterministic/figure-check/)**: las dos comparan la respuesta con los fragmentos, pero aquella solo mira las cifras, sin LLM y siempre igual.
+- **Response Groundedness** es la pata de fundamentación de [la tríada RAG](/rag/rag-triad/): la misma pregunta, con una nota de conjunto.
+- **Complementa a [Context Recall](/rag/context-recall/) y [Context Precision](/rag/context-precision/)**: si la respuesta es fiel pero mala, el problema suele estar en lo que se recuperó.
+- **Es un juez por afirmaciones**, una de las [modalidades de juez](/llm-as-a-judge/judge-modalities/).
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Es, James, Espinosa-Anke y Schockaert (2023). [Ragas: Automated Evaluation of Retrieval Augmented Generation](https://arxiv.org/abs/2309.15217).
+- Ragas. [Faithfulness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/).
+- Ragas. [Response Groundedness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/nvidia_metrics/).
+- DeepEval. [Faithfulness](https://deepeval.com/docs/metrics-faithfulness).
+
+</details>

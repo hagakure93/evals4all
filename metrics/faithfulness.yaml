@@ -1,0 +1,43 @@
+# Ficha de metadatos de Faithfulness y Response Groundedness (esquema en evals4all/metric_sheet.py).
+id: faithfulness
+family: 08_rag
+underlying: precision
+name:
+  es: Faithfulness y Response Groundedness
+  en: Faithfulness and Response Groundedness
+tagline:
+  es: ¿Se apoya la respuesta en los documentos recuperados?
+summary:
+  es: >-
+    Un juez parte la respuesta en afirmaciones y decide si el contexto recuperado respalda
+    cada una. La nota es la proporción de afirmaciones respaldadas. Detecta lo que la
+    respuesta no saca del contexto, pero no si es correcta: una respuesta fiel a un
+    documento equivocado saca la nota máxima. Response Groundedness da una nota de
+    conjunto, sin partir la respuesta.
+formula:
+  es: >-
+    afirmaciones respaldadas por el contexto / afirmaciones de la respuesta · en DeepEval,
+    por defecto, solo bajan la nota las que el contexto contradice
+inputs: [question, context, answer]
+needs: [llm]
+range: [0, 1]
+higher_is_better: true
+reference_free: true
+detects:
+  es: >-
+    Datos inventados o cambiados respecto a los fragmentos que recibió el generador: un
+    requisito que no existe, una cifra distinta de la del documento.
+misses:
+  es: >-
+    Si la respuesta es correcta o completa: no mira la referencia, así que una respuesta
+    fiel a un documento equivocado o que se deja información sale perfecta. Castiga las
+    abstenciones correctas, que el contexto no respalda.
+tools: [ragas, deepeval]
+relations:
+  confused_with: [figure_check, rag_triad]
+  complements: [context_recall, context_precision, judge_modalities]
+notebook: notebooks/08_rag/faithfulness.ipynb
+references:
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/
+  - https://deepeval.com/docs/metrics-faithfulness
+  - https://arxiv.org/abs/2309.15217
