@@ -1,0 +1,25 @@
+{
+  "metric": "g_eval",
+  "notebook": "notebooks/06_llm_as_a_judge/g_eval.ipynb",
+  "values": {
+    "auc.integer": 0.9878,
+    "auc.weighted": 0.9939,
+    "deepeval.matches": "sí",
+    "deepeval.steps_calls": 1,
+    "disagree.total": 2,
+    "distinct.integer": 5,
+    "distinct.weighted": 14,
+    "doubtful.disagree": 2,
+    "doubtful.n": 5,
+    "example.q01.v1.weighted": 4.85,
+    "example.q13.v1.weighted": 2.35,
+    "example.q14.v1.weighted": 3.2,
+    "example.q27.v2.weighted": 3.6,
+    "example.score": 4,
+    "n": 60,
+    "threshold.0.5.agreement": 0.9333,
+    "threshold.0.5.incomplete_passed": 3,
+    "threshold.0.75.agreement": 0.9833,
+    "threshold.0.75.incomplete_passed": 0
+  }
+}
