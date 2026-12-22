@@ -1,0 +1,135 @@
+---
+title: Factual Correctness
+description: ¿Dice la respuesta lo mismo que la referencia?
+sidebar:
+  order: 8
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="factual_correctness" {...props} />;
+
+<MetricCard id="factual_correctness" />
+
+## La idea
+
+[Faithfulness](/rag/faithfulness/) compara la respuesta con el contexto, y por eso una respuesta fiel a un documento equivocado sale perfecta. Factual Correctness la compara con la **referencia**: es la [precision, el recall y la F1](/classification/precision-recall-f1/) de siempre, contando afirmaciones.
+
+Piensa en corregir un examen con la hoja de soluciones al lado. Tachas lo que el alumno dijo mal o de más (la precision) y anotas lo que le faltó (el recall). La nota junta las dos cosas.
+
+## Cómo se calcula
+
+1. El juez parte la respuesta y la referencia en afirmaciones.
+2. Comprueba cada afirmación de la respuesta frente a la referencia: **TP** si se deduce de ella, **FP** si no.
+3. Comprueba cada afirmación de la referencia frente a la respuesta: **FN** si la respuesta no la dice.
+4. F1 = 2·TP / (2·TP + FP + FN), redondeada a dos decimales.
+
+Decisiones que cambian el resultado:
+
+- **El modo.** `precision` (solo lo que dice la respuesta), `recall` o `f1`, el de por defecto. En modo `precision` no hace falta partir la referencia.
+- **`beta`.** Mayor que 1 pesa más el recall (lo que falta); menor que 1, la precision (lo que sobra o está mal).
+- **Cómo se parten los textos.** `atomicity` y `coverage` cambian los ejemplos del prompt y, con un LLM real, el número de afirmaciones.
+- **La referencia.** Lo que no dice cuenta como falso positivo.
+
+## Ejemplo
+
+Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones. v1 saca de media <R key="v1.mean" /> y v2, <R key="v2.mean" />.
+
+**Lo que falta.** A «que diferencia hay entre la hipoteca fija y la mixta?», v1 da bien los tipos de la Hipoteca Fija, pero no explica la Mixta: <R key="q20.v1.tp" digits={0} /> TP, <R key="q20.v1.fp" digits={0} /> FP y <R key="q20.v1.fn" digits={0} /> FN, y una F1 de <R key="q20.v1.f1" />. Faithfulness le daba un 1.
+
+**Lo que sobra.** A «que necesito para abrir una cuenta?», v1 añade un requisito que no existe: domiciliar una nómina. Es una afirmación falsa de cinco, y la F1 es <R key="q12.v1.f1" />. Un error grave pesa lo mismo que cualquier detalle.
+
+**Frente a Faithfulness.** <R key="faithful_wrong.n" digits={0} /> respuestas que Faithfulness da por perfectas bajan aquí: la tarifa del folleto de 2025, el plazo de otro producto, las incompletas. Ordenadas por esta nota, las respuestas que aprueba el anotador humano quedan casi todas por encima de las que suspende (ROC-AUC de <R key="auc.fc" />, frente a <R key="auc.faithfulness" /> de Faithfulness).
+
+**Cuando el anotador se equivoca.** A la pregunta de cuánto se financia de una casa de 250.000 € tasada en 240.000 €, v1 y v2 responden lo mismo, palabra por palabra: «200.000 €: el 80 % de 250.000 €». Es incorrecto: se financia el 80 % de la tasación. El anotador suspende una y aprueba la otra; la métrica da <R key="q16.fc" /> a las dos.
+
+**Las abstenciones.** Si la referencia dice qué debe hacer el asistente («la documentación no indica…»), una abstención correcta saca buena nota: de media, <R key="abstention.mean" />, a diferencia de Faithfulness y de [Answer Relevancy](/rag/answer-relevancy/).
+
+### Lo que nos enseña
+
+- Factual Correctness es la **F1 de afirmaciones** entre la respuesta y la referencia: la precision ve lo que sobra o está mal, y el recall, lo que falta.
+- Con una buena referencia, separa las respuestas buenas de las malas mucho mejor que las métricas sin referencia, y sirve para **revisar las etiquetas humanas**.
+- Todas las afirmaciones pesan lo mismo, y el modo y `beta` deciden qué se castiga más.
+
+**Úsala cuando** tengas referencias completas y bien escritas, sobre todo para comparar versiones. **Elige antes** el modo y `beta`, y mira las afirmaciones que fallan, no solo la nota.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con los recuentos del juez:
+
+```python
+def factual_correctness(tp, fp, fn, mode="f1", beta=1.0):
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    if mode == "precision":
+        return round(precision, 2)
+    if mode == "recall":
+        return round(recall, 2)
+    if precision + recall == 0:
+        return 0.0
+    return round((1 + beta**2) * precision * recall / (beta**2 * precision + recall), 2)
+```
+
+Con Ragas (extra `llm`):
+
+```python
+from ragas.metrics.collections import FactualCorrectness
+
+await FactualCorrectness(llm=llm, mode="f1", beta=1.0).ascore(response=answer, reference=reference)
+```
+
+En el laboratorio, `llm` es el juez simulado del curso (`RagJudge.from_fixtures().ragas_llm()`), con los veredictos de la capa de hechos escrita a mano, y Ragas da lo mismo que el cálculo desde cero. En modo `f1` son cuatro llamadas por respuesta (<R key="calls" digits={0} /> en total): partir cada texto y comprobarlo frente al otro.
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/08_rag/factual_correctness.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Depende de cómo se parten los textos**, y con un LLM real puede cambiar en cada ejecución ([no determinismo](/statistics/nondeterminism/)).
+- **Cada afirmación pesa lo mismo**, por grave que sea el error.
+- **Depende de la referencia**: si está incompleta, castiga lo que la respuesta dice de más aunque sea cierto.
+- **Redondea a dos decimales**: dos respuestas con notas casi iguales pueden empatar.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- Ve a la vez lo que está mal y lo que falta.
+- Separa muy bien las respuestas buenas de las malas cuando la referencia es buena.
+- Es una F1 de las de siempre: se entiende y se descompone en TP, FP y FN.
+- No necesita la pregunta ni el contexto.
+
+**Contras**
+
+- Necesita una referencia por pregunta.
+- Todas las afirmaciones pesan lo mismo.
+- Depende de cómo se parten los textos.
+- No dice si el error viene del buscador o del generador.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se confunde con [Faithfulness](/rag/faithfulness/)**: las dos son una cuenta de afirmaciones, pero aquella compara con el contexto y esta, con la referencia.
+- **Es la F1 de [precision, recall y F1](/classification/precision-recall-f1/)**, con afirmaciones en lugar de ejemplos. El [puente entre clasificación y RAG](/classification/rag-bridge/) hace la misma cuenta a mano.
+- **Con [Noise Sensitivity](/rag/noise-sensitivity/)** se sabe, además, si los errores salen del contexto.
+- **Sirve para [evaluar al evaluador](/llm-as-a-judge/judge-evaluation/)**: donde la métrica y el anotador no coinciden, a veces se equivoca el anotador.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Ragas. [Factual Correctness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/factual_correctness/).
+
+</details>

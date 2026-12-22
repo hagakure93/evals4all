@@ -18,6 +18,9 @@ un juez real. Responde a estas métricas de Ragas 0.4.4:
 - Noise Sensitivity (`NoiseSensitivity`): los mismos pasos, fragmento a fragmento, y
   además las afirmaciones de la respuesta frente a la referencia: el juez da por buenas
   las que coinciden con ella.
+- Factual Correctness (`FactualCorrectness`): la respuesta frente a la referencia, como en
+  Noise Sensitivity, y la referencia frente a la respuesta: cada afirmación de la
+  referencia está en la respuesta si una afirmación de la respuesta coincide con ella.
 
 Y a `FaithfulnessMetric` de DeepEval 4.3.7, con los mismos juicios: «yes» si un fragmento
 la respalda, «no» si el contexto dice lo contrario (la afirmación contradice la referencia
@@ -63,6 +66,8 @@ STEPS = {
     # Noise Sensitivity usa los mismos pasos, con otros nombres de esquema.
     "Output from statement generation.": "Statements",
     "Output from NLI statement evaluation.": "Faithfulness",
+    # Factual Correctness parte el texto sin la pregunta.
+    "Output from claim decomposition.": "Claims",
 }
 
 # Errores del juez en Context Precision: (pregunta o respuesta, fragmento) → (veredicto, motivo).
@@ -327,6 +332,59 @@ class RagJudge(SimulatedJudge):
             for s in self.facts.answers[key]
         ]
 
+    def coverage_verdicts(self, key: str) -> list[dict]:
+        """Cada afirmación de la referencia frente a una respuesta («q20.v1»): 1 si una
+        afirmación de la respuesta coincide con ella."""
+        qid = key.split(".")[0]
+        answer = self.facts.answers[key]
+        out = []
+        for i, statement in enumerate(self.facts.reference[qid]):
+            relations = {s.relation for s in answer if i in s.matches}
+            if "coincide" in relations:
+                verdict, reason = 1, "La respuesta lo dice."
+            elif "contradice" in relations:
+                verdict, reason = 0, "La respuesta dice otra cosa."
+            else:
+                verdict, reason = 0, "La respuesta no lo dice."
+            out.append({"statement": statement.text, "verdict": verdict, "reason": reason})
+        return out
+
+    def _key_of_text(self, text: str) -> str:
+        """La respuesta («q13.v1») o la referencia («q13») con este texto. Muchas respuestas
+        buenas son la referencia, palabra por palabra: entonces sus afirmaciones son las mismas."""
+        for qid, version in self._runs():
+            if data.answer(f"{qid}.{version}") == text:
+                return f"{qid}.{version}"
+        for q in data.golden():
+            if q.reference == text:
+                return q.id
+        raise MissingFixture("El texto no es ninguna de las 60 respuestas ni una referencia.")
+
+    def _text_verdicts(self, context: str, statements: list[str]):
+        """Afirmaciones juzgadas frente a una referencia o una respuesta, no frente a fragmentos.
+
+        Da (etiqueta, veredictos), o None si el contexto no es una referencia ni una respuesta.
+        """
+        for qid, version in self._runs():
+            key = f"{qid}.{version}"
+            if data.answer(key) != context:
+                continue
+            # q24 y q25 tienen la misma referencia, palabra por palabra, y el juez la parte
+            # igual (con las afirmaciones de la primera): se comparan por orden.
+            same_text = [q.id for q in data.golden() if q.reference == data.question(qid).reference]
+            for other in same_text:
+                if [s.text for s in self.facts.reference[other]] == statements:
+                    verdicts = self.coverage_verdicts(key)
+                    for verdict, text in zip(verdicts, statements, strict=True):
+                        verdict["statement"] = text
+                    return f"{qid}:{key}", verdicts
+        for qid, version in self._runs():
+            key = f"{qid}.{version}"
+            answer = [s.text for s in self.facts.answers[key]]
+            if data.question(qid).reference == context and answer == statements:
+                return f"{key}:referencia", self.reference_verdicts(key)
+        return None
+
     def truths(self, chunk_ids) -> list[str]:
         """Las verdades que DeepEval saca del contexto: las afirmaciones de la capa de hechos
         que respaldan estos fragmentos, por orden de fragmento y sin repetir."""
@@ -483,13 +541,17 @@ class RagJudge(SimulatedJudge):
         elif step == "Statements":
             label = self._statements_of(case.get("question"), case.get("answer"))
             response = {"statements": [s.text for s in self._statements(label)]}
+        elif step == "Claims":
+            label = self._key_of_text(case.get("response"))
+            response = {"claims": [s.text for s in self._statements(label)]}
         elif step == "Faithfulness":
-            label, chunk_ids = self._faithfulness_case(case.get("context"), case.get("statements"))
-            qid = label.split(".")[0]
-            if case.get("context") == data.question(qid).reference:
-                verdicts = self.reference_verdicts(label)
-                label = f"{label}:referencia"
+            found = self._text_verdicts(case.get("context"), case.get("statements"))
+            if found is not None:
+                label, verdicts = found
             else:
+                label, chunk_ids = self._faithfulness_case(
+                    case.get("context"), case.get("statements")
+                )
                 verdicts = self.faithfulness_verdicts(label, chunk_ids)
             response = {
                 "statements": [

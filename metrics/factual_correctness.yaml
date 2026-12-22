@@ -1,0 +1,40 @@
+# Ficha de metadatos de Factual Correctness (esquema en evals4all/metric_sheet.py).
+id: factual_correctness
+family: 08_rag
+underlying: f1
+name:
+  es: Factual Correctness
+  en: Factual Correctness
+tagline:
+  es: ¿Dice la respuesta lo mismo que la referencia?
+summary:
+  es: >-
+    Un juez parte la respuesta y la referencia en afirmaciones y comprueba cada una frente
+    al otro texto. La nota es la F1 (o la precision, o el recall) de esas afirmaciones: la
+    precision castiga lo falso o de más, y el recall, lo que falta. Con una buena
+    referencia, separa las respuestas buenas de las malas mucho mejor que las métricas sin
+    referencia.
+formula:
+  es: >-
+    F1 = 2·TP / (2·TP + FP + FN) · TP y FP, afirmaciones de la respuesta que se deducen o
+    no de la referencia · FN, afirmaciones de la referencia que la respuesta no dice
+inputs: [answer, reference]
+needs: [llm]
+range: [0, 1]
+higher_is_better: true
+reference_free: false
+detects:
+  es: >-
+    Cifras equivocadas, requisitos inventados y respuestas incompletas, aunque sean fieles
+    al contexto que recibió el generador.
+misses:
+  es: >-
+    La gravedad de cada error: todas las afirmaciones pesan lo mismo. Depende de que la
+    referencia esté completa y de cómo se parten los textos.
+tools: [ragas]
+relations:
+  confused_with: [faithfulness, precision_recall_f1]
+  complements: [faithfulness, noise_sensitivity, rag_bridge, judge_evaluation]
+notebook: notebooks/08_rag/factual_correctness.ipynb
+references:
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/factual_correctness/
