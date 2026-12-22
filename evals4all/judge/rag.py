@@ -1,0 +1,135 @@
+"""Juez simulado de la familia RAG a partir de la capa común de hechos (D-083).
+
+Los juicios salen de `data/judge_fixtures/rag_hechos.yaml` (`evals4all.judge.rag_facts`)
+con una regla por paso, más unas pocas excepciones escritas a mano: los errores típicos de
+un juez real. Por ahora responde a Context Precision de Ragas 0.4.4, con referencia
+(`ContextPrecisionWithReference`, alias `ContextPrecision`) y sin ella
+(`ContextPrecisionWithoutReference`, alias `ContextUtilization`):
+
+- con referencia, un fragmento sirve si respalda alguna afirmación de la referencia;
+- sin referencia, si respalda alguna afirmación de la respuesta.
+
+Ragas pregunta por cada fragmento por separado. El caso se reconoce por la pregunta, el
+fragmento (tal como lo da `data.context`) y la referencia o una de las 60 respuestas.
+
+    from evals4all.judge.rag import RagJudge
+
+    judge = RagJudge.from_fixtures()
+    ContextPrecision(llm=judge.ragas_llm())
+"""
+
+import json
+
+from evals4all import data
+from evals4all.judge.criteria import _openai_response
+from evals4all.judge.rag_facts import Facts, load_facts
+from evals4all.judge.simulated import JudgeCall, MissingFixture, SimulatedJudge, UnknownStep
+from evals4all.judge.triad import _case
+
+STEPS = {"Structured output for context precision evaluation.": "ContextPrecision"}
+
+# Errores del juez en Context Precision: (pregunta o respuesta, fragmento) → (veredicto, motivo).
+# Con referencia, la clave es la pregunta ("q03"); sin referencia, la respuesta ("q07.v1").
+PRECISION_EXCEPTIONS = {
+    # Generoso: da por útil un fragmento que habla del tema aunque no respalde nada.
+    ("q03", "hipotecas#1"): (
+        1,
+        "El fragmento describe la hipoteca por la que se pregunta.",
+    ),
+    ("q20", "hipotecas#2"): (
+        1,
+        "El fragmento explica las bonificaciones que menciona la respuesta.",
+    ),
+    ("q07.v1", "folleto_tarifas_2025#2"): (
+        1,
+        "El fragmento habla de retiradas gratis en cajeros, como la respuesta.",
+    ),
+    # Se le escapa: la tabla no dice de qué tarjeta es (lo dice el título del folleto).
+    ("q18", "folleto_tarifas_2026#3"): (
+        0,
+        "El fragmento es una tabla de tarifas que no dice a qué tarjeta se refiere.",
+    ),
+}
+
+
+def _chunk_id(text: str) -> str:
+    for chunk_id, chunk in data.corpus().items():
+        if chunk.as_context() == text:
+            return chunk_id
+    raise MissingFixture(
+        "El fragmento no es del corpus. El juez simulado reconoce los fragmentos tal como "
+        "los da data.context(qid, versión)."
+    )
+
+
+class RagJudge(SimulatedJudge):
+    """Juez de la familia RAG. Guarda cada llamada en `calls`; `last_prompt()` da el último."""
+
+    def __init__(self, facts: Facts):
+        self.facts = facts
+        self.calls: list[JudgeCall] = []
+        self._last = None
+
+    @classmethod
+    def from_fixtures(cls, name: str = "rag_hechos") -> "RagJudge":
+        if name != "rag_hechos":
+            raise ValueError("El juez de RAG solo lee rag_hechos.yaml")
+        return cls(load_facts())
+
+    # ─── Context Precision ────────────────────────────────────────────────
+
+    def _qid(self, question: str) -> str:
+        for q in data.golden():
+            if q.question == question:
+                return q.id
+        raise MissingFixture("La pregunta no es del dataset dorado.")
+
+    def precision_verdict(self, case: str, chunk_id: str) -> tuple[int, str]:
+        """Veredicto y motivo para un fragmento.
+
+        `case` es la pregunta ("q13") para Context Precision con referencia, o la respuesta
+        ("q13.v1") para la variante sin referencia.
+        """
+        if (case, chunk_id) in PRECISION_EXCEPTIONS:
+            return PRECISION_EXCEPTIONS[(case, chunk_id)]
+        statements = self.facts.reference[case] if "." not in case else self.facts.answers[case]
+        backed = [s for s in statements if chunk_id in s.chunks]
+        if backed:
+            return 1, f"El fragmento respalda: «{backed[0].text}»"
+        return 0, "El fragmento no ayuda a llegar a esta respuesta."
+
+    def _precision_case(self, question: str, answer: str) -> str:
+        qid = self._qid(question)
+        if answer == data.question(qid).reference:
+            return qid
+        for version in ("v1", "v2"):
+            if data.answer(f"{qid}.{version}") == answer:
+                return f"{qid}.{version}"
+        raise MissingFixture(
+            f"La respuesta no es la referencia de {qid} ni una de sus respuestas de v1 o v2."
+        )
+
+    # ─── Respuesta a Ragas ─────────────────────────────────────────────────
+
+    def _respond_openai(self, request):
+        body = json.loads(request.content)
+        messages = body["messages"]
+        system = "\n".join(m["content"] for m in messages if m["role"] == "system")
+        user = "\n\n".join(m["content"] for m in messages if m["role"] != "system")
+        prompt = "\n\n".join(m["content"] for m in messages)
+        step = next((name for marker, name in STEPS.items() if marker in system), None)
+        if step is None:
+            raise UnknownStep(
+                "Ragas ha pedido un paso que el juez de RAG aún no conoce (conoce "
+                f"{', '.join(STEPS.values())}). Mensaje de sistema:\n{system[:400]}"
+            )
+        case = _case(user)
+        which = self._precision_case(case.get("question"), case.get("answer"))
+        chunk_id = _chunk_id(case.get("context"))
+        verdict, reason = self.precision_verdict(which, chunk_id)
+        response = {"reason": reason, "verdict": verdict}
+        self.calls.append(JudgeCall("ragas", step, f"{which}:{chunk_id}", prompt, response))
+        return _openai_response(response)
+
+    def deepeval_model(self):
+        raise NotImplementedError("El juez de RAG solo responde a Ragas")

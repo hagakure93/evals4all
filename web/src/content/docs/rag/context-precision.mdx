@@ -1,0 +1,142 @@
+---
+title: Context Precision
+description: ¿Están arriba los fragmentos que sirven?
+sidebar:
+  order: 2
+---
+
+import MetricCard from '../../../components/MetricCard.astro';
+import Result from '../../../components/Result.astro';
+
+export const R = (props) => <Result metric="context_precision" {...props} />;
+
+<MetricCard id="context_precision" />
+
+## La idea
+
+En la familia de recuperación medimos el ranking del buscador con etiquetas escritas a mano: qué fragmentos son relevantes para cada pregunta. Context Precision cambia las etiquetas por un juez. El juez lee cada fragmento recuperado, decide si sirve para llegar a la respuesta esperada, y con esos veredictos se calcula la Average Precision: alta si los fragmentos que sirven van arriba.
+
+Piensa en un buscador de vuelos. Si las tres primeras opciones son las que te sirven, el buscador es bueno aunque luego vengan diez que no. Si las que sirven están en la página dos, también las encuentras, pero tarde. Un modelo de lenguaje lee con más atención lo primero, y si se recorta el contexto, lo de abajo se pierde.
+
+## Cómo se calcula
+
+1. Para cada fragmento recuperado, el juez recibe la pregunta, el fragmento y la **referencia**, y responde 1 si el fragmento sirve para llegar a ella y 0 si no.
+2. Con los veredictos v₁ … v_K en el orden del ranking:
+
+   Context Precision = Σ (Precision@k × v_k) / número de fragmentos útiles
+
+   Precision@k es la proporción de útiles entre los k primeros. Solo cuentan las posiciones con un fragmento útil.
+
+Decisiones que cambian el resultado:
+
+- **Con referencia o sin ella.** Sin referencia (`ContextUtilization` en Ragas), el juez compara con la **respuesta del sistema**: mide qué fragmentos usó la respuesta, no cuáles hacían falta.
+- **El denominador.** Divide entre los útiles **recuperados**, no entre todos los que existen: no ve los que faltan.
+- **Las preguntas sin nada útil.** Si ningún fragmento sirve, Ragas da 0, también cuando no había nada que encontrar.
+
+## Ejemplo
+
+Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones. El juez es simulado y hace <R key="calls" digits={0} /> llamadas: una por fragmento, en las dos variantes.
+
+**El juez frente a las etiquetas.** En los <R key="pairs.n" digits={0} /> fragmentos recuperados, el juez coincide con las etiquetas humanas en un <R key="pairs.agree" percent digits={0} /> (κ = <R key="pairs.kappa" />). Los desacuerdos son sobre todo preguntas distintas: la persona marcó como no relevante el folleto de tarifas de 2025 porque está caducado, y el juez lo da por útil cuando dice lo mismo que el de 2026.
+
+**El orden importa.** A «teneis oficinas?», las dos versiones recuperan los mismos tres primeros fragmentos. En v1 va primero uno que no sirve (el horario del chat) y saca <R key="q09.v1.cp" />; en v2 los dos útiles van delante y saca <R key="q09.v2.cp" />.
+
+**No ve lo que falta.** A «cobro 1.100 euros de nomina. pago mantenimiento? y me dais el 2 % el primer año?», v1 saca <R key="q17.v1.cp" />: todos los fragmentos útiles que recuperó van arriba. Pero no recuperó la tabla de intereses, que exige 1.200 € de nómina para el 2 %, y la respuesta dice que sí lo tiene. Lo que falta lo mide [Context Recall](/rag/).
+
+**Sin referencia, mide lo que se usó.** <R key="wrong_but_used.n" digits={0} /> respuestas que la anotadora A suspende sacan una utilización perfecta. Por ejemplo, a «cuanto tardais en concederme la hipoteca?», v1 copia el plazo de respuesta del préstamo, que recuperó: el fragmento sirvió para **su** respuesta. Con la referencia («la documentación no da ese plazo»), ningún fragmento sirve y la nota es 0.
+
+| | Con referencia | Sin referencia |
+|---|---|---|
+| Respuestas que A aprueba | <R key="a_pass.with_reference" /> | <R key="a_pass.utilization" /> |
+| Respuestas que A suspende | <R key="a_fail.with_reference" /> | <R key="a_fail.utilization" /> |
+
+### Lo que nos enseña
+
+- Context Precision es la **Average Precision del ranking con un juez** en lugar de etiquetas.
+- **Con referencia** mide lo que hacía falta; **sin referencia**, lo que usó la respuesta, aunque esté mal.
+- No ve los fragmentos que **faltan** ni distingue un documento **caducado** que dice lo mismo que el vigente.
+
+**Úsala cuando** quieras saber si el buscador ordena bien sin etiquetar fragmentos a mano. **Combínala** con Context Recall para lo que falta y separa las preguntas que la documentación no responde: su 0 no es un fallo de recuperación.
+
+*Banco Pycoin es una entidad ficticia, inventada para este curso. Sus documentos, productos y cifras no son reales ni constituyen asesoramiento financiero.*
+
+<details>
+<summary>Código</summary>
+
+Desde cero, con los veredictos del juez en el orden del ranking:
+
+```python
+def context_precision(verdicts):
+    useful = total = 0
+    for k, verdict in enumerate(verdicts, start=1):
+        useful += verdict
+        if verdict:
+            total += useful / k  # Precision@k
+    return total / useful if useful else 0.0
+```
+
+Con Ragas (extra `llm`):
+
+```python
+from ragas.metrics.collections import ContextPrecision, ContextUtilization
+
+await ContextPrecision(llm=llm).ascore(
+    user_input=question, reference=reference, retrieved_contexts=chunks
+)
+await ContextUtilization(llm=llm).ascore(
+    user_input=question, response=answer, retrieved_contexts=chunks
+)
+```
+
+`ContextPrecision` es un alias de `ContextPrecisionWithReference`, y `ContextUtilization`, de `ContextPrecisionWithoutReference`. En el laboratorio, `llm` es el juez simulado del curso (`RagJudge.from_fixtures().ragas_llm()`), y Ragas da lo mismo que el cálculo desde cero.
+
+El laboratorio lo comprueba todo: [ábrelo en Colab](https://colab.research.google.com/github/hagakure93/evals4all/blob/main/notebooks/08_rag/context_precision.ipynb).
+
+</details>
+
+<details>
+<summary>Fiabilidad</summary>
+
+- **Depende del juez**, que decide fragmento a fragmento. Con un LLM real, cada ejecución puede dar veredictos distintos ([no determinismo](/statistics/nondeterminism/)); conviene medir su acuerdo con unas etiquetas ([evaluar al evaluador](/llm-as-a-judge/judge-evaluation/)).
+- **El juez ve un fragmento suelto**: una tabla sin el título de su documento puede no decir de qué producto es.
+- **Con cinco fragmentos, la nota da saltos**: un solo veredicto la mueve varias décimas.
+- **Cuesta una llamada por fragmento**: más que la relevancia del contexto de la [tríada](/rag/rag-triad/), que juzga todos de una vez.
+
+</details>
+
+<details>
+<summary>Pros y contras</summary>
+
+**Pros**
+
+- No necesita etiquetar fragmentos a mano.
+- Tiene en cuenta el orden del ranking.
+- Con referencia, se fija en lo que hacía falta, no en el tema.
+
+**Contras**
+
+- No ve los fragmentos útiles que no se recuperaron.
+- Sin referencia, premia los fragmentos que usó una respuesta equivocada.
+- Da 0 cuando no había nada que encontrar.
+- Una llamada al juez por fragmento.
+
+</details>
+
+<details>
+<summary>Relaciones</summary>
+
+- **Se confunde con [MAP](/retrieval/map/)**: es la misma Average Precision, pero MAP usa etiquetas humanas y divide entre todos los relevantes, también los que no se recuperaron.
+- **[Precision@k y Recall@k](/retrieval/precision-recall-at-k/)** miden la recuperación con etiquetas y sin orden.
+- **La [tríada RAG](/rag/rag-triad/)** juzga la relevancia del contexto de una vez, sin orden.
+- **Context Recall**, la ficha siguiente, mide lo que falta.
+- **[Evaluar al evaluador](/llm-as-a-judge/judge-evaluation/)**: el acuerdo del juez con las etiquetas, fragmento a fragmento.
+
+</details>
+
+<details>
+<summary>Referencias</summary>
+
+- Ragas. [Context Precision](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/): con referencia, sin ella (`ContextUtilization`) y sin LLM.
+- Es, James, Espinosa-Anke y Schockaert (2023). [Ragas: Automated Evaluation of Retrieval Augmented Generation](https://arxiv.org/abs/2309.15217).
+
+</details>
