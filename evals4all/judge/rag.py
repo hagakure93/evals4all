@@ -21,6 +21,8 @@ un juez real. Responde a estas métricas de Ragas 0.4.4:
 - Factual Correctness (`FactualCorrectness`): la respuesta frente a la referencia, como en
   Noise Sensitivity, y la referencia frente a la respuesta: cada afirmación de la
   referencia está en la respuesta si una afirmación de la respuesta coincide con ella.
+- Answer Correctness (`AnswerCorrectness`): los mismos juicios, en una sola llamada que
+  reparte las afirmaciones en TP, FP y FN.
 
 Y a `FaithfulnessMetric` de DeepEval 4.3.7, con los mismos juicios: «yes» si un fragmento
 la respalda, «no» si el contexto dice lo contrario (la afirmación contradice la referencia
@@ -68,6 +70,7 @@ STEPS = {
     "Output from NLI statement evaluation.": "Faithfulness",
     # Factual Correctness parte el texto sin la pregunta.
     "Output from claim decomposition.": "Claims",
+    "Structured output for TP/FP/FN classification.": "AnswerCorrectness",
 }
 
 # Errores del juez en Context Precision: (pregunta o respuesta, fragmento) → (veredicto, motivo).
@@ -349,6 +352,29 @@ class RagJudge(SimulatedJudge):
             out.append({"statement": statement.text, "verdict": verdict, "reason": reason})
         return out
 
+    def correctness_classification(self, key: str) -> dict:
+        """Las afirmaciones de una respuesta («q20.v1») y de su referencia, repartidas en TP
+        (de la respuesta, coinciden), FP (de la respuesta, no coinciden) y FN (de la
+        referencia, la respuesta no las dice)."""
+        out = {"TP": [], "FP": [], "FN": []}
+        for v in self.reference_verdicts(key):
+            kind = "TP" if v["verdict"] else "FP"
+            out[kind].append({"statement": v["statement"], "reason": v["reason"]})
+        for v in self.coverage_verdicts(key):
+            if not v["verdict"]:
+                out["FN"].append({"statement": v["statement"], "reason": v["reason"]})
+        return out
+
+    def _correctness_case(self, question: str, answer: list[str], reference: list[str]) -> str:
+        qid = self._qid(question)
+        if [s.text for s in self.facts.reference[qid]] != reference:
+            raise MissingFixture(f"Las afirmaciones de la referencia no son las de {qid}.")
+        for version in ("v1", "v2"):
+            key = f"{qid}.{version}"
+            if [s.text for s in self.facts.answers[key]] == answer:
+                return key
+        raise MissingFixture(f"Las afirmaciones no son las de v1 ni v2 en {qid}.")
+
     def _key_of_text(self, text: str) -> str:
         """La respuesta («q13.v1») o la referencia («q13») con este texto. Muchas respuestas
         buenas son la referencia, palabra por palabra: entonces sus afirmaciones son las mismas."""
@@ -541,6 +567,11 @@ class RagJudge(SimulatedJudge):
         elif step == "Statements":
             label = self._statements_of(case.get("question"), case.get("answer"))
             response = {"statements": [s.text for s in self._statements(label)]}
+        elif step == "AnswerCorrectness":
+            label = self._correctness_case(
+                case.get("question"), case.get("answer"), case.get("ground_truth")
+            )
+            response = self.correctness_classification(label)
         elif step == "Claims":
             label = self._key_of_text(case.get("response"))
             response = {"claims": [s.text for s in self._statements(label)]}

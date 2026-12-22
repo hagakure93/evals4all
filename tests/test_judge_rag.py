@@ -293,3 +293,24 @@ def test_ragas_factual_correctness():
     assert score("q12.v1") == pytest.approx(0.89)
     # q24 y q25 tienen la misma referencia: el juez la parte igual y compara por orden.
     assert score("q25.v2") == pytest.approx(1)
+
+
+def test_ragas_answer_correctness():
+    pytest.importorskip("ragas")
+    from ragas.metrics.collections import AnswerCorrectness
+
+    judge = RagJudge.from_fixtures()
+    # Sin la parte de similitud: solo la F1 del reparto en TP, FP y FN.
+    metric = AnswerCorrectness(llm=judge.ragas_llm(), weights=[1.0, 0.0])
+
+    def score(ref):
+        question = data.question(ref.split(".")[0])
+        result = metric.ascore(
+            user_input=question.question, response=data.answer(ref), reference=question.reference
+        )
+        return asyncio.run(result).value
+
+    assert score("q13.v1") == pytest.approx(0.5)
+    assert score("q20.v2") == pytest.approx(1)
+    classification = judge.correctness_classification("q20.v1")
+    assert [len(classification[k]) for k in ("TP", "FP", "FN")] == [2, 0, 3]

@@ -1,0 +1,23 @@
+{
+  "metric": "answer_correctness",
+  "notebook": "notebooks/08_rag/answer_correctness.ipynb",
+  "values": {
+    "auc.0": 0.8846,
+    "auc.0.5": 0.9799,
+    "auc.0.75": 0.9835,
+    "auc.1": 0.9896,
+    "auc.fc": 0.9896,
+    "calls": 180,
+    "fc.same": 1.0,
+    "n": 60,
+    "q01.v2.ac": 0.8883,
+    "q01.v2.cos": 0.5532,
+    "q01.v2.f1": 1.0,
+    "q13.v1.ac": 0.6058,
+    "q13.v1.cos": 0.9233,
+    "q13.v1.f1": 0.5,
+    "v1.mean": 0.6262,
+    "v2.mean": 0.8386,
+    "wrong.cos": 0.6995
+  }
+}
