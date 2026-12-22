@@ -1,0 +1,42 @@
+# Ficha de metadatos de Answer Relevancy (esquema en evals4all/metric_sheet.py).
+id: answer_relevancy
+family: 08_rag
+name:
+  es: Answer Relevancy (Response Relevancy)
+  en: Answer Relevancy (Response Relevancy)
+tagline:
+  es: ¿Responde la respuesta a lo que se preguntó?
+summary:
+  es: >-
+    Un juez escribe la pregunta que respondería la respuesta y dice si es evasiva; la nota
+    es el coseno entre esa pregunta y la original, o 0 si la respuesta no se compromete.
+    Detecta las respuestas que se van por las ramas, pero no las que contestan con un dato
+    falso, y castiga también las abstenciones correctas. DeepEval, con el mismo nombre,
+    pregunta otra cosa: si cada afirmación viene a cuento.
+formula:
+  es: >-
+    media del coseno entre las preguntas reconstruidas y la original · 0 si el juez marca
+    la respuesta como evasiva
+inputs: [question, answer]
+needs: [llm, embeddings]
+models: [minilm]
+range: [0, 1]
+higher_is_better: true
+reference_free: true
+detects:
+  es: >-
+    Respuestas que hablan de otra cosa, se quedan en lo general o no se comprometen.
+misses:
+  es: >-
+    Si la respuesta es correcta o fiel: una cifra equivocada contesta a la pregunta igual
+    que la buena. Pone un 0 a las abstenciones correctas, y su escala depende del modelo de
+    embeddings.
+tools: [ragas, deepeval]
+relations:
+  confused_with: [faithfulness, semantic_similarity]
+  complements: [rag_triad, faithfulness, judge_modalities]
+notebook: notebooks/08_rag/answer_relevancy.ipynb
+references:
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/answer_relevance/
+  - https://deepeval.com/docs/metrics-answer-relevancy
+  - https://arxiv.org/abs/2309.15217
