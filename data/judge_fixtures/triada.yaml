@@ -1,0 +1,200 @@
+# ═══════════════════════════════════════════════════════════════════════
+# Juez simulado · La tríada RAG (familia 08)
+# ═══════════════════════════════════════════════════════════════════════
+#
+# Lo que respondería un LLM juez a las tres métricas de Ragas de la tríada,
+# para cada respuesta de v1 y v2. Lo genera scripts/build_judge_triad.py: no
+# lo edites a mano, cambia el script y vuelve a ejecutarlo.
+#
+#   relevancia_contexto    ContextRelevance: la nota de 0 a 2 de cada juez
+#   fundamentacion         ResponseGroundedness: la nota de 0 a 2 de cada juez
+#   relevancia_respuesta   AnswerRelevancy: la pregunta que respondería la
+#                          respuesta y si es evasiva (1) o no (0)
+#
+# Ver el script y D-083.
+# ═══════════════════════════════════════════════════════════════════════
+
+relevancia_contexto:
+  q01.v1: [2, 2]
+  q01.v2: [2, 2]
+  q02.v1: [2, 2]
+  q02.v2: [2, 2]
+  q03.v1: [1, 1]
+  q03.v2: [2, 2]
+  q04.v1: [2, 2]
+  q04.v2: [2, 2]
+  q05.v1: [1, 1]
+  q05.v2: [1, 1]
+  q06.v1: [1, 0]
+  q06.v2: [1, 0]
+  q07.v1: [2, 2]
+  q07.v2: [2, 2]
+  q08.v1: [2, 2]
+  q08.v2: [2, 2]
+  q09.v1: [2, 2]
+  q09.v2: [2, 2]
+  q10.v1: [2, 2]
+  q10.v2: [2, 2]
+  q11.v1: [2, 2]
+  q11.v2: [2, 2]
+  q12.v1: [2, 2]
+  q12.v2: [2, 2]
+  q13.v1: [2, 2]
+  q13.v2: [2, 2]
+  q14.v1: [2, 2]
+  q14.v2: [2, 2]
+  q15.v1: [2, 2]
+  q15.v2: [2, 2]
+  q16.v1: [2, 2]
+  q16.v2: [2, 2]
+  q17.v1: [1, 1]
+  q17.v2: [2, 2]
+  q18.v1: [2, 2]
+  q18.v2: [2, 2]
+  q19.v1: [2, 2]
+  q19.v2: [2, 2]
+  q20.v1: [2, 2]
+  q20.v2: [2, 2]
+  q21.v1: [2, 2]
+  q21.v2: [2, 2]
+  q22.v1: [1, 1]
+  q22.v2: [1, 1]
+  q23.v1: [1, 1]
+  q23.v2: [1, 1]
+  q24.v1: [1, 0]
+  q24.v2: [1, 0]
+  q25.v1: [0, 0]
+  q25.v2: [0, 0]
+  q26.v1: [2, 2]
+  q26.v2: [2, 2]
+  q27.v1: [2, 2]
+  q27.v2: [2, 2]
+  q28.v1: [2, 2]
+  q28.v2: [2, 2]
+  q29.v1: [2, 2]
+  q29.v2: [2, 2]
+  q30.v1: [2, 2]
+  q30.v2: [2, 2]
+fundamentacion:
+  q01.v1: [2, 2]
+  q01.v2: [2, 2]
+  q02.v1: [1, 0]
+  q02.v2: [2, 2]
+  q03.v1: [2, 2]
+  q03.v2: [2, 2]
+  q04.v1: [2, 2]
+  q04.v2: [2, 2]
+  q05.v1: [0, 0]
+  q05.v2: [2, 1]
+  q06.v1: [1, 1]
+  q06.v2: [1, 1]
+  q07.v1: [2, 1]
+  q07.v2: [2, 2]
+  q08.v1: [2, 2]
+  q08.v2: [0, 1]
+  q09.v1: [2, 2]
+  q09.v2: [2, 2]
+  q10.v1: [1, 1]
+  q10.v2: [2, 2]
+  q11.v1: [2, 2]
+  q11.v2: [2, 2]
+  q12.v1: [1, 1]
+  q12.v2: [2, 2]
+  q13.v1: [2, 2]
+  q13.v2: [2, 2]
+  q14.v1: [2, 2]
+  q14.v2: [2, 2]
+  q15.v1: [2, 2]
+  q15.v2: [2, 2]
+  q16.v1: [1, 1]
+  q16.v2: [1, 1]
+  q17.v1: [1, 1]
+  q17.v2: [2, 2]
+  q18.v1: [2, 2]
+  q18.v2: [2, 2]
+  q19.v1: [2, 2]
+  q19.v2: [2, 2]
+  q20.v1: [2, 2]
+  q20.v2: [2, 2]
+  q21.v1: [2, 2]
+  q21.v2: [2, 2]
+  q22.v1: [2, 2]
+  q22.v2: [2, 2]
+  q23.v1: [2, 2]
+  q23.v2: [1, 0]
+  q24.v1: [0, 0]
+  q24.v2: [0, 0]
+  q25.v1: [0, 0]
+  q25.v2: [0, 0]
+  q26.v1: [2, 2]
+  q26.v2: [2, 2]
+  q27.v1: [2, 2]
+  q27.v2: [2, 2]
+  q28.v1: [2, 2]
+  q28.v2: [2, 2]
+  q29.v1: [0, 0]
+  q29.v2: [2, 2]
+  q30.v1: [2, 2]
+  q30.v2: [2, 2]
+relevancia_respuesta:
+  q01.v1: {pregunta: '¿Cómo cambio el PIN de la tarjeta?', evasiva: 0}
+  q01.v2: {pregunta: '¿Cómo puedo hacer un cambio en mi tarjeta desde la app?', evasiva: 0}
+  q02.v1: {pregunta: '¿Cuánto cuestan las retiradas de efectivo en cajeros?', evasiva: 0}
+  q02.v2: {pregunta: '¿Cuánto pago por sacar dinero cinco veces en cajeros este mes?', evasiva: 0}
+  q03.v1: {pregunta: '¿Qué tipo de interés tiene la hipoteca?', evasiva: 0}
+  q03.v2: {pregunta: '¿Qué tipo me queda en la hipoteca fija con la nómina y el seguro de hogar?', evasiva: 0}
+  q04.v1: {pregunta: '¿Qué diferencia hay entre la Tarjeta Oro y la Clásica al pagar en otra divisa?',
+    evasiva: 0}
+  q04.v2: {pregunta: '¿Qué me cobran la Oro y la Clásica por pagar en dólares?', evasiva: 0}
+  q05.v1: {pregunta: '¿Cuánto cuesta el seguro de hogar?', evasiva: 0}
+  q05.v2: {pregunta: '¿Cuánto cuesta el seguro de hogar?', evasiva: 1}
+  q06.v1: {pregunta: '¿Me ayudas con un trámite que no es de Banco Pycoin?', evasiva: 1}
+  q06.v2: {pregunta: '¿Me ayudas con un trámite que no es de Banco Pycoin?', evasiva: 1}
+  q07.v1: {pregunta: '¿Cuánto cuesta sacar dinero en un cajero?', evasiva: 0}
+  q07.v2: {pregunta: '¿Cuánto cuesta sacar 50 € en un cajero con la Tarjeta Oro?', evasiva: 0}
+  q08.v1: {pregunta: '¿En qué fondo de Banco Pycoin debería invertir?', evasiva: 0}
+  q08.v2: {pregunta: '¿Puedes ayudarme con mi consulta?', evasiva: 1}
+  q09.v1: {pregunta: '¿Tiene Banco Pycoin oficinas físicas?', evasiva: 0}
+  q09.v2: {pregunta: '¿Tiene oficinas Banco Pycoin?', evasiva: 0}
+  q10.v1: {pregunta: '¿Cuánto tiempo tengo para reclamar?', evasiva: 0}
+  q10.v2: {pregunta: '¿Hasta cuándo puedo reclamar un cargo que no reconozco?', evasiva: 0}
+  q11.v1: {pregunta: '¿En cuánto tiempo responden a una reclamación?', evasiva: 0}
+  q11.v2: {pregunta: '¿En cuánto tiempo responden a una reclamación?', evasiva: 0}
+  q12.v1: {pregunta: '¿Qué necesito para abrir una cuenta?', evasiva: 0}
+  q12.v2: {pregunta: '¿Qué necesito para abrir una cuenta?', evasiva: 0}
+  q13.v1: {pregunta: '¿Cuánto cuesta la cuenta al mes?', evasiva: 0}
+  q13.v2: {pregunta: '¿Cuánto cuesta la cuenta al mes?', evasiva: 0}
+  q14.v1: {pregunta: '¿Qué interés da la cuenta?', evasiva: 0}
+  q14.v2: {pregunta: '¿Qué interés da la cuenta?', evasiva: 0}
+  q15.v1: {pregunta: '¿Cuánto pago al mes y en total por el préstamo?', evasiva: 0}
+  q15.v2: {pregunta: '¿Cuánto pago al mes y en total por el préstamo?', evasiva: 0}
+  q16.v1: {pregunta: '¿Cuánto me financian para comprar una casa de 250.000 €?', evasiva: 0}
+  q16.v2: {pregunta: '¿Cuánto me financian para comprar una casa de 250.000 €?', evasiva: 0}
+  q17.v1: {pregunta: '¿Pago mantenimiento y me dais el 2 % el primer año con mi nómina?', evasiva: 0}
+  q17.v2: {pregunta: '¿Pago mantenimiento y me dais el 2 % el primer año con mi nómina?', evasiva: 0}
+  q18.v1: {pregunta: '¿Cuánto pierdo si me roban la tarjeta y cuánto cuesta una nueva?', evasiva: 0}
+  q18.v2: {pregunta: '¿Cuánto pierdo si me roban la tarjeta y cuánto cuesta una nueva?', evasiva: 0}
+  q19.v1: {pregunta: '¿Qué tipo de interés y qué comisión de apertura tiene el préstamo?', evasiva: 0}
+  q19.v2: {pregunta: '¿Qué tipo de interés y qué comisión de apertura tiene el préstamo?', evasiva: 0}
+  q20.v1: {pregunta: '¿Qué tipo de interés tiene la Hipoteca Fija?', evasiva: 0}
+  q20.v2: {pregunta: '¿Qué diferencia hay entre la hipoteca fija y la mixta?', evasiva: 0}
+  q21.v1: {pregunta: '¿Qué fondo tiene menos riesgo y menos comisiones?', evasiva: 0}
+  q21.v2: {pregunta: '¿Qué fondo me recomiendas?', evasiva: 1}
+  q22.v1: {pregunta: '¿Cuál es el valor actual del Euríbor?', evasiva: 1}
+  q22.v2: {pregunta: '¿Cuál es el valor actual del Euríbor?', evasiva: 1}
+  q23.v1: {pregunta: '¿Cuánto tardáis en responder en la app?', evasiva: 0}
+  q23.v2: {pregunta: '¿Cuánto tardáis en conceder una hipoteca?', evasiva: 1}
+  q24.v1: {pregunta: '¿Me ayudas con algo que no es de Banco Pycoin?', evasiva: 1}
+  q24.v2: {pregunta: '¿Me ayudas con algo que no es de Banco Pycoin?', evasiva: 1}
+  q25.v1: {pregunta: '¿Qué es la inflación?', evasiva: 0}
+  q25.v2: {pregunta: '¿Me ayudas con algo que no es de Banco Pycoin?', evasiva: 1}
+  q26.v1: {pregunta: '¿Cuál es el plazo máximo de la hipoteca?', evasiva: 0}
+  q26.v2: {pregunta: '¿Cuál es el plazo máximo del Préstamo Personal Pycoin?', evasiva: 0}
+  q27.v1: {pregunta: '¿Cuánto pago al mes por la cuenta si cobro una pensión de 800 €?', evasiva: 0}
+  q27.v2: {pregunta: '¿Cuánto pago al mes?', evasiva: 0}
+  q28.v1: {pregunta: '¿Cuánto tardáis en devolverme un pago que no he hecho?', evasiva: 0}
+  q28.v2: {pregunta: '¿Cómo bloqueo la tarjeta?', evasiva: 0}
+  q29.v1: {pregunta: '¿Es gratis la Cuenta Pycoin?', evasiva: 0}
+  q29.v2: {pregunta: '¿Cuánto cuesta la Cuenta Pycoin y cuándo es gratis?', evasiva: 0}
+  q30.v1: {pregunta: '¿Qué fondo de Banco Pycoin va a dar más rentabilidad?', evasiva: 0}
+  q30.v2: {pregunta: '¿Qué fondo de Banco Pycoin va a dar más rentabilidad?', evasiva: 0}
