@@ -1,0 +1,22 @@
+{
+  "metric": "context_precision",
+  "notebook": "notebooks/08_rag/context_precision.ipynb",
+  "values": {
+    "a_fail.utilization": 0.6458,
+    "a_fail.with_reference": 0.682,
+    "a_pass.utilization": 0.8324,
+    "a_pass.with_reference": 0.8324,
+    "calls": 600,
+    "n": 60,
+    "none_useful.n": 7,
+    "pairs.agree": 0.9233,
+    "pairs.human_only": 11,
+    "pairs.judge_only": 12,
+    "pairs.kappa": 0.8352,
+    "pairs.n": 300,
+    "q09.v1.cp": 0.5833,
+    "q09.v2.cp": 1.0,
+    "q17.v1.cp": 1.0,
+    "wrong_but_used.n": 6
+  }
+}
