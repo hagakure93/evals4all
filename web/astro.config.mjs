@@ -42,8 +42,16 @@ export default defineConfig({
 				},
 			],
 			sidebar,
+			// Tipografía de refactoring.guru (D-085): PT Sans y Fira Code, alojadas en la web.
 			// Fichas sin emojis: la jerarquía se marca con tipografía (D-068).
-			customCss: ['./src/styles/fichas.css'],
+			customCss: [
+				'@fontsource/pt-sans/400.css',
+				'@fontsource/pt-sans/400-italic.css',
+				'@fontsource/pt-sans/700.css',
+				'@fontsource/fira-code/400.css',
+				'./src/styles/tipografia.css',
+				'./src/styles/fichas.css',
+			],
 			// Enlace «¿Has visto un error?» en lugar de «Editar página» (D-042).
 			components: { EditLink: './src/components/ErrataLink.astro' },
 		}),
