@@ -73,3 +73,13 @@
 	border-radius: 3px;
 	padding: 1rem 1.5rem;
 }
+
+/* Logo: Hyōka junto al nombre, un poco más grande que el texto. */
+.site-title img {
+	height: 2.25rem;
+	width: auto;
+}
+.site-title {
+	color: var(--sl-color-white);
+	font-weight: 700;
+}
