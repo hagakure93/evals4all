@@ -80,7 +80,6 @@
       "action": "senalar"
     }
   },
-  "avatar": "/hyoka/hyoka-avatar.webp",
   "home": {
     "enter": "saludar",
     "loop": "reposo"
