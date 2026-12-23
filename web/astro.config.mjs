@@ -26,6 +26,13 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Evals4all',
+			// Hyōka junto al nombre y como icono de la pestaña (D-086).
+			logo: { src: './src/assets/hyoka-avatar.webp', alt: 'Hyōka', replacesTitle: false },
+			favicon: '/hyoka/favicon-32.png',
+			head: [
+				{ tag: 'link', attrs: { rel: 'icon', href: '/hyoka/favicon-16.png', sizes: '16x16' } },
+				{ tag: 'link', attrs: { rel: 'icon', href: '/hyoka/favicon-48.png', sizes: '48x48' } },
+			],
 			description:
 				'Aprende a evaluar LLM, RAG y agentes, métrica a métrica, con teoría y laboratorios.',
 			defaultLocale: 'root',
@@ -42,8 +49,17 @@ export default defineConfig({
 				},
 			],
 			sidebar,
+			// Tipografía y colores de refactoring.guru (D-085): PT Sans y Fira Code, alojadas en la web.
 			// Fichas sin emojis: la jerarquía se marca con tipografía (D-068).
-			customCss: ['./src/styles/fichas.css'],
+			customCss: [
+				'@fontsource/pt-sans/400.css',
+				'@fontsource/pt-sans/400-italic.css',
+				'@fontsource/pt-sans/700.css',
+				'@fontsource/fira-code/400.css',
+				'./src/styles/tipografia.css',
+				'./src/styles/tema.css',
+				'./src/styles/fichas.css',
+			],
 			// Enlace «¿Has visto un error?» en lugar de «Editar página» (D-042).
 			components: { EditLink: './src/components/ErrataLink.astro' },
 		}),

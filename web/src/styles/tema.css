@@ -1,0 +1,85 @@
+/*
+ * Colores de la web, tomados de refactoring.guru (D-085): acento rojo, barra lateral roja con
+ * texto blanco, cabecera blanca y, en modo oscuro, fondo gris neutro y barra rojo teja.
+ *
+ * El rojo de refactoring.guru (#e74c3c) con texto blanco encima no llega al contraste AA
+ * (3,8:1). La barra lateral usa #cf4436 (4,6:1), casi igual a la vista; el texto de acento,
+ * #c0392b (5,4:1 sobre blanco).
+ */
+:root[data-theme='light'] {
+	--sl-color-accent-low: #fbe3e0;
+	--sl-color-accent: #e74c3c;
+	--sl-color-accent-high: #c0392b;
+	--sl-color-bg-nav: #ffffff;
+	--e4a-sidebar-bg: #cf4436;
+	--e4a-sidebar-current: #a8322a;
+	--e4a-link-underline: #f29f97;
+	--e4a-link-visited: #4f1f46;
+	--e4a-quote-border: #e74c3c;
+}
+
+:root[data-theme='dark'] {
+	/* Modo oscuro: gris neutro #6c6c78 mezclado con negro, como refactoring.guru.
+	   Va con el selector del tema: estas reglas no están en la capa de Starlight y, sin él,
+	   pisarían también el modo claro. */
+	--sl-color-black: #26262a; /* fondo */
+	--sl-color-gray-6: #2c2c31; /* superficies */
+	--sl-color-gray-5: #3b3b42;
+	--sl-color-bg-nav: #212125;
+	--sl-color-accent-low: #4a1f1a;
+	--sl-color-accent: #e74c3c;
+	--sl-color-accent-high: #f2a097;
+	--e4a-sidebar-bg: #a04a30;
+	--e4a-sidebar-current: #7d3925;
+	--e4a-link-underline: #d5834f;
+	--e4a-link-visited: #d9a6cf;
+	--e4a-quote-border: #d5834f;
+}
+
+/* Barra lateral: fondo de acento y texto blanco, con el elemento actual en un rojo más oscuro. */
+.sidebar-pane {
+	background-color: var(--e4a-sidebar-bg);
+	--sl-color-white: #ffffff;
+	--sl-color-gray-1: #ffffff;
+	--sl-color-gray-2: rgba(255, 255, 255, 0.92);
+	--sl-color-gray-3: rgba(255, 255, 255, 0.8);
+	--sl-color-hairline-light: rgba(255, 255, 255, 0.3);
+	--sl-color-text-accent: var(--e4a-sidebar-current);
+	--sl-color-text-invert: #ffffff;
+	--sl-color-accent-high: #ffffff;
+	--sl-color-hairline-shade: transparent;
+	--sl-color-hairline: transparent;
+}
+.sidebar-pane a:hover,
+.sidebar-pane summary:hover {
+	background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Enlaces dentro del texto, como refactoring.guru: negrita, color del texto y subrayado grueso. */
+.sl-markdown-content a:not(:where(.not-content *)) {
+	color: var(--sl-color-text);
+	font-weight: 700;
+	text-decoration: none;
+	box-shadow: inset 0 -2px 0 var(--e4a-link-underline);
+}
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+	color: var(--sl-color-accent-high);
+	box-shadow: inset 0 -2px 0 var(--sl-color-accent);
+}
+
+/* Citas destacadas: borde punteado del acento. */
+.sl-markdown-content blockquote {
+	border: 2px dotted var(--e4a-quote-border);
+	border-radius: 3px;
+	padding: 1rem 1.5rem;
+}
+
+/* Logo: Hyōka junto al nombre, un poco más grande que el texto. */
+.site-title img {
+	height: 2.25rem;
+	width: auto;
+}
+.site-title {
+	color: var(--sl-color-white);
+	font-weight: 700;
+}

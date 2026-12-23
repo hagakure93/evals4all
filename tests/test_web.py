@@ -35,6 +35,15 @@ def test_every_family_has_labels_and_a_page():
         assert (WEB / "src/content/docs" / family["slug"] / "index.md").is_file()
 
 
+def test_every_family_has_its_own_color():
+    """D-087: un color de la paleta plana por familia, sin repetir y sin el rojo del acento."""
+    colors = [f["color"] for f in FAMILIES_JSON]
+    assert len(set(colors)) == len(colors)
+    for color in colors:
+        assert re.fullmatch(r"#[0-9a-f]{6}", color), color
+        assert color not in {"#e74c3c", "#c0392b"}, "el rojo es el acento de la web"
+
+
 def test_spanish_is_the_root_locale():
     config = (WEB / "astro.config.mjs").read_text(encoding="utf-8")
     assert "root: { label: 'Español', lang: 'es' }" in config
