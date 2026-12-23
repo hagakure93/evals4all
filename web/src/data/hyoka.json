@@ -1,0 +1,88 @@
+{
+  "frame": 512,
+  "animations": {
+    "reposo": {
+      "file": "/hyoka/hyoka-reposo.webp",
+      "frames": 4
+    },
+    "saludar": {
+      "file": "/hyoka/hyoka-saludar.webp",
+      "frames": 4
+    },
+    "senalar": {
+      "file": "/hyoka/hyoka-senalar.webp",
+      "frames": 4
+    }
+  },
+  "families": {
+    "00_fundamentos": {
+      "image": "/hyoka/hyoka-familia-00.webp",
+      "action": "saludar"
+    },
+    "01_clasificacion": {
+      "image": "/hyoka/hyoka-familia-01.webp",
+      "action": "senalar"
+    },
+    "02_lexicas": {
+      "image": "/hyoka/hyoka-familia-02.webp",
+      "action": "senalar"
+    },
+    "03_semanticas": {
+      "image": "/hyoka/hyoka-familia-03.webp",
+      "action": "senalar"
+    },
+    "04_recuperacion": {
+      "image": "/hyoka/hyoka-familia-04.webp",
+      "action": "senalar"
+    },
+    "05_deterministas": {
+      "image": "/hyoka/hyoka-familia-05.webp",
+      "action": "senalar"
+    },
+    "06_llm_as_a_judge": {
+      "image": "/hyoka/hyoka-familia-06.webp",
+      "action": "senalar"
+    },
+    "07_detectores": {
+      "image": "/hyoka/hyoka-familia-07.webp",
+      "action": "senalar"
+    },
+    "08_rag": {
+      "image": "/hyoka/hyoka-familia-08.webp",
+      "action": "senalar"
+    },
+    "09_agentes": {
+      "image": "/hyoka/hyoka-familia-09.webp",
+      "action": "senalar"
+    },
+    "10_conversacion": {
+      "image": "/hyoka/hyoka-familia-10.webp",
+      "action": "senalar"
+    },
+    "11_extraccion": {
+      "image": "/hyoka/hyoka-familia-11.webp",
+      "action": "senalar"
+    },
+    "12_estadistica": {
+      "image": "/hyoka/hyoka-familia-12.webp",
+      "action": "senalar"
+    },
+    "13_operacion": {
+      "image": "/hyoka/hyoka-familia-13.webp",
+      "action": "senalar"
+    },
+    "14_observabilidad": {
+      "image": "/hyoka/hyoka-familia-14.webp",
+      "action": "senalar"
+    },
+    "15_seguridad": {
+      "image": "/hyoka/hyoka-familia-15.webp",
+      "action": "senalar"
+    }
+  },
+  "avatar": "/hyoka/hyoka-avatar.webp",
+  "home": {
+    "enter": "saludar",
+    "loop": "reposo"
+  }
+}
