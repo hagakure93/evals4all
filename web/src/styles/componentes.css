@@ -115,8 +115,7 @@ a.e4a-badge--link:hover {
 	line-height: 1.45;
 	color: var(--sl-color-gray-2);
 }
-a.e4a-tile__face:focus-visible,
-summary.e4a-tile__face:focus-visible {
+a.e4a-tile__face:focus-visible {
 	outline: 2px solid var(--sl-color-accent);
 	outline-offset: 2px;
 }
@@ -131,25 +130,7 @@ summary.e4a-tile__face:focus-visible {
 	margin-top: auto;
 }
 
-/* Tarjeta desplegable: al abrirse ocupa toda la fila y muestra la vista previa. */
-.e4a-tile--details > summary {
-	height: auto;
-	list-style: none;
-}
-.e4a-tile--details > summary::-webkit-details-marker {
-	display: none;
-}
-.e4a-tile--details[open] {
-	grid-column: 1 / -1;
-}
-.e4a-tile--details[open] > summary {
-	border-bottom: 1px solid var(--sl-color-gray-5);
-}
-.e4a-tile__open {
-	padding: 0.5rem 1rem 1rem;
-}
-
-/* ---------- Vista previa (ventana emergente o panel lateral) ---------- */
+/* ---------- Vista previa: ventana emergente (D-088) ---------- */
 .e4a-preview {
 	margin: auto; /* el reinicio de Starlight quita el centrado de <dialog> */
 	width: min(40rem, calc(100vw - 2rem));
@@ -165,34 +146,15 @@ summary.e4a-tile__face:focus-visible {
 .e4a-preview::backdrop {
 	background: rgba(20, 20, 24, 0.55);
 }
-.e4a-preview[data-mode='panel'] {
-	position: fixed;
-	inset: 0 0 0 auto;
-	width: min(30rem, 100vw);
-	height: 100vh;
-	max-height: 100vh;
-	margin: 0;
-	border-top: 0;
-	border-left: 6px solid var(--e4a-mark);
-	border-radius: 0;
-}
 @media (prefers-reduced-motion: no-preference) {
 	.e4a-preview[open] {
 		animation: e4a-aparecer 0.18s ease-out;
-	}
-	.e4a-preview[data-mode='panel'][open] {
-		animation: e4a-entrar-derecha 0.22s ease-out;
 	}
 }
 @keyframes e4a-aparecer {
 	from {
 		opacity: 0;
 		transform: translateY(0.75rem);
-	}
-}
-@keyframes e4a-entrar-derecha {
-	from {
-		transform: translateX(100%);
 	}
 }
 .e4a-preview__close {
@@ -225,17 +187,11 @@ summary.e4a-tile__face:focus-visible {
 	color: var(--sl-color-gray-3);
 	padding-right: 5rem; /* deja sitio al botón «Cerrar» */
 }
-.e4a-preview .e4a-preview__name,
-.e4a-tile__open .e4a-preview__name {
+.e4a-preview .e4a-preview__name {
 	margin: 0;
 	font-size: var(--sl-text-2xl);
 	line-height: 1.2;
 	color: var(--sl-color-white);
-}
-.e4a-tile__open .e4a-preview__family,
-.e4a-tile__open .e4a-preview__name,
-.e4a-tile__open .e4a-preview__tagline {
-	display: none; /* ya están en la cara de la tarjeta */
 }
 .e4a-preview__tagline {
 	font-size: var(--sl-text-lg);

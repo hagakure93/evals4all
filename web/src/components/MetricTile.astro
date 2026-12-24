@@ -1,60 +1,32 @@
 ---
-// Tarjeta de una ficha en el catálogo, con su vista previa (D-036).
+// Tarjeta de una ficha en el catálogo, con su vista previa (D-036): al pulsarla se abre una
+// ventana emergente en el centro con el resumen de la ficha (D-088).
 //
-// Tres formatos posibles, para decidir con el prototipo (/prototipo-vista-previa/):
-// - modal: ventana emergente en el centro.
-// - panel: panel lateral que entra por la derecha.
-// - desplegable: la tarjeta se abre en el sitio, a lo ancho de la fila.
-//
-// Sin JavaScript, las tarjetas modal y panel son un enlace normal a la ficha.
+// Sin JavaScript, la tarjeta es un enlace normal a la ficha.
 import type { CatalogSheet } from '../lib/catalog';
 import MetricPreview from './MetricPreview.astro';
-
-export type PreviewMode = 'modal' | 'panel' | 'desplegable';
 
 interface Props {
 	sheet: CatalogSheet;
 	familyLabel: string;
 	color: string;
 	position: number;
-	mode?: PreviewMode;
 }
 
-const { sheet, familyLabel, color, position, mode = 'modal' } = Astro.props;
-const templateId = `e4a-preview-${sheet.id}-${mode}`;
+const { sheet, familyLabel, color, position } = Astro.props;
+const templateId = `e4a-preview-${sheet.id}`;
 ---
 
-{
-	mode === 'desplegable' ? (
-		<details class="e4a-tile e4a-tile--details" style={`--e4a-family: ${color}`}>
-			<summary class="e4a-tile__face">
-				<span class="e4a-tile__position">{position}</span>
-				<span class="e4a-tile__name">{sheet.name}</span>
-				<span class="e4a-tile__tagline">{sheet.tagline}</span>
-			</summary>
-			<div class="e4a-tile__open">
-				<MetricPreview sheet={sheet} familyLabel={familyLabel} headingLevel={3} />
-			</div>
-		</details>
-	) : (
-		<article class="e4a-tile" style={`--e4a-family: ${color}`}>
-			<a
-				class="e4a-tile__face"
-				href={sheet.href}
-				data-e4a-preview={templateId}
-				data-e4a-mode={mode}
-				aria-haspopup="dialog"
-			>
-				<span class="e4a-tile__position">{position}</span>
-				<span class="e4a-tile__name">{sheet.name}</span>
-				<span class="e4a-tile__tagline">{sheet.tagline}</span>
-			</a>
-			<template id={templateId}>
-				<MetricPreview sheet={sheet} familyLabel={familyLabel} />
-			</template>
-		</article>
-	)
-}
+<article class="e4a-tile" style={`--e4a-family: ${color}`}>
+	<a class="e4a-tile__face" href={sheet.href} data-e4a-preview={templateId} aria-haspopup="dialog">
+		<span class="e4a-tile__position">{position}</span>
+		<span class="e4a-tile__name">{sheet.name}</span>
+		<span class="e4a-tile__tagline">{sheet.tagline}</span>
+	</a>
+	<template id={templateId}>
+		<MetricPreview sheet={sheet} familyLabel={familyLabel} />
+	</template>
+</article>
 
 <script>
 	// Una sola ventana para todas las tarjetas de la página. Se crea la primera vez que hace
@@ -95,11 +67,13 @@ const templateId = `e4a-preview-${sheet.id}-${mode}`;
 		if (!template) return;
 		event.preventDefault();
 		const box = getDialog();
-		box.dataset.mode = link.dataset.e4aMode;
 		const content = box.querySelector('.e4a-preview__content')!;
 		content.replaceChildren(template.content.cloneNode(true));
 		content.querySelector('.e4a-preview__name')?.setAttribute('id', 'e4a-preview-title');
-		box.style.setProperty('--e4a-family', link.closest<HTMLElement>('.e4a-tile')!.style.getPropertyValue('--e4a-family'));
+		box.style.setProperty(
+			'--e4a-family',
+			link.closest<HTMLElement>('.e4a-tile')!.style.getPropertyValue('--e4a-family'),
+		);
 		box.showModal();
 	});
 </script>
