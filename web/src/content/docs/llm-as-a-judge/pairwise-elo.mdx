@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import PairwiseEloAnimation from '../../../components/animations/PairwiseElo.astro';
 
 export const R = (props) => <Result metric="pairwise_elo" {...props} />;
 
@@ -18,7 +19,7 @@ Poner una nota del 1 al 5 es difícil: hay que decidir qué es un 3, y dos juece
 
 Piensa en una cata a ciegas. Al catador no le preguntas «¿cuántos puntos le das a este vino?», sino «¿cuál de estos dos prefieres?». Con muchas catas entre muchos vinos sale una clasificación, como en un torneo de ajedrez. Pero si el catador prueba siempre primero el mismo vino, el orden también influye: hay que cambiarlo.
 
-{/* TODO animación (fase 2): dos respuestas lado a lado; el juez elige la izquierda; se intercambian y vuelve a elegir la izquierda, que ahora es la otra. Después, muchas partidas entre cinco sistemas se convierten en una clasificación con barras de error. */}
+<PairwiseEloAnimation />
 
 ## Cómo se calcula
 

@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import JudgeDesignAnimation from '../../../components/animations/JudgeDesign.astro';
 
 export const R = (props) => <Result metric="judge_design" {...props} />;
 
@@ -18,7 +19,7 @@ Un LLM juez es tan bueno como su prompt, y un prompt de juez no sale bien a la p
 
 Piensa en un examen corregido por varios profesores. La primera rúbrica dice «respuesta correcta: 1 punto». Al corregir aparecen respuestas correctas pero a medias, y cada profesor hace una cosa. La solución no es un profesor más listo: es reunirse, mirar esas respuestas y añadir a la rúbrica qué hacer con ellas. Con un juez LLM es igual, con una diferencia: el juez no avisa de que duda.
 
-{/* TODO animación (fase 2): un ciclo de cuatro pasos (escribir, comparar con humanos, leer desacuerdos, corregir) que gira y va bajando el número de desacuerdos. */}
+<JudgeDesignAnimation />
 
 ## Cómo se calcula
 

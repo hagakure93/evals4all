@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import JudgeEvaluationAnimation from '../../../components/animations/JudgeEvaluation.astro';
 
 export const R = (props) => <Result metric="judge_evaluation" {...props} />;
 
@@ -18,7 +19,7 @@ Un LLM juez es un clasificador más: lee una respuesta y dice «aprueba» o «su
 
 Piensa en un test rápido de antígenos. Antes de fiarse de él, se compara con una prueba de laboratorio en un grupo de pacientes: cuántos enfermos detecta y cuántos sanos da por sanos. Y si el test da un 20 % de positivos en una ciudad, sabiendo cómo se equivoca se puede estimar cuántos enfermos hay de verdad. Con un juez, la prueba de laboratorio son las etiquetas humanas.
 
-{/* TODO animación (fase 2): una tabla de 2×2 se llena con los veredictos del juez frente a los de una persona; las dos casillas de error se iluminan; después, una barra de «tasa de aprobados» del juez se encoge hasta la real. */}
+<JudgeEvaluationAnimation />
 
 ## Cómo se calcula
 

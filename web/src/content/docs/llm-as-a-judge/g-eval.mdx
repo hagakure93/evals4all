@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import GEvalAnimation from '../../../components/animations/GEval.astro';
 
 export const R = (props) => <Result metric="g_eval" {...props} />;
 
@@ -18,7 +19,7 @@ Pedirle a un LLM «puntúa esta respuesta del 1 al 5» tiene dos problemas. El p
 
 Piensa en un tribunal de oposiciones. Antes de corregir, el tribunal convierte el temario en una plantilla de corrección con pasos concretos. Y si dudas entre un 3 y un 4, la nota justa es un 3,5, no tirar una moneda. G-Eval hace las dos cosas: convierte el criterio en pasos y se queda con la media de las notas posibles, ponderada por lo probable que es cada una.
 
-{/* TODO animación (fase 2): un criterio se despliega en cuatro pasos; después, sobre una escala de 1 a 5, unas barras de probabilidad se funden en un punto entre el 3 y el 4. */}
+<GEvalAnimation />
 
 ## Cómo se calcula
 

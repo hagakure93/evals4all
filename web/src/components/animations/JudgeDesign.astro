@@ -1,0 +1,160 @@
+---
+// Animación del diseño de un juez: el ciclo de cuatro pasos (escribir, comparar con personas,
+// leer desacuerdos, corregir) gira y baja el número de desacuerdos. Datos del laboratorio de la
+// ficha (D-048; veredictos simulados): prompt vago frente a prompt con criterio.
+import { getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const n = (key: string) => Number(getResult('judge_design', key));
+const devN = n('dev.n');
+const testN = n('test.n');
+const disagree = (acuerdo: number, total: number) => Math.round((1 - acuerdo) * total);
+const dev0 = n('v0.dev.disagree');
+const dev1 = disagree(n('v1.dev.acuerdo'), devN);
+const test0 = disagree(n('v0.test.acuerdo'), testN);
+const test1 = n('v1.test.disagree');
+
+const CX = 190;
+const CY = 140;
+const R = 92;
+const NODES = [
+	{ label: ['Escribir', 'el prompt'], angle: -90 },
+	{ label: ['Comparar', 'con personas'], angle: 0 },
+	{ label: ['Leer los', 'desacuerdos'], angle: 90 },
+	{ label: ['Corregir', 'el criterio'], angle: 180 },
+].map((node) => {
+	const rad = (node.angle * Math.PI) / 180;
+	return { ...node, x: CX + R * Math.cos(rad), y: CY + R * Math.sin(rad) };
+});
+
+const steps = [
+	`Se escribe un prompt vago («decide si la respuesta es aceptable») y se compara con la anotadora A en las ${devN} respuestas de desarrollo: ${dev0} desacuerdos.`,
+	`Se leen los desacuerdos: son respuestas incompletas que nadie le dijo cómo tratar. Se corrige el criterio, se vuelve a comparar y quedan ${dev1}.`,
+	`Eso no tiene mérito: el criterio se escribió leyendo esas respuestas. En las ${testN} de prueba, que nadie miró, se pasa de ${test0} a ${test1} desacuerdos. Se leen y el ciclo sigue.`,
+];
+---
+
+<AnimationFrame
+	id="judge-design"
+	family="llm-as-a-judge"
+	title="Animación: el ciclo de diseño de un juez gira y baja el número de desacuerdos con las personas"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 290" aria-hidden="true" data-c={JSON.stringify([CX, CY, R])} data-counts={JSON.stringify([dev0, dev1, test0, test1])}>
+		<circle cx={CX} cy={CY} r={R} class="jd-ring" />
+		<circle cx={NODES[1].x} cy={NODES[1].y} r="8" class="jd-marker" />
+		{
+			NODES.map((node) => (
+				<g class="jd-node">
+					<rect x={node.x - 58} y={node.y - 22} width="116" height="44" rx="8" class="jd-box" />
+					<text x={node.x} y={node.y - 4} class="jd-label" text-anchor="middle">
+						{node.label[0]}
+					</text>
+					<text x={node.x} y={node.y + 13} class="jd-label" text-anchor="middle">
+						{node.label[1]}
+					</text>
+				</g>
+			))
+		}
+
+		<text x="420" y="58" class="jd-head">Desacuerdos con A</text>
+		<text x="420" y="104" class="jd-note">Desarrollo ({devN})</text>
+		<text x="600" y="110" class="jd-count jd-count--dev" text-anchor="end">{dev1}</text>
+		<g class="jd-test">
+			<text x="420" y="164" class="jd-note">Prueba ({testN})</text>
+			<text x="600" y="170" class="jd-count jd-count--test" text-anchor="end">{test0} → {test1}</text>
+		</g>
+		<text x="420" y="230" class="jd-note jd-prompt">Prompt: <tspan class="jd-prompt-name">con criterio</tspan></text>
+	</svg>
+</AnimationFrame>
+
+<style>
+	.jd-head {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.jd-label {
+		fill: var(--e4a-ink);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.jd-note {
+		fill: var(--e4a-muted);
+		font-size: 14px;
+	}
+	.jd-count {
+		fill: var(--e4a-ink);
+		font-size: 30px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.jd-ring {
+		fill: none;
+		stroke: var(--e4a-line);
+		stroke-width: 2;
+		stroke-dasharray: 6 5;
+	}
+	.jd-box {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-mark);
+		stroke-width: 2;
+	}
+	.jd-node--on .jd-box {
+		fill: var(--e4a-mark);
+	}
+	.jd-node--on .jd-label {
+		fill: #fff;
+	}
+	.jd-marker {
+		fill: var(--e4a-pos);
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('judge-design', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const [cx, cy, r]: number[] = JSON.parse(svg.dataset.c!);
+		const [dev0, dev1, test0, test1]: number[] = JSON.parse(svg.dataset.counts!);
+		const marker = svg.querySelector('.jd-marker')!;
+		const nodes = [...svg.querySelectorAll('.jd-node')];
+		const dev = svg.querySelector('.jd-count--dev')!;
+		const test = svg.querySelector('.jd-count--test')!;
+		const testGroup = svg.querySelector<SVGGElement>('.jd-test')!;
+		const promptName = svg.querySelector('.jd-prompt-name')!;
+
+		// Todo sale de dos números: el ángulo del marcador y la fase del ciclo.
+		const state = { angle: -90, phase: 0 };
+		const draw = () => {
+			const rad = (state.angle * Math.PI) / 180;
+			marker.setAttribute('cx', String(cx + r * Math.cos(rad)));
+			marker.setAttribute('cy', String(cy + r * Math.sin(rad)));
+			const active = (((Math.round((state.angle + 90) / 90) % 4) + 4) % 4);
+			nodes.forEach((node, i) => node.classList.toggle('jd-node--on', i === active));
+			const phase = Math.round(state.phase);
+			dev.textContent = phase < 1 ? '–' : String(phase < 3 ? dev0 : dev1);
+			promptName.textContent = phase < 2 ? 'vago' : 'con criterio';
+			testGroup.style.visibility = phase < 4 ? 'hidden' : '';
+			test.textContent = `${test0} → ${test1}`;
+		};
+		draw();
+		const move = (angle: number) => ({ angle, duration: 1, ease: 'power1.inOut', onUpdate: draw });
+		const phase = (value: number) => ({ phase: value, duration: 0.2, ease: 'steps(1)', onUpdate: draw });
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1').to({}, { duration: 0.5 }).to(state, move(0)).to(state, phase(1)).to({}, { duration: 3 });
+		tl.addLabel('paso-2')
+			.to(state, move(90))
+			.to({}, { duration: 0.6 })
+			.to(state, move(180))
+			.to(state, phase(2))
+			.to(state, move(270))
+			.to(state, move(360))
+			.to(state, phase(3))
+			.to({}, { duration: 2.5 });
+		tl.addLabel('paso-3').to(state, phase(4)).to({}, { duration: 1 }).to(state, move(450)).to({}, { duration: 3 });
+		return tl;
+	});
+</script>

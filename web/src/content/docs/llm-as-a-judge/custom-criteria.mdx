@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import CustomCriteriaAnimation from '../../../components/animations/CustomCriteria.astro';
 
 export const R = (props) => <Result metric="custom_criteria" {...props} />;
 
@@ -18,7 +19,7 @@ Un juez que solo dice «aprueba» o «suspende» cuenta cuántas respuestas fall
 
 Piensa en la inspección técnica de un coche. El inspector no da una nota general al coche: revisa una lista de puntos (frenos, luces, neumáticos), y para cada uno dice si el fallo es leve, grave o muy grave, según un manual que define cada nivel. Con eso sabes si el coche pasa y qué tienes que arreglar. Un criterio a medida es ese manual, escrito para tus respuestas.
 
-{/* TODO animación (fase 2): una respuesta pasa por tres estaciones (aprueba o suspende, tipo de fallo, nota de 1 a 5) y en cada una se ilumina el valor y su definición. */}
+<CustomCriteriaAnimation />
 
 ## Cómo se calcula
 
