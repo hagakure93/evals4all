@@ -6,6 +6,12 @@ sidebar:
   order: 0
 ---
 
+import FamilyIntro from '../../../components/FamilyIntro.astro';
+import FamilyGrid from '../../../components/FamilyGrid.astro';
+import FamilyTable from '../../../components/FamilyTable.astro';
+
+<FamilyIntro family="semantic" />
+
 Las métricas léxicas castigan a una respuesta correcta solo porque usa otras palabras. Las métricas semánticas intentan comparar **significados**: un modelo pequeño convierte los textos en vectores de números (**embeddings**), y textos que dicen cosas parecidas quedan cerca. Siguen necesitando una referencia, pero ya no exigen que la respuesta copie sus palabras.
 
 No usan un LLM, así que son baratas y siempre dan lo mismo con el mismo modelo. Se ejecutan en CPU, en Colab o en tu ordenador; la primera vez hay que descargar el modelo.
@@ -18,10 +24,15 @@ Pero aparece otro problema. El fallo estrella de la familia son las **negaciones
 
 ## En orden
 
-1. [Similitud coseno con embeddings](/semantic/semantic-similarity/): un vector por texto, y el ángulo entre los dos.
-2. [BERTScore](/semantic/bertscore/): un vector por palabra, emparejadas una a una; separa lo que falta (recall) de lo que sobra (precision).
+<FamilyGrid family="semantic" />
 
 Cada ficha tiene su laboratorio en Colab, con el código desde cero y con las librerías habituales (`sentence-transformers`, `bert-score` y Ragas).
+
+## Cuándo usar cuál
+
+Lo que detecta cada métrica y lo que se le escapa, según su ficha.
+
+<FamilyTable family="semantic" />
 
 ## Lo que no pueden hacer
 

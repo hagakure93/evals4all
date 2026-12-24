@@ -363,3 +363,52 @@ summary.e4a-tile__face:focus-visible {
 	aspect-ratio: 1;
 	background: url('/hyoka/hyoka-saludar.webp') 0 0 / 400% 100% no-repeat;
 }
+
+/* ---------- Página de familia ---------- */
+.e4a-family-intro {
+	--e4a-mark: var(--e4a-family);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.9rem;
+	margin-bottom: 1.5rem;
+}
+:root[data-theme='dark'] .e4a-family-intro {
+	--e4a-mark: color-mix(in srgb, var(--e4a-family) 65%, #ffffff);
+}
+.e4a-family-intro__number {
+	padding: 0 0.35rem;
+	border-bottom: 5px solid var(--e4a-mark);
+	font-size: var(--sl-text-3xl);
+	font-weight: 700;
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
+	color: var(--sl-color-white);
+}
+.e4a-family-intro__meta {
+	font-variant-caps: all-small-caps;
+	letter-spacing: 0.05em;
+	font-weight: 700;
+	color: var(--sl-color-gray-3);
+}
+
+/* «Cuándo usar cuál»: tabla ancha que se desplaza en horizontal en el móvil. */
+.e4a-table-wrap {
+	overflow-x: auto;
+}
+.sl-markdown-content .e4a-when {
+	display: table;
+	width: 100%;
+	font-size: var(--sl-text-sm);
+}
+.e4a-when th[scope='row'] {
+	min-width: 9rem;
+	text-align: start;
+}
+.e4a-when td {
+	min-width: 12rem;
+	vertical-align: top;
+}
+.e4a-when td:last-child {
+	min-width: 8rem;
+}

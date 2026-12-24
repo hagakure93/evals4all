@@ -6,6 +6,11 @@ sidebar:
   order: 0
 ---
 
+import FamilyIntro from '../../../components/FamilyIntro.astro';
+import FamilyGrid from '../../../components/FamilyGrid.astro';
+
+<FamilyIntro family="llm-as-a-judge" />
+
 Hay cosas que ninguna regla escrita a mano puede comprobar: si una respuesta está completa, si omite una condición que cambia lo que paga el cliente, si una paráfrasis dice lo mismo que la respuesta esperada. Para eso se usa un **LLM como juez**: se le da la pregunta, la respuesta y un criterio, y dice si aprueba, pone una nota o elige la mejor de dos respuestas. Es rápido y barato comparado con una persona, pero es un modelo más: se equivoca, y lo hace de formas que hay que conocer.
 
 ## El hilo de la familia
@@ -21,13 +26,7 @@ La conclusión se repite en todas:
 
 ## En orden
 
-1. [Modalidades de juez](/llm-as-a-judge/judge-modalities/): qué ve el juez (solo la respuesta, la respuesta esperada o los fragmentos recuperados) y cómo cambia lo que caza.
-2. [Diseñar un buen juez](/llm-as-a-judge/judge-design/): el ciclo de mirar los desacuerdos, escribir el criterio y medir con preguntas que no se usaron para ajustarlo.
-3. [Criterios y rúbricas a medida](/llm-as-a-judge/custom-criteria/): criterios propios con valores fijos y rúbricas de 1 a 5 escritas para el negocio.
-4. [G-Eval](/llm-as-a-judge/g-eval/): del criterio a los pasos, y una nota ponderada por la duda del juez.
-5. [Comparación por pares y Elo](/llm-as-a-judge/pairwise-elo/): elegir la mejor de dos respuestas, en los dos órdenes, y ordenar muchos sistemas con Bradley–Terry.
-6. [Los siete sesgos del juez](/llm-as-a-judge/judge-biases/): lo que cambia el veredicto sin cambiar si la respuesta es correcta, y cómo probarlo.
-7. [Evaluar al evaluador](/llm-as-a-judge/judge-evaluation/): TPR, TNR, κ y Spearman frente a las personas, y cómo corregir las cifras del juez.
+<FamilyGrid family="llm-as-a-judge" />
 
 Las cuatro primeras enseñan a construir el juez; las tres últimas, a desconfiar de él con método. Cada ficha tiene su laboratorio en Colab, con el código desde cero y la comparación con Ragas o DeepEval.
 

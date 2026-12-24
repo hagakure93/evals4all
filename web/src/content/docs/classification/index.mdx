@@ -6,6 +6,12 @@ sidebar:
   order: 0
 ---
 
+import FamilyIntro from '../../../components/FamilyIntro.astro';
+import FamilyGrid from '../../../components/FamilyGrid.astro';
+import FamilyTable from '../../../components/FamilyTable.astro';
+
+<FamilyIntro family="classification" />
+
 Casi todas las métricas de este curso, por modernas que parezcan, acaban siendo una **precision**, un **recall** o una **F1**. Esta familia explica esas cuentas una vez, con calma, para que luego las reconozcas en cualquier sitio.
 
 ## El hilo de la familia
@@ -17,11 +23,12 @@ Todas las fichas usan el mismo clasificador: la decisión del asistente de Banco
 
 ## En orden
 
-1. [Matriz de confusión](/classification/confusion-matrix/): en qué se equivoca exactamente el clasificador.
-2. [Accuracy y su trampa](/classification/accuracy/): por qué un 90 % de aciertos puede no decir nada.
-3. [Precision, recall, F1 y Fβ](/classification/precision-recall-f1/): los dos errores, por separado y combinados.
-4. [Varias clases: macro, micro y weighted](/classification/multiclass/): cómo se resume un clasificador con más de dos respuestas.
-5. [ROC-AUC y PR-AUC](/classification/roc-auc/): cómo se mide un clasificador que da una puntuación.
-6. [Puente: las métricas RAG son precision y recall disfrazadas](/classification/rag-bridge/): qué se clasifica en realidad en Ragas.
+<FamilyGrid family="classification" />
 
 Cada ficha tiene su laboratorio en Colab, con el código desde cero y con `scikit-learn`.
+
+## Cuándo usar cuál
+
+Lo que detecta cada métrica y lo que se le escapa, según su ficha.
+
+<FamilyTable family="classification" />
