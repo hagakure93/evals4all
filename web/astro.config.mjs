@@ -61,8 +61,12 @@ export default defineConfig({
 				'./src/styles/fichas.css',
 				'./src/styles/componentes.css',
 			],
-			// Enlace «¿Has visto un error?» en lugar de «Editar página» (D-042).
-			components: { EditLink: './src/components/ErrataLink.astro' },
+			// Enlace «¿Has visto un error?» en lugar de «Editar página» (D-042), y pie de página con
+			// la autoría y las licencias (D-041).
+			components: {
+				EditLink: './src/components/ErrataLink.astro',
+				Footer: './src/components/Footer.astro',
+			},
 		}),
 	],
 });
