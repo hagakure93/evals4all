@@ -97,6 +97,7 @@ OPTIONAL = {
     "relations": "relaciones",
     "notebook": "texto",
     "references": "lista",
+    "simulated": "booleano",  # los pasos del juez LLM están escritos a mano (insignia en la web)
 }
 RELATIONS = ("confused_with", "complements")
 _ID = re.compile(r"^[a-z][a-z0-9_]*$")

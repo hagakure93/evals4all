@@ -37,6 +37,7 @@ relations:
   confused_with: [precision_recall_at_k]
   complements: [context_precision, rag_triad, error_analysis]
 notebook: notebooks/08_rag/context_recall.ipynb
+simulated: true
 references:
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/
   - https://arxiv.org/abs/2309.15217

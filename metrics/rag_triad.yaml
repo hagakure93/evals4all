@@ -38,6 +38,7 @@ tools: [ragas]
 relations:
   complements: [rag_bridge, judge_design, semantic_similarity]
 notebook: notebooks/08_rag/rag_triad.ipynb
+simulated: true
 references:
   - https://www.trulens.org/getting_started/core_concepts/rag_triad/
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/nvidia_metrics/

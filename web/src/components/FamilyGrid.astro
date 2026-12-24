@@ -1,0 +1,33 @@
+---
+// Las fichas de una familia en tarjetas, en el orden de la barra lateral. Se usa en la
+// portada y en la página de cada familia:
+//
+//   <FamilyGrid family="lexical" />
+import { type CatalogFamily, getFamily } from '../lib/catalog';
+import MetricTile, { type PreviewMode } from './MetricTile.astro';
+
+interface Props {
+	family: string | CatalogFamily;
+	mode?: PreviewMode;
+	limit?: number;
+}
+
+const { mode = 'modal', limit } = Astro.props;
+const family =
+	typeof Astro.props.family === 'string' ? await getFamily(Astro.props.family) : Astro.props.family;
+const sheets = limit ? family.sheets.slice(0, limit) : family.sheets;
+---
+
+<div class="e4a-grid not-content">
+	{
+		sheets.map((sheet, index) => (
+			<MetricTile
+				sheet={sheet}
+				familyLabel={`${family.number} · ${family.label}`}
+				color={family.color}
+				position={index + 1}
+				mode={mode}
+			/>
+		))
+	}
+</div>

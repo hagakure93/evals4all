@@ -36,5 +36,6 @@ relations:
   confused_with: [factual_correctness, semantic_similarity]
   complements: [faithfulness, judge_evaluation]
 notebook: notebooks/08_rag/answer_correctness.ipynb
+simulated: true
 references:
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/answer_correctness/

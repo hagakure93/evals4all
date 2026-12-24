@@ -36,6 +36,6 @@ h1#_top {
 }
 
 /* Separación de párrafos y listas como en refactoring.guru (1,5 rem). */
-.sl-markdown-content :is(p, ul, ol) + :is(p, ul, ol) {
+.sl-markdown-content :is(p, ul, ol):not(:where(.not-content *)) + :is(p, ul, ol) {
 	margin-top: 1.5rem;
 }

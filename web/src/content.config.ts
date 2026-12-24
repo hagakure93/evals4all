@@ -31,6 +31,7 @@ const metrics = defineCollection({
 		detects: text.optional(),
 		misses: text.optional(),
 		notebook: z.string().optional(),
+		simulated: z.boolean().optional(), // el juez LLM del laboratorio está simulado
 	}),
 });
 

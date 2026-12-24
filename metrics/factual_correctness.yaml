@@ -36,5 +36,6 @@ relations:
   confused_with: [faithfulness, precision_recall_f1]
   complements: [faithfulness, noise_sensitivity, rag_bridge, judge_evaluation]
 notebook: notebooks/08_rag/factual_correctness.ipynb
+simulated: true
 references:
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/factual_correctness/

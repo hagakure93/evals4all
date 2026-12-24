@@ -36,6 +36,7 @@ relations:
   confused_with: [map]
   complements: [rag_triad, precision_recall_at_k, judge_evaluation]
 notebook: notebooks/08_rag/context_precision.ipynb
+simulated: true
 references:
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/
   - https://arxiv.org/abs/2309.15217

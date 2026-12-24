@@ -28,6 +28,7 @@ misses:
 relations:
   complements: [confusion_matrix, inter_annotator_agreement, judge_design, confidence_intervals]
 notebook: notebooks/06_llm_as_a_judge/judge_evaluation.ipynb
+simulated: true
 references:
   - https://arxiv.org/abs/2306.05685
   - https://doi.org/10.1093/oxfordjournals.aje.a112510

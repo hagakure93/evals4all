@@ -1,0 +1,35 @@
+---
+// Las tres páginas transversales (D-034). Llegan en la iteración 2f; hasta entonces se anuncian
+// sin enlace, con «Próximamente».
+import { BADGES } from '../lib/labels';
+import TextBadge from './TextBadge.astro';
+
+const TOOLS = [
+	{
+		name: 'Diagnóstico de un RAG',
+		tagline: 'A partir de un patrón de métricas, qué pieza falla y qué probar.',
+	},
+	{
+		name: 'Mapa de herramientas',
+		tagline: 'Frameworks de evals y plataformas de observabilidad, y qué hace cada una.',
+	},
+	{
+		name: 'Referencia de fórmulas',
+		tagline: 'Todas las fórmulas del curso en una sola página.',
+	},
+];
+---
+
+<div class="e4a-grid not-content">
+	{
+		TOOLS.map((tool) => (
+			<div class="e4a-tile e4a-tile--soon">
+				<div class="e4a-tile__face">
+					<span class="e4a-tile__name">{tool.name}</span>
+					<span class="e4a-tile__tagline">{tool.tagline}</span>
+					<TextBadge variant="soon">{BADGES.soon}</TextBadge>
+				</div>
+			</div>
+		))
+	}
+</div>
