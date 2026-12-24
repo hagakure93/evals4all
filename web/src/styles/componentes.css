@@ -357,12 +357,6 @@ summary.e4a-tile__face:focus-visible {
 	padding-block: 2rem 1rem;
 }
 
-/* ---------- Hyōka en la portada (sin animar hasta la iteración 2c) ---------- */
-.e4a-hyoka-hero {
-	width: 100%;
-	aspect-ratio: 1;
-	background: url('/hyoka/hyoka-saludar.webp') 0 0 / 400% 100% no-repeat;
-}
 
 /* ---------- Página de familia ---------- */
 .e4a-family-intro {

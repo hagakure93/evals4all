@@ -49,6 +49,8 @@ export default defineConfig({
 				},
 			],
 			sidebar,
+			// En la portada, Hyōka animado ocupa el hueco de imagen del hero (D-037).
+			routeMiddleware: './src/routeData.ts',
 			// Tipografía y colores de refactoring.guru (D-085): PT Sans y Fira Code, alojadas en la web.
 			// Fichas sin emojis: la jerarquía se marca con tipografía (D-068).
 			customCss: [
@@ -60,6 +62,7 @@ export default defineConfig({
 				'./src/styles/tema.css',
 				'./src/styles/fichas.css',
 				'./src/styles/componentes.css',
+				'./src/styles/hyoka.css',
 			],
 			// Enlace «¿Has visto un error?» en lugar de «Editar página» (D-042), y pie de página con
 			// la autoría y las licencias (D-041).
