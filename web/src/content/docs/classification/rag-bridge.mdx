@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import RagBridgeAnimation from '../../../components/animations/RagBridge.astro';
 
 export const R = (props) => <Result metric="rag_bridge" {...props} />;
 
@@ -26,7 +27,7 @@ Ante cualquier métrica RAG, haz tres preguntas:
 
 Con eso sabes qué errores ve la métrica y cuáles no.
 
-{/* TODO animación (fase 2): la misma matriz de 2 × 2 va cambiando de unidad: preguntas, fragmentos, afirmaciones. */}
+<RagBridgeAnimation />
 
 ## Cómo se calcula
 

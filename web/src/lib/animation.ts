@@ -15,6 +15,8 @@
 // - GSAP se carga solo cuando la animación entra en pantalla (carga diferida).
 // - Con movimiento reducido no se anima: se muestra el final y los botones saltan de paso.
 // - Cada paso tiene un texto, que se lee en voz alta con los lectores de pantalla.
+// - Los saltos de paso no silencian los onUpdate: las animaciones que redibujan en cada
+//   fotograma (contadores, el punto de una curva) quedan bien también al saltar.
 import type { gsap as GsapType } from 'gsap';
 
 type Timeline = ReturnType<typeof GsapType.timeline>;
@@ -97,9 +99,9 @@ async function start(root: HTMLElement): Promise<void> {
 		const index = Math.max(0, Math.min(wanted, last));
 		tl.pause();
 		if (reduced) {
-			tl.seek(endOf(index));
+			tl.seek(endOf(index), false);
 		} else {
-			tl.seek(marks[index]);
+			tl.seek(marks[index], false);
 			jump = tl.tweenTo(endOf(index), { onComplete: render });
 		}
 		render();
@@ -131,7 +133,7 @@ async function start(root: HTMLElement): Promise<void> {
 	(root as HTMLElement & { e4aTimeline?: Timeline }).e4aTimeline = tl; // para pruebas
 	root.dataset.e4aReady = 'ready';
 	if (reduced) {
-		tl.progress(1);
+		tl.progress(1, false);
 	} else {
 		tl.play(0);
 	}

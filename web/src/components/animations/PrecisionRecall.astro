@@ -1,0 +1,139 @@
+---
+// Animación de precision y recall: al bajar el umbral del detector, una sube y la otra baja.
+// Esquema sin datos del curso: el perro del aeropuerto de «La idea» y 10 maletas, ordenadas de
+// la que más le huele a la que menos. Las cifras son las de este dibujo.
+import AnimationFrame from '../AnimationFrame.astro';
+
+// true = la maleta lleva algo. Orden: de más a menos seguro.
+const BAGS = [true, true, false, true, true, false, true, false, false, false];
+const carrying = BAGS.filter(Boolean).length;
+const THRESHOLDS = [2, 5, BAGS.length]; // junto a cuántas maletas se sienta en cada paso
+const pct = (value: number) => new Intl.NumberFormat('es', { style: 'percent', maximumFractionDigits: 0 }).format(value);
+const at = (k: number) => {
+	const found = BAGS.slice(0, k).filter(Boolean).length;
+	return { found, precision: found / k, recall: found / carrying, false: k - found };
+};
+const [a, b, c] = THRESHOLDS.map(at);
+
+const BAR_X = 190;
+const BAR_W = 360;
+const steps = [
+	`Umbral alto: el perro solo se sienta junto a las ${THRESHOLDS[0]} maletas que más le huelen. Las ${a.found} llevan algo: precision del ${pct(a.precision)}. Pero solo encuentra ${a.found} de las ${carrying} (recall del ${pct(a.recall)}).`,
+	`Baja el umbral: se sienta junto a ${THRESHOLDS[1]}. Encuentra ${b.found} de ${carrying} (recall del ${pct(b.recall)}) y ${b.false === 1 ? 'una es falsa alarma' : `${b.false} son falsas alarmas`} (precision del ${pct(b.precision)}).`,
+	`Umbral mínimo: se sienta junto a todas. Recall del ${pct(c.recall)}, pero ${c.false} de ${THRESHOLDS[2]} son falsas alarmas: precision del ${pct(c.precision)}. Cuando una sube, la otra baja.`,
+];
+---
+
+<AnimationFrame
+	id="precision-recall"
+	family="classification"
+	title="Animación: al bajar el umbral del detector, el recall sube y la precision baja"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 250" aria-hidden="true" data-bags={JSON.stringify(BAGS)} data-bar={BAR_W}>
+		<text x="40" y="22" class="pr-note">Más le huele</text>
+		<text x="600" y="22" class="pr-note" text-anchor="end">Menos le huele</text>
+		{
+			BAGS.map((full, i) => (
+				<g>
+					<rect x={40 + i * 56} y="36" width="44" height="32" rx="5" class:list={['pr-bag', { 'pr-bag--full': full }]} />
+					<rect x={44 + i * 56} y="30" width="36" height="5" rx="2" class="pr-handle" />
+					<rect x={40 + i * 56} y="76" width="44" height="6" rx="3" class="pr-sit" />
+				</g>
+			))
+		}
+		<line x1="0" y1="26" x2="0" y2="92" class="pr-threshold" transform={`translate(${40 + BAGS.length * 56 - 6} 0)`} />
+		<text x="40" y="112" class="pr-note">Rojo: lleva algo. Barra debajo: el perro se sienta.</text>
+
+		<text x="40" y="160" class="pr-label">Precision</text>
+		<rect x={BAR_X} y="143" width={BAR_W} height="24" class="pr-track" />
+		<rect x={BAR_X} y="143" width={BAR_W * c.precision} height="24" class="pr-bar pr-bar--precision" />
+		<text x={BAR_X + BAR_W + 10} y="160" class="pr-value pr-value--precision">{pct(c.precision)}</text>
+		<text x="40" y="210" class="pr-label">Recall</text>
+		<rect x={BAR_X} y="193" width={BAR_W} height="24" class="pr-track" />
+		<rect x={BAR_X} y="193" width={BAR_W * c.recall} height="24" class="pr-bar pr-bar--recall" />
+		<text x={BAR_X + BAR_W + 10} y="210" class="pr-value pr-value--recall">{pct(c.recall)}</text>
+	</svg>
+</AnimationFrame>
+
+<style>
+	.pr-note {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+	}
+	.pr-label,
+	.pr-value {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.pr-bag {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-neg);
+		stroke-width: 2;
+	}
+	.pr-bag--full {
+		fill: var(--e4a-pos);
+		stroke: var(--e4a-pos);
+	}
+	.pr-handle {
+		fill: var(--e4a-neg);
+	}
+	.pr-sit {
+		fill: var(--e4a-ink);
+	}
+	.pr-threshold {
+		stroke: var(--e4a-ink);
+		stroke-width: 2;
+		stroke-dasharray: 5 4;
+	}
+	.pr-track {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.pr-bar--precision {
+		fill: var(--e4a-family, var(--e4a-ink));
+	}
+	.pr-bar--recall {
+		fill: var(--e4a-ok);
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('precision-recall', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const bags: boolean[] = JSON.parse(svg.dataset.bags!);
+		const bar = Number(svg.dataset.bar);
+		const carrying = bags.filter(Boolean).length;
+		const sits = [...svg.querySelectorAll('.pr-sit')];
+		const line = svg.querySelector('.pr-threshold')!;
+		const precisionBar = svg.querySelector('.pr-bar--precision')!;
+		const recallBar = svg.querySelector('.pr-bar--recall')!;
+		const precisionText = svg.querySelector('.pr-value--precision')!;
+		const recallText = svg.querySelector('.pr-value--recall')!;
+		const pct = new Intl.NumberFormat(document.documentElement.lang || 'es', { style: 'percent', maximumFractionDigits: 0 });
+
+		// Todo sale de junto a cuántas maletas se sienta el perro.
+		const state = { k: 2 };
+		const draw = () => {
+			const k = Math.round(state.k);
+			const found = bags.slice(0, k).filter(Boolean).length;
+			sits.forEach((sit, i) => sit.setAttribute('opacity', i < k ? '1' : '0'));
+			line.setAttribute('transform', `translate(${40 + k * 56 - 6} 0)`);
+			precisionBar.setAttribute('width', String((bar * found) / k));
+			recallBar.setAttribute('width', String((bar * found) / carrying));
+			precisionText.textContent = pct.format(found / k);
+			recallText.textContent = pct.format(found / carrying);
+		};
+		draw();
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1').to({}, { duration: 3 });
+		tl.addLabel('paso-2').to(state, { k: 5, duration: 2.4, ease: 'steps(3)', onUpdate: draw }).to({}, { duration: 2.5 });
+		tl.addLabel('paso-3').to(state, { k: bags.length, duration: 3, ease: 'steps(5)', onUpdate: draw }).to({}, { duration: 1.5 });
+		return tl;
+	});
+</script>

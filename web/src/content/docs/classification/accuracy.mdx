@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import AccuracyTrapAnimation from '../../../components/animations/AccuracyTrap.astro';
 
 <MetricCard id="accuracy" />
 
@@ -16,7 +17,7 @@ La accuracy es la métrica más intuitiva: de todos los casos, ¿en cuántos ace
 
 Piensa en un detector de incendios que **nunca** suena. En una ciudad donde casi nunca hay fuego, acierta el 99,9 % de los días, y no sirve para nada. La accuracy cuenta igual el acierto de no sonar un martes tranquilo que el de sonar en un incendio. Si un tipo de caso es mucho más frecuente que el otro, ese tipo decide la nota.
 
-{/* TODO animación (fase 2): una barra de accuracy que apenas se mueve mientras se escapan los casos positivos. */}
+<AccuracyTrapAnimation />
 
 ## Cómo se calcula
 

@@ -1,0 +1,151 @@
+---
+// Animación del puente a las métricas RAG: la misma matriz de 2 × 2 cambia de unidad
+// (preguntas, fragmentos, afirmaciones). Datos de los laboratorios (D-048): la matriz de
+// confusión de v1, los fragmentos de q03 con v1 y las afirmaciones de la respuesta a q20.
+import { getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const cm = (key: string) => Number(getResult('confusion_matrix', key));
+const rb = (key: string) => Number(getResult('rag_bridge', key));
+const UNITS = [
+	{
+		key: 'questions',
+		title: 'Preguntas',
+		rows: ['Debía abstenerse', 'No debía'],
+		cols: ['Se abstuvo', 'Respondió'],
+		tp: cm('v1.tp'),
+		fn: cm('v1.fn'),
+		fp: cm('v1.fp'),
+		tn: String(cm('v1.tn')),
+	},
+	{
+		key: 'chunks',
+		title: 'Fragmentos de q03',
+		rows: ['Relevante', 'No relevante'],
+		cols: ['Recuperado', 'No recuperado'],
+		tp: rb('q03.v1.tp'),
+		fn: rb('q03.v1.fn'),
+		fp: rb('q03.v1.fp'),
+		tn: String(rb('corpus') - rb('q03.v1.tp') - rb('q03.v1.fn') - rb('q03.v1.fp')),
+	},
+	{
+		key: 'claims',
+		title: 'Afirmaciones de q20',
+		rows: ['En la referencia', 'No está'],
+		cols: ['La dice', 'No la dice'],
+		tp: rb('claims.q20.tp'),
+		fn: rb('claims.q20.fn'),
+		fp: rb('claims.q20.fp'),
+		tn: '—',
+	},
+];
+const [questions, chunks, claims] = UNITS;
+
+const X0 = 260;
+const Y0 = 70;
+const W = 150;
+const H = 80;
+const steps = [
+	`Preguntas, como en la matriz de confusión (v1): ¿se abstuvo cuando debía? VP ${questions.tp}, FN ${questions.fn}, FP ${questions.fp} y VN ${questions.tn}.`,
+	`Fragmentos recuperados para la pregunta q03 (v1): ¿trajo los relevantes? VP ${chunks.tp}, FP ${chunks.fp}, FN ${chunks.fn} y VN ${chunks.tn}: casi todo el corpus cae en esa casilla.`,
+	`Afirmaciones de la respuesta a q20: ¿dice lo que está en la referencia? VP ${claims.tp}, FP ${claims.fp} y FN ${claims.fn}. La casilla VN no existe: no se cuentan las afirmaciones que nadie hizo.`,
+];
+---
+
+<AnimationFrame
+	id="rag-bridge"
+	family="classification"
+	title="Animación: la misma matriz de 2 × 2 cambia de unidad: preguntas, fragmentos y afirmaciones"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 272" aria-hidden="true">
+		<rect x={X0} y={Y0} width={W} height={H} class="rb-cell rb-cell--ok" />
+		<rect x={X0 + W} y={Y0} width={W} height={H} class="rb-cell" />
+		<rect x={X0} y={Y0 + H} width={W} height={H} class="rb-cell" />
+		<rect x={X0 + W} y={Y0 + H} width={W} height={H} class="rb-cell rb-cell--ok" />
+		<text x={X0 + 8} y={Y0 + 20} class="rb-name">VP</text>
+		<text x={X0 + W + 8} y={Y0 + 20} class="rb-name">FN</text>
+		<text x={X0 + 8} y={Y0 + H + 20} class="rb-name">FP</text>
+		<text x={X0 + W + 8} y={Y0 + H + 20} class="rb-name">VN</text>
+		{
+			UNITS.map((u, i) => (
+				<g class={`rb-unit rb-unit--${u.key}`} opacity={i === UNITS.length - 1 ? 1 : 0}>
+					<text x="30" y="34" class="rb-title">{u.title}</text>
+					<text x={X0 + W / 2} y={Y0 - 12} class="rb-head" text-anchor="middle">{u.cols[0]}</text>
+					<text x={X0 + W * 1.5} y={Y0 - 12} class="rb-head" text-anchor="middle">{u.cols[1]}</text>
+					<text x={X0 - 12} y={Y0 + H / 2 + 5} class="rb-head" text-anchor="end">{u.rows[0]}</text>
+					<text x={X0 - 12} y={Y0 + H * 1.5 + 5} class="rb-head" text-anchor="end">{u.rows[1]}</text>
+					<text x={X0 + W - 14} y={Y0 + H - 16} class="rb-count" text-anchor="end">{u.tp}</text>
+					<text x={X0 + 2 * W - 14} y={Y0 + H - 16} class="rb-count" text-anchor="end">{u.fn}</text>
+					<text x={X0 + W - 14} y={Y0 + 2 * H - 16} class="rb-count" text-anchor="end">{u.fp}</text>
+					<text x={X0 + 2 * W - 14} y={Y0 + 2 * H - 16} class="rb-count" text-anchor="end">{u.tn}</text>
+				</g>
+			))
+		}
+		<g class="rb-dots" aria-hidden="true">
+			{UNITS.map((u, i) => <circle cx={292 + i * 28} cy="254" r="6" class={`rb-dot rb-dot--${u.key}`} />)}
+		</g>
+	</svg>
+</AnimationFrame>
+
+<style>
+	.rb-title {
+		fill: var(--e4a-ink);
+		font-size: 18px;
+		font-weight: 700;
+	}
+	.rb-head {
+		fill: var(--e4a-ink);
+		font-size: 14px;
+		font-weight: 700;
+	}
+	.rb-name {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.rb-count {
+		fill: var(--e4a-ink);
+		font-size: 24px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.rb-cell {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.rb-dot {
+		fill: var(--e4a-family, var(--e4a-ink));
+		opacity: 0.25;
+	}
+	.rb-dot--claims {
+		opacity: 1;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('rag-bridge', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const units = ['questions', 'chunks', 'claims'].map((key) => svg.querySelector(`.rb-unit--${key}`)!);
+		const dots = ['questions', 'chunks', 'claims'].map((key) => svg.querySelector(`.rb-dot--${key}`)!);
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set(units, { opacity: 0 })
+			.set(dots, { opacity: 0.25 })
+			.set(dots[0], { opacity: 1 })
+			.to(units[0], { opacity: 1, duration: 0.5 })
+			.to({}, { duration: 4 });
+		units.slice(1).forEach((unit, i) => {
+			tl.addLabel(`paso-${i + 2}`)
+				.to(units[i], { opacity: 0, duration: 0.4 })
+				.set(dots[i], { opacity: 0.25 })
+				.set(dots[i + 1], { opacity: 1 })
+				.to(unit, { opacity: 1, duration: 0.5 })
+				.to({}, { duration: i === 0 ? 4 : 2 });
+		});
+		return tl;
+	});
+</script>

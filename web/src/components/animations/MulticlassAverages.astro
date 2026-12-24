@@ -1,0 +1,137 @@
+---
+// Animación de las medias multiclase: la F1 de cada clase se resume en micro, weighted y
+// macro; el grosor de cada barra es el número de preguntas de la clase. Datos de v1 del
+// laboratorio de la ficha (D-048).
+import { formatResult, getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const r = (key: string) => Number(getResult('multiclass', key));
+const f = (value: number) => formatResult(value, 'es', { digits: 2 });
+const CLASSES = [
+	{ key: 'answer', name: 'Responder' },
+	{ key: 'dont_know', name: '«No lo sé»' },
+	{ key: 'out_of_scope', name: 'Fuera de ámbito' },
+].map((c) => ({ ...c, f1: r(`v1.${c.key}.f1`), support: r(`support.${c.key}`) }));
+const AVERAGES = [
+	{ key: 'micro', name: 'Micro' },
+	{ key: 'weighted', name: 'Weighted' },
+	{ key: 'macro', name: 'Macro' },
+].map((a) => ({ ...a, f1: r(`v1.${a.key}.f1`) }));
+
+const X = 190;
+const W = 360;
+const thickness = (support: number) => 6 + support; // 24 preguntas → 30 px; 3 → 9 px
+let y = 40;
+const classRows = CLASSES.map((c) => {
+	const h = thickness(c.support);
+	const row = { ...c, y, h };
+	y += Math.max(h, 18) + 16;
+	return row;
+});
+const avgRows = AVERAGES.map((a, i) => ({ ...a, y: 190 + i * 34, h: 16 }));
+const [answer, dontKnow, outOfScope] = CLASSES;
+const [micro, weighted, macro] = AVERAGES;
+
+const steps = [
+	`F1 de cada clase en v1: responder ${f(answer.f1)}, «no lo sé» ${f(dontKnow.f1)} y fuera de ámbito ${f(outOfScope.f1)}. El grosor de cada barra es cuántas preguntas tiene: ${answer.support}, ${dontKnow.support} y ${outOfScope.support}.`,
+	`Micro: cuenta los aciertos y errores de todas las preguntas juntas. Manda la clase grande: ${f(micro.f1)}.`,
+	`Weighted: la media de las tres F1, con cada clase pesando según su tamaño. Vuelve a mandar la grande: ${f(weighted.f1)}.`,
+	`Macro: cada clase tiene el mismo voto, como los grupos del profesor. Sale ${f(macro.f1)}: la única media que deja ver que «no lo sé» va mal.`,
+];
+---
+
+<AnimationFrame
+	id="multiclass-averages"
+	family="classification"
+	title="Animación: la F1 de cada clase se resume en las medias micro, weighted y macro"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 300" aria-hidden="true" data-bar={W}>
+		<text x="30" y="22" class="mc-head">F1 por clase</text>
+		{
+			classRows.map((c) => (
+				<g class="mc-class">
+					<text x="30" y={c.y + c.h / 2 + 5} class="mc-label">{c.name}</text>
+					<rect x={X} y={c.y} width={W} height={c.h} class="mc-track" />
+					<rect x={X} y={c.y} width={W * c.f1} height={c.h} class="mc-bar" data-f1={c.f1} data-h={c.h} data-y={c.y} />
+					<text x={X + W + 10} y={c.y + c.h / 2 + 5} class="mc-value">{f(c.f1)}</text>
+				</g>
+			))
+		}
+		<line x1="30" y1="170" x2="610" y2="170" class="mc-rule" />
+		{
+			avgRows.map((a) => (
+				<g class={`mc-avg mc-avg--${a.key}`}>
+					<text x="30" y={a.y + 13} class="mc-label">{a.name}</text>
+					<rect x={X} y={a.y} width={W} height={a.h} class="mc-track" />
+					<rect x={X} y={a.y} width={W * a.f1} height={a.h} class="mc-bar mc-bar--avg" data-f1={a.f1} />
+					<text x={X + W + 10} y={a.y + 13} class="mc-value">{f(a.f1)}</text>
+				</g>
+			))
+		}
+	</svg>
+</AnimationFrame>
+
+<style>
+	.mc-head,
+	.mc-label,
+	.mc-value {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.mc-track {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.mc-bar {
+		fill: var(--e4a-family, var(--e4a-ink));
+	}
+	.mc-bar--avg {
+		fill: var(--e4a-ok);
+	}
+	.mc-rule {
+		stroke: var(--e4a-line);
+		stroke-dasharray: 4 4;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('multiclass-averages', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const classes = [...svg.querySelectorAll<SVGGElement>('.mc-class')];
+		const classBars = classes.map((g) => g.querySelector<SVGRectElement>('.mc-bar')!);
+		const small = classes.slice(1);
+		const avg = (key: string) => svg.querySelector<SVGGElement>(`.mc-avg--${key}`)!;
+		const grow = (g: SVGGElement) =>
+			gsap.from(g.querySelector('.mc-bar--avg'), { attr: { width: 0 }, duration: 1, ease: 'power2.out' });
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set(['.mc-avg--micro', '.mc-avg--weighted', '.mc-avg--macro'].map((s) => svg.querySelector(s)), { opacity: 0 })
+			.from(classBars, { attr: { width: 0 }, duration: 1, stagger: 0.3, ease: 'power2.out' })
+			.to({}, { duration: 2.5 });
+		// Micro y weighted: la clase grande destaca y las pequeñas se apagan.
+		for (const key of ['micro', 'weighted']) {
+			tl.addLabel(key === 'micro' ? 'paso-2' : 'paso-3')
+				.to(small, { opacity: 0.3, duration: 0.4 })
+				.to(avg(key), { opacity: 1, duration: 0.3 }, '<')
+				.add(grow(avg(key)))
+				.to({}, { duration: 1.5 })
+				.to(small, { opacity: 1, duration: 0.4 });
+		}
+		// Macro: las tres barras igual de gruesas, un voto cada una.
+		tl.addLabel('paso-4')
+			.to(classBars.slice(1), {
+				attr: { height: Number(classBars[0].dataset.h), y: (_: number, el: Element) => Number((el as SVGElement).dataset.y) - (Number(classBars[0].dataset.h) - Number((el as SVGElement).dataset.h)) / 2 },
+				duration: 0.6,
+			})
+			.to(avg('macro'), { opacity: 1, duration: 0.3 })
+			.add(grow(avg('macro')))
+			.to({}, { duration: 2 });
+		return tl;
+	});
+</script>

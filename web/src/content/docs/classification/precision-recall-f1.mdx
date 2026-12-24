@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import PrecisionRecallAnimation from '../../../components/animations/PrecisionRecall.astro';
 
 <MetricCard id="precision_recall_f1" />
 
@@ -16,7 +17,7 @@ Un detector puede fallar de dos maneras: dando falsas alarmas o dejando escapar 
 
 Piensa en un perro detector en un aeropuerto. La **precision** responde a «cuando el perro se sienta junto a una maleta, ¿cuántas veces lleva algo?». El **recall** responde a «de todas las maletas que llevaban algo, ¿en cuántas se sentó?». Un perro que se sienta junto a todas las maletas tiene recall perfecto y precision pésima; uno que solo se sienta cuando está segurísimo, al revés.
 
-{/* TODO animación (fase 2): dos barras, precision y recall, que se mueven en sentidos contrarios al cambiar el umbral del detector. */}
+<PrecisionRecallAnimation />
 
 ## Cómo se calcula
 
