@@ -1,0 +1,170 @@
+---
+// Animación de la evaluación del juez: la tabla de 2 × 2 del juez frente a una persona; las
+// casillas de error se iluminan y la tasa de aprobados del juez se corrige hasta la real.
+// Datos del laboratorio de la ficha (D-048; veredictos simulados): el juez con contexto
+// frente a la anotadora A.
+import { getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const n = (key: string) => Number(getResult('judge_evaluation', key));
+const total = n('n');
+const aPass = n('a.pass');
+const aFail = n('a.fail');
+const tpr = n('judge.con_contexto.tpr');
+const tnr = n('judge.con_contexto.tnr');
+const tp = Math.round(tpr * aPass);
+const tn = Math.round(tnr * aFail);
+const fn = aPass - tp;
+const fp = aFail - tn;
+const observed = (tp + fp) / total;
+const corrected = (observed + tnr - 1) / (tpr + tnr - 1);
+const real = aPass / total;
+const pct = (value: number) => new Intl.NumberFormat('es', { style: 'percent', maximumFractionDigits: 0 }).format(value);
+
+const X0 = 170;
+const Y0 = 58;
+const W = 150;
+const H = 82;
+const cells = [
+	{ key: 'tp', row: 0, col: 0, count: tp, error: false },
+	{ key: 'fn', row: 0, col: 1, count: fn, error: true },
+	{ key: 'fp', row: 1, col: 0, count: fp, error: true },
+	{ key: 'tn', row: 1, col: 1, count: tn, error: false },
+].map((c) => ({ ...c, x: X0 + c.col * W, y: Y0 + c.row * H }));
+const dots = cells.flatMap((c) =>
+	Array.from({ length: c.count }, (_, i) => ({ x: c.x + 16 + (i % 11) * 11.5, y: c.y + 30 + Math.floor(i / 11) * 11, error: c.error })),
+);
+const BAR_X = 170;
+const BAR_W = 300;
+
+const steps = [
+	`El juez que lee los fragmentos recuperados, frente a la anotadora A, en ${total} respuestas. Cada punto es una respuesta, en su casilla.`,
+	`Se iluminan las casillas de error: ${fn} respuestas buenas suspendidas y ${fp} malas aprobadas. Este juez deja pasar fallos: solo suspende el ${pct(tnr)} de lo que A suspende.`,
+	`Por eso aprueba el ${pct(observed)}, más que A. Sabiendo cómo se equivoca, se corrige: (${pct(observed)} + TNR − 1) / (TPR + TNR − 1) = ${pct(corrected)}, la tasa de A.`,
+];
+---
+
+<AnimationFrame
+	id="judge-evaluation"
+	family="llm-as-a-judge"
+	title="Animación: los veredictos del juez frente a los de una persona y la corrección de su tasa de aprobados"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 300" aria-hidden="true" data-bar={BAR_W} data-observed={observed} data-corrected={corrected}>
+		<text x={X0 + W / 2} y={Y0 - 12} class="je-head" text-anchor="middle">Juez aprueba</text>
+		<text x={X0 + W * 1.5} y={Y0 - 12} class="je-head" text-anchor="middle">Juez suspende</text>
+		<text x={X0 - 12} y={Y0 + H / 2 + 5} class="je-head" text-anchor="end">A aprueba</text>
+		<text x={X0 - 12} y={Y0 + H * 1.5 + 5} class="je-head" text-anchor="end">A suspende</text>
+		{
+			cells.map((c) => (
+				<g>
+					<rect x={c.x} y={c.y} width={W} height={H} class="je-cell" />
+					{c.error && <rect x={c.x + 2} y={c.y + 2} width={W - 4} height={H - 4} class="je-glow" />}
+					<text x={c.x + W - 8} y={c.y + 18} class="je-count" text-anchor="end">
+						{c.count}
+					</text>
+				</g>
+			))
+		}
+		{dots.map((d) => <circle cx={d.x} cy={d.y} r="4" class:list={['je-dot', { 'je-dot--error': d.error }]} />)}
+
+		<g class="je-rate">
+			<text x={X0 - 12} y="268" class="je-head" text-anchor="end">Aprobados</text>
+			<rect x={BAR_X} y="252" width={BAR_W} height="22" class="je-track" />
+			<rect x={BAR_X} y="252" width={BAR_W * corrected} height="22" class="je-bar" />
+			<line x1={BAR_X + BAR_W * real} y1="244" x2={BAR_X + BAR_W * real} y2="282" class="je-real" />
+			<text x={BAR_X + BAR_W + 12} y="268" class="je-value">{pct(corrected)}</text>
+			<text x={BAR_X + BAR_W * real} y="240" class="je-note" text-anchor="middle">A: {pct(real)}</text>
+		</g>
+	</svg>
+</AnimationFrame>
+
+<style>
+	.je-head {
+		fill: var(--e4a-ink);
+		font-size: 14px;
+		font-weight: 700;
+	}
+	.je-count {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.je-value {
+		fill: var(--e4a-ink);
+		font-size: 16px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.je-note {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+	}
+	.je-cell,
+	.je-track {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.je-glow {
+		fill: none;
+		stroke: var(--e4a-pos);
+		stroke-width: 3;
+	}
+	.je-dot {
+		fill: var(--e4a-mark);
+	}
+	.je-dot--error {
+		fill: var(--e4a-pos);
+	}
+	.je-bar {
+		fill: var(--e4a-mark);
+	}
+	.je-real {
+		stroke: var(--e4a-ink);
+		stroke-width: 2;
+		stroke-dasharray: 4 3;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('judge-evaluation', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const bar = Number(svg.dataset.bar);
+		const observed = Number(svg.dataset.observed);
+		const corrected = Number(svg.dataset.corrected);
+		const dots = [...svg.querySelectorAll('.je-dot')];
+		const errorDots = [...svg.querySelectorAll('.je-dot--error')];
+		const glows = [...svg.querySelectorAll('.je-glow')];
+		const rate = svg.querySelector('.je-rate')!;
+		const fill = svg.querySelector('.je-bar')!;
+		const value = svg.querySelector('.je-value')!;
+		const pct = new Intl.NumberFormat(document.documentElement.lang || 'es', { style: 'percent', maximumFractionDigits: 0 });
+
+		const state = { rate: observed };
+		const draw = () => {
+			fill.setAttribute('width', String(bar * state.rate));
+			value.textContent = pct.format(state.rate);
+		};
+		draw();
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set([...glows, rate], { opacity: 0 })
+			.set(errorDots, { fill: 'var(--e4a-mark)' })
+			.fromTo(dots, { opacity: 0 }, { opacity: 1, duration: 0.15, stagger: 0.04 })
+			.to({}, { duration: 2 });
+		tl.addLabel('paso-2')
+			.to(glows, { opacity: 1, duration: 0.4 })
+			.set(errorDots, { fill: 'var(--e4a-pos)' })
+			.to(glows, { opacity: 0.3, duration: 0.3, yoyo: true, repeat: 3 })
+			.to({}, { duration: 2.5 });
+		tl.addLabel('paso-3')
+			.to(rate, { opacity: 1, duration: 0.4 })
+			.to({}, { duration: 1.5 })
+			.to(state, { rate: corrected, duration: 1.5, ease: 'power2.inOut', onUpdate: draw })
+			.to({}, { duration: 2.5 });
+		return tl;
+	});
+</script>

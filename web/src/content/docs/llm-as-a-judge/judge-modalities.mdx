@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import JudgeModalitiesAnimation from '../../../components/animations/JudgeModalities.astro';
 
 export const R = (props) => <Result metric="judge_modalities" {...props} />;
 
@@ -18,7 +19,7 @@ Revisar a mano cada respuesta de un asistente no escala. La alternativa es pedí
 
 La pregunta importante no es qué modelo usar, sino **qué le enseñas**. Piensa en alguien que corrige un examen de geografía. Si no tiene las soluciones, aprobará cualquier respuesta bien redactada que suene plausible. Si tiene las soluciones, verá que la capital está mal. Y si solo tiene el libro de texto que usó el alumno, comprobará que la respuesta sale del libro, aunque el libro tenga una errata. Al juez le pasa lo mismo.
 
-{/* TODO animación (fase 2): la misma respuesta entra en tres jueces; cada uno recibe una pieza más (nada, la referencia, los documentos) y se enciende su veredicto. */}
+<JudgeModalitiesAnimation />
 
 ## Cómo se calcula
 

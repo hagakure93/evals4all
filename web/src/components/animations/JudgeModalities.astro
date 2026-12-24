@@ -1,0 +1,128 @@
+---
+// Animación de las modalidades de juez: la misma respuesta entra en tres jueces; cada uno
+// recibe una pieza más (nada, la referencia, los documentos) y se enciende su veredicto.
+// Datos del laboratorio de la ficha (D-048; veredictos simulados): la respuesta de los 3,00 €.
+import { getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const get = (key: string) => String(getResult('judge_modalities', key));
+const JUDGES = [
+	{ key: 'sin_referencia', name: 'Sin referencia', gets: 'recibe: nada más' },
+	{ key: 'con_referencia', name: 'Con referencia', gets: 'recibe: la esperada (4,00 €)' },
+	{ key: 'con_contexto', name: 'Con contexto', gets: 'recibe: el folleto de 2025 (3,00 €)' },
+].map((j, i) => ({
+	...j,
+	y: 30 + i * 78,
+	verdict: get(`example.${j.key}.verdict`),
+	score: get(`example.${j.key}.score`),
+}));
+const label = (verdict: string) => verdict.charAt(0).toUpperCase() + verdict.slice(1);
+const [plain, ref, ctx] = JUDGES;
+
+const steps = [
+	'Un cliente pregunta cuánto cuesta la cuenta sin nómina. Son 4,00 €, pero v1 responde 3,00 €: la tarifa del folleto de 2025, que también recuperó. La misma respuesta entra en tres jueces.',
+	'Cada juez recibe una pieza más: el primero, nada; el segundo, la respuesta esperada; el tercero, los documentos recuperados, entre ellos el folleto antiguo.',
+	`Sin referencia, ${plain.verdict}: suena correcta. Con referencia, ${ref.verdict}: la cifra no coincide. Con contexto, ${ctx.verdict}: se apoya en el folleto antiguo. Ese juez mide fidelidad, no corrección.`,
+];
+---
+
+<AnimationFrame
+	id="judge-modalities"
+	family="llm-as-a-judge"
+	title="Animación: la misma respuesta entra en tres jueces que reciben distinta información y dan veredictos distintos"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 260" aria-hidden="true">
+		<rect x="24" y="100" width="150" height="70" rx="8" class="jm-card" />
+		<text x="99" y="126" class="jm-note" text-anchor="middle">Respuesta de v1</text>
+		<text x="99" y="152" class="jm-answer" text-anchor="middle">«3,00 € al mes»</text>
+		{
+			JUDGES.map((j) => (
+				<g class="jm-judge">
+					<path d={`M174 135 C 200 135, 190 ${j.y + 28}, 214 ${j.y + 28}`} class="jm-link" />
+					<rect x="214" y={j.y} width="236" height="56" rx="8" class="jm-box" />
+					<text x="228" y={j.y + 23} class="jm-name">
+						Juez {j.name.toLowerCase()}
+					</text>
+					<text x="228" y={j.y + 44} class="jm-note jm-gets">
+						{j.gets}
+					</text>
+					<g class:list={['jm-verdict', `jm-verdict--${j.verdict}`]}>
+						<rect x="466" y={j.y + 8} width="150" height="40" rx="20" class="jm-chip" />
+						<text x="541" y={j.y + 34} class="jm-chip-text" text-anchor="middle">
+							{label(j.verdict)} · {j.score}
+						</text>
+					</g>
+				</g>
+			))
+		}
+	</svg>
+</AnimationFrame>
+
+<style>
+	.jm-name {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.jm-note {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+	}
+	.jm-answer {
+		fill: var(--e4a-ink);
+		font-size: 17px;
+		font-weight: 700;
+	}
+	.jm-card,
+	.jm-box {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.jm-box {
+		stroke: var(--e4a-mark);
+		stroke-width: 2;
+	}
+	.jm-link {
+		fill: none;
+		stroke: var(--e4a-line);
+		stroke-width: 2;
+	}
+	.jm-chip {
+		fill: var(--e4a-ok);
+	}
+	.jm-verdict--suspende .jm-chip {
+		fill: var(--e4a-pos);
+	}
+	.jm-chip-text {
+		fill: #fff;
+		font-size: 15px;
+		font-weight: 700;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('judge-modalities', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const judges = [...svg.querySelectorAll('.jm-judge')];
+		const gets = [...svg.querySelectorAll('.jm-gets')];
+		const verdicts = [...svg.querySelectorAll('.jm-verdict')];
+		const links = [...svg.querySelectorAll('.jm-link')];
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set([...gets, ...verdicts], { opacity: 0 })
+			.fromTo(links, { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.25 })
+			.fromTo(judges, { opacity: 0.3 }, { opacity: 1, duration: 0.4, stagger: 0.25 }, '<')
+			.to({}, { duration: 3 });
+		tl.addLabel('paso-2')
+			.fromTo(gets, { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: 0.5, stagger: 0.6 })
+			.to({}, { duration: 2.5 });
+		tl.addLabel('paso-3')
+			.fromTo(verdicts, { opacity: 0, scale: 0.6, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.4, stagger: 0.7, ease: 'back.out(2)' })
+			.to({}, { duration: 3.5 });
+		return tl;
+	});
+</script>

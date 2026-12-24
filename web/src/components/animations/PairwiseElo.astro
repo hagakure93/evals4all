@@ -1,0 +1,178 @@
+---
+// Animación de la comparación por pares: el juez elige la respuesta de la izquierda; se
+// intercambian y vuelve a elegir la de la izquierda, que ahora es la otra. Después, el torneo de
+// cinco sistemas se convierte en una clasificación con barras de error. Datos del laboratorio
+// de la ficha (D-048; comparaciones simuladas y torneo inventado).
+import { getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const n = (key: string) => Number(getResult('pairwise_elo', key));
+const questions = n('n');
+const inconsistent = n('swap.inconsistent');
+const games = n('arena.n');
+const SYSTEMS = ['A', 'B', 'C', 'D', 'E']
+	.map((id) => ({ id, score: n(`bt.${id}`), low: n(`ci.${id}.low`), high: n(`ci.${id}.high`) }))
+	.sort((a, b) => b.score - a.score);
+const overlap = SYSTEMS.slice(1).findIndex((s, i) => s.high >= SYSTEMS[i].low); // primer par que se solapa
+if (overlap < 0) throw new Error('Comparación por pares: ningún par de sistemas se solapa');
+const [first, second] = [SYSTEMS[overlap], SYSTEMS[overlap + 1]];
+
+const LEFT = 70;
+const RIGHT = 350;
+const AX0 = 120;
+const AX1 = 600;
+const MIN = 750;
+const MAX = 1250;
+const ax = (v: number) => AX0 + ((v - MIN) / (MAX - MIN)) * (AX1 - AX0);
+const int = (value: number) => new Intl.NumberFormat('es', { maximumFractionDigits: 0, useGrouping: 'always' }).format(value);
+
+const steps = [
+	'Dos respuestas lado a lado: la de v1 a la izquierda y la de v2 a la derecha. El juez elige la de la izquierda.',
+	`Se intercambian y el juez vuelve a elegir la de la izquierda, que ahora es la otra: gana la que va primera. Le pasa en ${inconsistent} de ${questions} preguntas; esas cuentan como empate.`,
+	`Con ${int(games)} partidas entre cinco sistemas inventados, Bradley–Terry da una clasificación con su intervalo del 95 %. ${first.id} y ${second.id} se solapan: con esas partidas no se puede decir cuál es mejor.`,
+];
+---
+
+<AnimationFrame
+	id="pairwise-elo"
+	family="llm-as-a-judge"
+	title="Animación: el juez elige siempre la respuesta de la izquierda; después, una clasificación con barras de error"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 260" aria-hidden="true" data-left={LEFT} data-right={RIGHT}>
+		<g class="pe-duel">
+			{
+				['v1', 'v2'].map((v, i) => (
+					<g class={`pe-card pe-card--${v}`} transform={`translate(${i === 0 ? LEFT : RIGHT} 60)`}>
+						<rect x="0" y="0" width="220" height="120" rx="8" class="pe-box" />
+						<rect x="0" y="0" width="220" height="120" rx="8" class="pe-pick" />
+						<text x="16" y="30" class="pe-name">
+							Respuesta de {v}
+						</text>
+						<rect x="16" y="48" width="180" height="9" rx="4" class="pe-line" />
+						<rect x="16" y="66" width="150" height="9" rx="4" class="pe-line" />
+						<rect x="16" y="84" width="165" height="9" rx="4" class="pe-line" />
+					</g>
+				))
+			}
+			<text x={LEFT + 110} y="36" class="pe-head pe-chosen" text-anchor="middle">El juez elige esta</text>
+			<text x="320" y="220" class="pe-head pe-order" text-anchor="middle">Primer orden</text>
+		</g>
+
+		<g class="pe-rank">
+			<text x="30" y="28" class="pe-head">Clasificación (Bradley–Terry, intervalo del 95 %)</text>
+			{
+				SYSTEMS.map((s, i) => (
+					<g>
+						<text x={AX0 - 20} y={64 + i * 36} class="pe-name" text-anchor="end">
+							Sistema {s.id}
+						</text>
+						<line x1={ax(s.low)} y1={60 + i * 36} x2={ax(s.high)} y2={60 + i * 36} class:list={['pe-ci', { 'pe-ci--overlap': i === overlap || i === overlap + 1 }]} />
+						<circle cx={ax(s.score)} cy={60 + i * 36} r="6" class="pe-dot" />
+						<text x={ax(s.high) + 8} y={64 + i * 36} class="pe-note">
+							{int(s.score)}
+						</text>
+					</g>
+				))
+			}
+			<line x1={AX0} y1="238" x2={AX1} y2="238" class="pe-axis" />
+			{[800, 900, 1000, 1100, 1200].map((t) => <text x={ax(t)} y="254" class="pe-note" text-anchor="middle">{int(t)}</text>)}
+		</g>
+	</svg>
+</AnimationFrame>
+
+<style>
+	.pe-head,
+	.pe-name {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.pe-note {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	.pe-box {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.pe-pick {
+		fill: none;
+		stroke: var(--e4a-pos);
+		stroke-width: 3;
+		opacity: 0;
+	}
+	.pe-line {
+		fill: var(--e4a-line);
+	}
+	.pe-card--v2 .pe-line {
+		fill: var(--e4a-mark);
+		opacity: 0.6;
+	}
+	.pe-duel {
+		opacity: 0;
+	}
+	.pe-axis {
+		stroke: var(--e4a-line);
+	}
+	.pe-ci {
+		stroke: var(--e4a-mark);
+		stroke-width: 4;
+		stroke-linecap: round;
+	}
+	.pe-ci--overlap {
+		stroke: var(--e4a-pos);
+	}
+	.pe-dot {
+		fill: var(--e4a-ink);
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('pairwise-elo', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const left = Number(svg.dataset.left);
+		const right = Number(svg.dataset.right);
+		const duel = svg.querySelector('.pe-duel')!;
+		const rank = svg.querySelector('.pe-rank')!;
+		const v1 = svg.querySelector('.pe-card--v1')!;
+		const v2 = svg.querySelector('.pe-card--v2')!;
+		const pick = (card: Element) => card.querySelector('.pe-pick')!;
+		const chosen = svg.querySelector('.pe-chosen')!;
+		const order = svg.querySelector('.pe-order')!;
+		const rows = [...rank.querySelectorAll(':scope > g')];
+
+		const state = { swapped: 0 };
+		const draw = () => (order.textContent = state.swapped > 0.5 ? 'Orden cambiado' : 'Primer orden');
+		draw();
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set(rank, { opacity: 0 })
+			.set(duel, { opacity: 1 })
+			.set([v1, v2], { y: 60 })
+			.set(v1, { x: left })
+			.set(v2, { x: right })
+			.set([pick(v1), pick(v2), chosen], { opacity: 0 })
+			.to({}, { duration: 1 })
+			.to([pick(v1), chosen], { opacity: 1, duration: 0.4 })
+			.to({}, { duration: 2.5 });
+		tl.addLabel('paso-2')
+			.to([pick(v1), chosen], { opacity: 0, duration: 0.3 })
+			.to(v1, { x: right, duration: 0.9, ease: 'power2.inOut' })
+			.to(v2, { x: left, duration: 0.9, ease: 'power2.inOut' }, '<')
+			.to(state, { swapped: 1, duration: 0.01, onUpdate: draw }, '<0.45')
+			.to({}, { duration: 0.6 })
+			.to([pick(v2), chosen], { opacity: 1, duration: 0.4 })
+			.to({}, { duration: 3 });
+		tl.addLabel('paso-3')
+			.to(duel, { opacity: 0, duration: 0.4 })
+			.set(rank, { opacity: 1 })
+			.fromTo(rows, { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.3 })
+			.to({}, { duration: 3 });
+		return tl;
+	});
+</script>

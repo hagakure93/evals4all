@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import JudgeBiasesAnimation from '../../../components/animations/JudgeBiases.astro';
 
 export const R = (props) => <Result metric="judge_biases" {...props} />;
 
@@ -18,7 +19,7 @@ Un LLM juez que coincide con las personas hoy puede fallar mañana si su veredic
 
 Piensa en un examen corregido a mano. Un buen profesor no debería poner más nota a la letra bonita, al examen más largo ni al que cita a un autor famoso sin venir a cuento. Pero pasa, y por eso hay correcciones a ciegas y segundas correcciones. Con un juez LLM se puede ir más lejos: entregarle el mismo examen con la letra cambiada y ver si cambia la nota.
 
-{/* TODO animación (fase 2): una respuesta suspendida; se le añade una cita «(Fuente: folleto oficial)» y la nota del juez sube al aprobado; la cita parpadea en rojo. */}
+<JudgeBiasesAnimation />
 
 ## Cómo se calcula
 
