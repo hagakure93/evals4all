@@ -1,0 +1,57 @@
+---
+// Vista previa de una ficha (D-036): el subtítulo, «en una frase», las entradas, qué detecta y
+// qué no, y el botón «Ver ficha completa». La usan las tarjetas del catálogo (MetricTile).
+import type { CatalogSheet } from '../lib/catalog';
+import { BADGES, INPUTS, label } from '../lib/labels';
+import TextBadge from './TextBadge.astro';
+
+interface Props {
+	sheet: CatalogSheet;
+	familyLabel: string;
+	headingLevel?: 2 | 3;
+}
+
+const { sheet, familyLabel, headingLevel = 2 } = Astro.props;
+const Heading = `h${headingLevel}`;
+---
+
+<div class="e4a-preview__body">
+	<p class="e4a-preview__family">{familyLabel}</p>
+	<Heading class="e4a-preview__name">{sheet.name}</Heading>
+	<p class="e4a-preview__tagline">{sheet.tagline}</p>
+	<p class="e4a-preview__label">En una frase</p>
+	<p>{sheet.summary}</p>
+	{
+		(sheet.inputs.length > 0 || sheet.simulated) && (
+			<p class="e4a-preview__badges">
+				{sheet.inputs.map((input) => (
+					<TextBadge>{label(INPUTS, input)}</TextBadge>
+				))}
+				{sheet.simulated && (
+					<TextBadge variant="simulated" title={BADGES.simulatedTitle}>
+						{BADGES.simulated}
+					</TextBadge>
+				)}
+			</p>
+		)
+	}
+	{
+		(sheet.detects || sheet.misses) && (
+			<dl class="e4a-preview__detects">
+				{sheet.detects && (
+					<div>
+						<dt>Detecta</dt>
+						<dd>{sheet.detects}</dd>
+					</div>
+				)}
+				{sheet.misses && (
+					<div>
+						<dt>No detecta</dt>
+						<dd>{sheet.misses}</dd>
+					</div>
+				)}
+			</dl>
+		)
+	}
+	<a class="e4a-button" href={sheet.href}>{BADGES.fullSheet}</a>
+</div>

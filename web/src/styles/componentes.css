@@ -1,0 +1,365 @@
+/*
+ * Componentes propios de la web: tarjetas del catálogo, vista previa, ruta sugerida e insignias.
+ * Estilo de refactoring.guru (D-085): tarjetas blancas con borde fino, el color de la familia
+ * solo como marca (borde superior y número), nunca como fondo de un texto, para no perder
+ * contraste con los colores claros (amarillo, verde). Sin emojis (D-068).
+ */
+
+/* Marca de la familia. En modo oscuro se aclara: los azules oscuros de 00 y 12 casi no se
+   verían sobre el fondo gris. */
+.e4a-tile,
+.e4a-route__step,
+.e4a-catalog__family,
+.e4a-preview {
+	--e4a-mark: var(--e4a-family, var(--sl-color-accent));
+}
+:root[data-theme='dark'] :is(.e4a-tile, .e4a-route__step, .e4a-catalog__family, .e4a-preview) {
+	--e4a-mark: color-mix(in srgb, var(--e4a-family, var(--sl-color-accent)) 65%, #ffffff);
+}
+
+/* ---------- Insignias de texto ---------- */
+.e4a-badge {
+	display: inline-block;
+	padding: 0.05rem 0.55rem;
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 1rem;
+	font-size: var(--sl-text-xs);
+	font-weight: 700;
+	line-height: 1.6;
+	color: var(--sl-color-gray-2);
+	white-space: nowrap;
+}
+.e4a-badge--simulated {
+	border-style: dashed;
+	border-color: var(--sl-color-accent);
+	color: var(--sl-color-accent-high);
+	cursor: help;
+}
+.e4a-badge--soon {
+	border-color: var(--sl-color-gray-5);
+	background: var(--sl-color-gray-6);
+	color: var(--sl-color-gray-3);
+	font-variant-caps: all-small-caps;
+	letter-spacing: 0.04em;
+	font-size: var(--sl-text-sm);
+}
+a.e4a-badge--link {
+	border-color: var(--sl-color-accent);
+	color: var(--sl-color-accent-high);
+	text-decoration: none;
+}
+a.e4a-badge--link:hover {
+	background: var(--sl-color-accent-low);
+}
+
+/* ---------- Botón ---------- */
+.e4a-button {
+	display: inline-block;
+	margin-top: 0.5rem;
+	padding: 0.5rem 1.25rem;
+	border-radius: 3px;
+	background: var(--e4a-sidebar-bg);
+	color: #ffffff;
+	font-weight: 700;
+	text-decoration: none;
+}
+.e4a-button:hover {
+	background: var(--e4a-sidebar-current);
+	color: #ffffff;
+}
+
+/* ---------- Rejilla de tarjetas ---------- */
+.e4a-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+	gap: 1rem;
+	margin-block: 1rem 2rem;
+}
+.e4a-tile {
+	position: relative;
+	border: 1px solid var(--sl-color-gray-5);
+	border-top: 4px solid var(--e4a-mark);
+	border-radius: 3px;
+	background: var(--sl-color-bg-nav);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+	transition:
+		box-shadow 0.15s,
+		transform 0.15s;
+}
+.e4a-tile:hover {
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+.e4a-tile__face {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	height: 100%;
+	padding: 0.9rem 1rem 1rem;
+	color: var(--sl-color-text);
+	text-decoration: none;
+	cursor: pointer;
+}
+.e4a-tile__position {
+	font-size: var(--sl-text-xs);
+	font-weight: 700;
+	color: var(--sl-color-gray-3);
+}
+.e4a-tile__name {
+	font-size: var(--sl-text-lg);
+	font-weight: 700;
+	line-height: 1.25;
+	color: var(--sl-color-white);
+}
+.e4a-tile__tagline {
+	font-size: var(--sl-text-sm);
+	line-height: 1.45;
+	color: var(--sl-color-gray-2);
+}
+a.e4a-tile__face:focus-visible,
+summary.e4a-tile__face:focus-visible {
+	outline: 2px solid var(--sl-color-accent);
+	outline-offset: 2px;
+}
+.e4a-tile--soon {
+	border-top-color: var(--sl-color-gray-5);
+}
+.e4a-tile--soon .e4a-tile__face {
+	cursor: default;
+}
+.e4a-tile--soon .e4a-badge {
+	align-self: flex-start;
+	margin-top: auto;
+}
+
+/* Tarjeta desplegable: al abrirse ocupa toda la fila y muestra la vista previa. */
+.e4a-tile--details > summary {
+	height: auto;
+	list-style: none;
+}
+.e4a-tile--details > summary::-webkit-details-marker {
+	display: none;
+}
+.e4a-tile--details[open] {
+	grid-column: 1 / -1;
+}
+.e4a-tile--details[open] > summary {
+	border-bottom: 1px solid var(--sl-color-gray-5);
+}
+.e4a-tile__open {
+	padding: 0.5rem 1rem 1rem;
+}
+
+/* ---------- Vista previa (ventana emergente o panel lateral) ---------- */
+.e4a-preview {
+	margin: auto; /* el reinicio de Starlight quita el centrado de <dialog> */
+	width: min(40rem, calc(100vw - 2rem));
+	max-height: calc(100vh - 4rem);
+	padding: 0;
+	border: 0;
+	border-top: 6px solid var(--e4a-mark);
+	border-radius: 3px;
+	background: var(--sl-color-bg);
+	color: var(--sl-color-text);
+	box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+.e4a-preview::backdrop {
+	background: rgba(20, 20, 24, 0.55);
+}
+.e4a-preview[data-mode='panel'] {
+	position: fixed;
+	inset: 0 0 0 auto;
+	width: min(30rem, 100vw);
+	height: 100vh;
+	max-height: 100vh;
+	margin: 0;
+	border-top: 0;
+	border-left: 6px solid var(--e4a-mark);
+	border-radius: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.e4a-preview[open] {
+		animation: e4a-aparecer 0.18s ease-out;
+	}
+	.e4a-preview[data-mode='panel'][open] {
+		animation: e4a-entrar-derecha 0.22s ease-out;
+	}
+}
+@keyframes e4a-aparecer {
+	from {
+		opacity: 0;
+		transform: translateY(0.75rem);
+	}
+}
+@keyframes e4a-entrar-derecha {
+	from {
+		transform: translateX(100%);
+	}
+}
+.e4a-preview__close {
+	position: absolute;
+	top: 0.75rem;
+	right: 0.75rem;
+	padding: 0.25rem 0.75rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 3px;
+	background: var(--sl-color-bg-nav);
+	color: var(--sl-color-gray-2);
+	font: inherit;
+	font-size: var(--sl-text-sm);
+	cursor: pointer;
+}
+.e4a-preview__close:hover {
+	color: var(--sl-color-white);
+	border-color: var(--sl-color-gray-3);
+}
+.e4a-preview__content {
+	padding: 1.25rem 1.5rem 1.5rem;
+}
+.e4a-preview__body > * {
+	margin: 0 0 0.75rem;
+}
+.e4a-preview__family {
+	font-variant-caps: all-small-caps;
+	letter-spacing: 0.05em;
+	font-weight: 700;
+	color: var(--sl-color-gray-3);
+	padding-right: 5rem; /* deja sitio al botón «Cerrar» */
+}
+.e4a-preview .e4a-preview__name,
+.e4a-tile__open .e4a-preview__name {
+	margin: 0;
+	font-size: var(--sl-text-2xl);
+	line-height: 1.2;
+	color: var(--sl-color-white);
+}
+.e4a-tile__open .e4a-preview__family,
+.e4a-tile__open .e4a-preview__name,
+.e4a-tile__open .e4a-preview__tagline {
+	display: none; /* ya están en la cara de la tarjeta */
+}
+.e4a-preview__tagline {
+	font-size: var(--sl-text-lg);
+	color: var(--sl-color-gray-2);
+}
+.e4a-preview__label {
+	margin-bottom: 0.15rem !important;
+	font-weight: 700;
+	color: var(--sl-color-white);
+}
+.e4a-preview__badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+.e4a-preview__detects {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+	gap: 0.75rem 1.5rem;
+	padding: 0.75rem 0 0;
+	border-top: 1px solid var(--sl-color-gray-5);
+	font-size: var(--sl-text-sm);
+}
+.e4a-preview__detects dt {
+	font-weight: 700;
+	color: var(--sl-color-white);
+}
+.e4a-preview__detects dd {
+	margin: 0;
+}
+
+/* ---------- Ruta sugerida ---------- */
+.e4a-route {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+	gap: 0.5rem;
+	margin: 1rem 0 2rem;
+	padding: 0;
+	list-style: none;
+	counter-reset: none;
+}
+.e4a-route__step a {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	height: 100%;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-left: 4px solid var(--e4a-mark);
+	border-radius: 3px;
+	background: var(--sl-color-bg-nav);
+	color: var(--sl-color-text);
+	text-decoration: none;
+	font-size: var(--sl-text-sm);
+	line-height: 1.3;
+}
+.e4a-route__step a:hover {
+	border-color: var(--sl-color-gray-4);
+	border-left-color: var(--e4a-mark);
+	color: var(--sl-color-white);
+}
+.e4a-route__number {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--sl-color-white);
+}
+.e4a-route__label {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+}
+.e4a-route__step--soon a {
+	border-left-color: var(--sl-color-gray-5);
+	color: var(--sl-color-gray-3);
+}
+.e4a-route__step--soon .e4a-route__number {
+	color: var(--sl-color-gray-3);
+}
+.e4a-route__soon {
+	display: block;
+	font-size: var(--sl-text-xs);
+	font-variant-caps: all-small-caps;
+	letter-spacing: 0.04em;
+}
+
+/* ---------- Catálogo de la portada ---------- */
+.e4a-catalog__family {
+	margin-top: 2.5rem;
+}
+.e4a-catalog .e4a-catalog__title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.75rem;
+	margin: 0 0 0.25rem;
+	font-size: var(--sl-text-h3);
+}
+.e4a-catalog__title a {
+	color: var(--sl-color-white);
+	text-decoration: none;
+}
+.e4a-catalog__title a:hover {
+	color: var(--sl-color-accent-high);
+}
+.e4a-catalog__number {
+	display: inline-block;
+	margin-right: 0.5rem;
+	padding: 0 0.4rem;
+	border-bottom: 4px solid var(--e4a-mark);
+	font-variant-numeric: tabular-nums;
+}
+.e4a-catalog__description {
+	margin: 0;
+	color: var(--sl-color-gray-2);
+}
+
+/* El hero de la portada, con menos aire arriba y abajo que el de Starlight. */
+.hero {
+	padding-block: 2rem 1rem;
+}
+
+/* ---------- Hyōka en la portada (sin animar hasta la iteración 2c) ---------- */
+.e4a-hyoka-hero {
+	width: 100%;
+	aspect-ratio: 1;
+	background: url('/hyoka/hyoka-saludar.webp') 0 0 / 400% 100% no-repeat;
+}

@@ -36,6 +36,7 @@ relations:
   confused_with: [faithfulness, semantic_similarity]
   complements: [rag_triad, faithfulness, judge_modalities]
 notebook: notebooks/08_rag/answer_relevancy.ipynb
+simulated: true
 references:
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/answer_relevance/
   - https://deepeval.com/docs/metrics-answer-relevancy

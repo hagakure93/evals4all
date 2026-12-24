@@ -28,6 +28,7 @@ tools: [Ragas, DeepEval]
 relations:
   complements: [inter_annotator_agreement, figure_check, eval_types]
 notebook: notebooks/06_llm_as_a_judge/judge_modalities.ipynb
+simulated: true
 references:
   - https://arxiv.org/abs/2306.05685
   - https://arxiv.org/abs/2411.15594

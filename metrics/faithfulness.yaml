@@ -37,6 +37,7 @@ relations:
   confused_with: [factual_correctness, figure_check, rag_triad]
   complements: [context_recall, context_precision, judge_modalities]
 notebook: notebooks/08_rag/faithfulness.ipynb
+simulated: true
 references:
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/
   - https://deepeval.com/docs/metrics-faithfulness

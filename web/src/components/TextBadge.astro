@@ -1,0 +1,28 @@
+---
+// Insignia de texto (D-068): entradas, «Resultado simulado», «Próximamente», «Abrir en Colab».
+// Siempre texto, nunca emojis. Con href es un enlace con aspecto de insignia.
+//
+//   <TextBadge>Respuesta</TextBadge>
+//   <TextBadge variant="simulated" title="…">Resultado simulado</TextBadge>
+//   <TextBadge variant="link" href="https://colab…">Abrir en Colab</TextBadge>
+interface Props {
+	variant?: 'input' | 'simulated' | 'soon' | 'link';
+	href?: string;
+	title?: string;
+}
+
+const { variant = 'input', href, title } = Astro.props;
+const className = `e4a-badge e4a-badge--${variant}`;
+---
+
+{
+	href ? (
+		<a class={className} href={href} title={title} rel="noopener">
+			<slot />
+		</a>
+	) : (
+		<span class={className} title={title}>
+			<slot />
+		</span>
+	)
+}

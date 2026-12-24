@@ -59,6 +59,7 @@ export default defineConfig({
 				'./src/styles/tipografia.css',
 				'./src/styles/tema.css',
 				'./src/styles/fichas.css',
+				'./src/styles/componentes.css',
 			],
 			// Enlace «¿Has visto un error?» en lugar de «Editar página» (D-042).
 			components: { EditLink: './src/components/ErrataLink.astro' },

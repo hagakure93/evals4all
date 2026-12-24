@@ -27,6 +27,7 @@ tools: [Ragas, DeepEval]
 relations:
   complements: [judge_modalities, inter_annotator_agreement, error_analysis, sample_size]
 notebook: notebooks/06_llm_as_a_judge/judge_design.ipynb
+simulated: true
 references:
   - https://arxiv.org/abs/2404.12272
   - https://arxiv.org/abs/2310.05657

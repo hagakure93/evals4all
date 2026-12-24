@@ -3,7 +3,7 @@
  * Los desplegables (Código, Fiabilidad, Referencias…) llevan versalitas y el color de acento
  * para distinguirse del texto del núcleo.
  */
-.sl-markdown-content details summary {
+.sl-markdown-content details:not(:where(.not-content *)) summary {
 	font-variant-caps: all-small-caps;
 	letter-spacing: 0.05em;
 	font-weight: 600;

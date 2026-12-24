@@ -36,5 +36,6 @@ relations:
   confused_with: [context_recall]
   complements: [figure_check, exact_match]
 notebook: notebooks/08_rag/context_entity_recall.ipynb
+simulated: true
 references:
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_entities_recall/

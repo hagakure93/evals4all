@@ -1,0 +1,24 @@
+---
+// Ruta sugerida de la portada (D-031): las 16 familias en orden, cada una con su número y su
+// color. Las de las oleadas aparecen en gris, con «Próximamente» (D-035).
+import { getCatalog } from '../lib/catalog';
+import { BADGES } from '../lib/labels';
+
+const catalog = await getCatalog();
+---
+
+<ol class="e4a-route not-content">
+	{
+		catalog.map((family) => (
+			<li class:list={['e4a-route__step', { 'e4a-route__step--soon': !family.core }]} style={`--e4a-family: ${family.color}`}>
+				<a href={family.href}>
+					<span class="e4a-route__number">{family.number}</span>
+					<span class="e4a-route__label">
+						{family.label}
+						{!family.core && <span class="e4a-route__soon">{BADGES.soon}</span>}
+					</span>
+				</a>
+			</li>
+		))
+	}
+</ol>
