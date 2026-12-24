@@ -103,7 +103,7 @@ def test_web_pages_have_no_emojis():
     """D-068: en la web, la jerarquía se marca con tipografía, no con emojis."""
     sources = [
         *(WEB / "src/content/docs").rglob("*.md*"),
-        *(WEB / "src/components").glob("*"),
+        *(WEB / "src/components").rglob("*.astro"),
         WEB / "src/data/dialogues.json",
     ]
     for path in sources:
