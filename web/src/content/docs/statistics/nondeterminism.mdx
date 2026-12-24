@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import NondeterminismAnimation from '../../../components/animations/Nondeterminism.astro';
 
 export const R = (props) => <Result metric="nondeterminism" {...props} />;
 
@@ -18,7 +19,7 @@ Un programa normal, con la misma entrada, da siempre la misma salida. Un LLM, no
 
 Piensa en un examen de tiro con arco. La puntuación depende de qué dianas te pongan (unas más lejos, otras más cerca) y del pulso de ese día. Si repites la tanda con las mismas dianas, solo cambia el pulso: sabrás mejor cómo tiras **a esas dianas**, pero no cómo tirarías a otras. Para eso hacen falta más dianas. Con una evaluación pasa igual: las dianas son las preguntas y el pulso, cada ejecución.
 
-{/* TODO animación (fase 2): la misma tanda de 30 preguntas ejecutada varias veces; las preguntas estables siempre en verde y las inestables parpadeando, con la nota bailando arriba. */}
+<NondeterminismAnimation />
 
 ## Cómo se calcula
 

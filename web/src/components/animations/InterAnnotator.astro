@@ -1,0 +1,139 @@
+---
+// Animación del acuerdo entre anotadores: las parejas de etiquetas de A y B; las que coinciden
+// se apagan y los desacuerdos se agrupan por tipo. Datos del laboratorio de la ficha (D-048);
+// el orden de las respuestas en la rejilla es de dibujo (azar con semilla fija).
+import { getResult } from '../../lib/results';
+import { seeded } from '../../lib/random';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const n = (key: string) => Number(getResult('inter_annotator_agreement', key));
+const total = n('n');
+const bothPass = n('both_pass');
+const bothFail = n('both_fail');
+const onlyA = n('only_a');
+const onlyB = n('only_b');
+const incomplete = n('disagree.incomplete');
+const agree = n('agree');
+const pct = (value: number) => new Intl.NumberFormat('es', { style: 'percent', maximumFractionDigits: 0 }).format(value);
+
+// Los tres montones de desacuerdos, como los cuenta la ficha.
+const piles = [
+	{ key: 'incomplete', label: `Incompletas: B aprueba (${incomplete})`, a: false, b: true, count: incomplete },
+	{ key: 'lenient', label: `Otras que B aprueba (${onlyB - incomplete})`, a: false, b: true, count: onlyB - incomplete },
+	{ key: 'error', label: `Error de A: A aprueba (${onlyA})`, a: true, b: false, count: onlyA },
+];
+type Pair = { a: boolean; b: boolean; pile?: number; slot?: number };
+const pairs: Pair[] = [
+	...Array.from({ length: bothPass }, () => ({ a: true, b: true })),
+	...Array.from({ length: bothFail }, () => ({ a: false, b: false })),
+	...piles.flatMap((p, pile) => Array.from({ length: p.count }, (_, slot) => ({ a: p.a, b: p.b, pile, slot }))),
+];
+if (pairs.length !== total) throw new Error(`Acuerdo entre anotadores: ${pairs.length} parejas, no ${total}`);
+const random = seeded(7);
+for (let i = pairs.length - 1; i > 0; i--) {
+	const j = Math.floor(random() * (i + 1));
+	[pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+}
+
+const COLS = 10;
+const grid = (i: number) => ({ x: 30 + (i % COLS) * 34, y: 52 + Math.floor(i / COLS) * 26 });
+const pileAt = (pile: number, slot: number) => ({ x: 410 + slot * 34, y: 70 + pile * 62 });
+const tiles = pairs.map((p, i) => ({ ...p, grid: grid(i), at: p.pile === undefined ? grid(i) : pileAt(p.pile, p.slot!) }));
+
+const steps = [
+	`Las anotadoras A y B etiquetan por separado las ${total} respuestas. En cada ficha, A a la izquierda y B a la derecha: verde aprueba, gris suspende.`,
+	`Coinciden en ${agree} (${pct(agree / total)}): ${bothPass} las aprueban las dos y ${bothFail} las suspenden las dos. Se apagan y quedan ${total - agree} desacuerdos.`,
+	`Los desacuerdos no son al azar: en ${onlyB} de ${total - agree}, B aprueba lo que A suspende, y ${incomplete} son respuestas incompletas. El problema es la guía, que no dice qué hacer con ellas.`,
+];
+---
+
+<AnimationFrame
+	id="inter-annotator"
+	family="statistics"
+	title="Animación: las etiquetas de dos anotadoras se emparejan; las coincidencias se apagan y los desacuerdos se agrupan"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 250" aria-hidden="true">
+		<text x="30" y="28" class="ia-head">{total} respuestas: A | B</text>
+		{
+			piles.map((p, i) => (
+				<text x="410" y={pileAt(i, 0).y - 10} class="ia-pile">
+					{p.label}
+				</text>
+			))
+		}
+		{
+			tiles.map((t) => (
+				<g
+					class:list={['ia-tile', t.pile === undefined ? 'ia-tile--agree' : 'ia-tile--disagree']}
+					transform={`translate(${t.at.x} ${t.at.y})`}
+					data-gx={t.grid.x}
+					data-gy={t.grid.y}
+					data-px={t.at.x}
+					data-py={t.at.y}
+				>
+					<rect x="0" y="0" width="13" height="16" rx="2" class:list={['ia-label', { 'ia-label--pass': t.a }]} />
+					<rect x="15" y="0" width="13" height="16" rx="2" class:list={['ia-label', { 'ia-label--pass': t.b }]} />
+				</g>
+			))
+		}
+	</svg>
+</AnimationFrame>
+
+<style>
+	.ia-head {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.ia-pile {
+		fill: var(--e4a-ink);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.ia-label {
+		fill: var(--e4a-neg);
+		opacity: 0.6;
+	}
+	.ia-label--pass {
+		fill: var(--e4a-ok);
+		opacity: 1;
+	}
+	.ia-tile--agree {
+		opacity: 0.18;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('inter-annotator', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const tiles = [...svg.querySelectorAll<SVGGElement>('.ia-tile')];
+		const agree = tiles.filter((t) => t.classList.contains('ia-tile--agree'));
+		const disagree = tiles.filter((t) => t.classList.contains('ia-tile--disagree'));
+		const piles = [...svg.querySelectorAll('.ia-pile')];
+		const at = (t: SVGGElement, where: 'g' | 'p') => ({ x: Number(t.dataset[`${where}x`]), y: Number(t.dataset[`${where}y`]) });
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set(piles, { opacity: 0 })
+			.set(disagree, { x: (_: number, t: SVGGElement) => at(t, 'g').x, y: (_: number, t: SVGGElement) => at(t, 'g').y })
+			.fromTo(tiles, { opacity: 0 }, { opacity: 1, duration: 0.2, stagger: 0.03 })
+			.to({}, { duration: 2 });
+		tl.addLabel('paso-2')
+			.to(agree, { opacity: 0.18, duration: 0.6, stagger: 0.01 })
+			.to({}, { duration: 2.5 });
+		tl.addLabel('paso-3')
+			.to(disagree, {
+				x: (_: number, t: SVGGElement) => at(t, 'p').x,
+				y: (_: number, t: SVGGElement) => at(t, 'p').y,
+				duration: 0.8,
+				stagger: 0.12,
+				ease: 'power2.inOut',
+			})
+			.to(piles, { opacity: 1, duration: 0.4, stagger: 0.2 })
+			.to({}, { duration: 3 });
+		return tl;
+	});
+</script>

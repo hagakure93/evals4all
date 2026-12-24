@@ -1,0 +1,156 @@
+---
+// Animación de los tests pareados: la tabla de 2 × 2 de v1 frente a v2; las preguntas en las
+// que coinciden se apagan y solo quedan las discrepancias, que caen como monedas.
+// Datos del laboratorio de la ficha (D-048).
+import { getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const n = (key: string) => Number(getResult('paired_tests', key));
+const both = n('both');
+const onlyV1 = n('only_v1');
+const onlyV2 = n('only_v2');
+const neither = n('neither');
+const p = n('mcnemar.p');
+const num = (value: number, digits: number) => new Intl.NumberFormat('es', { maximumFractionDigits: digits }).format(value);
+
+const X0 = 170;
+const Y0 = 62;
+const W = 150;
+const H = 92;
+const cells = [
+	{ key: 'both', count: both, row: 0, col: 0, stack: -1 },
+	{ key: 'v1', count: onlyV1, row: 0, col: 1, stack: 1 },
+	{ key: 'v2', count: onlyV2, row: 1, col: 0, stack: 0 },
+	{ key: 'neither', count: neither, row: 1, col: 1, stack: -1 },
+];
+const STACKS = [
+	{ x: 520, label: 'A favor de v2' },
+	{ x: 600, label: 'A favor de v1' },
+];
+const BOTTOM = 236;
+const dots = cells.flatMap((cell) =>
+	Array.from({ length: cell.count }, (_, i) => {
+		const inCell = { x: X0 + cell.col * W + 28 + (i % 5) * 23, y: Y0 + cell.row * H + 32 + Math.floor(i / 5) * 20 };
+		const coin = cell.stack < 0 ? inCell : { x: STACKS[cell.stack].x, y: BOTTOM - i * 9 };
+		return { key: cell.key, agree: cell.stack < 0, inCell, coin };
+	}),
+);
+const discord = onlyV1 + onlyV2;
+
+const steps = [
+	`v1 y v2 responden a las mismas ${both + onlyV1 + onlyV2 + neither} preguntas. Cada punto es una pregunta, en su casilla según si la aprueba cada versión.`,
+	`En ${both + neither} preguntas coinciden: ${both} las aprueban las dos y ${neither} ninguna. No dicen nada sobre cuál es mejor, así que se apagan.`,
+	`Quedan ${discord} discrepancias: ${onlyV2} a favor de v2 y ${onlyV1} a favor de v1. Si fueran igual de buenas, cada una sería cara o cruz, y un reparto así sale pocas veces: McNemar da p = ${num(p, 3)}.`,
+];
+---
+
+<AnimationFrame
+	id="paired-tests"
+	family="statistics"
+	title="Animación: las preguntas en las que v1 y v2 coinciden se apagan y las discrepancias caen como monedas"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 262" aria-hidden="true">
+		<text x={X0 + W / 2} y={Y0 - 12} class="pt-head" text-anchor="middle">v2 aprueba</text>
+		<text x={X0 + W * 1.5} y={Y0 - 12} class="pt-head" text-anchor="middle">v2 suspende</text>
+		<text x={X0 - 12} y={Y0 + H / 2 + 5} class="pt-head" text-anchor="end">v1 aprueba</text>
+		<text x={X0 - 12} y={Y0 + H * 1.5 + 5} class="pt-head" text-anchor="end">v1 suspende</text>
+		{
+			cells.map((cell) => (
+				<g class:list={['pt-cell', { 'pt-cell--agree': cell.stack < 0 }]}>
+					<rect x={X0 + cell.col * W} y={Y0 + cell.row * H} width={W} height={H} class="pt-box" />
+					<text x={X0 + cell.col * W + W - 8} y={Y0 + cell.row * H + 18} class="pt-count" text-anchor="end">
+						{cell.count}
+					</text>
+				</g>
+			))
+		}
+		{STACKS.map((s) => <text x={s.x} y={BOTTOM + 22} class="pt-note pt-stack-label" text-anchor="middle">{s.label}</text>)}
+		{
+			dots.map((d) => (
+				<g
+					class:list={['pt-dot', `pt-dot--${d.key}`, { 'pt-dot--agree': d.agree }]}
+					transform={`translate(${d.coin.x} ${d.coin.y})`}
+					data-cx={d.inCell.x}
+					data-cy={d.inCell.y}
+					data-sx={d.coin.x}
+					data-sy={d.coin.y}
+				>
+					<ellipse rx={d.agree ? 7 : 15} ry={d.agree ? 7 : 5} class="pt-coin" />
+				</g>
+			))
+		}
+	</svg>
+</AnimationFrame>
+
+<style>
+	.pt-head {
+		fill: var(--e4a-ink);
+		font-size: 14px;
+		font-weight: 700;
+	}
+	.pt-count {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.pt-note {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+	}
+	.pt-box {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.pt-coin {
+		fill: var(--e4a-ink);
+		stroke: var(--sl-color-bg, #fff);
+		stroke-width: 1.5;
+	}
+	.pt-dot--v1 .pt-coin {
+		fill: var(--e4a-neg);
+	}
+	.pt-dot--agree,
+	.pt-cell--agree {
+		opacity: 0.25;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('paired-tests', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const dots = [...svg.querySelectorAll<SVGGElement>('.pt-dot')];
+		const agree = dots.filter((d) => d.classList.contains('pt-dot--agree'));
+		const discord = dots.filter((d) => !d.classList.contains('pt-dot--agree'));
+		const agreeCells = [...svg.querySelectorAll('.pt-cell--agree')];
+		const labels = [...svg.querySelectorAll('.pt-stack-label')];
+		const coins = discord.map((d) => d.querySelector('ellipse')!);
+		const pos = (d: SVGGElement, kind: 'c' | 's', axis: 'x' | 'y') => Number(d.dataset[`${kind}${axis}`]);
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set([...agree, ...agreeCells], { opacity: 1 })
+			.set(labels, { opacity: 0 })
+			.set(discord, { x: (_: number, d: SVGGElement) => pos(d, 'c', 'x'), y: (_: number, d: SVGGElement) => pos(d, 'c', 'y') })
+			.set(coins, { attr: { rx: 7, ry: 7 } })
+			.fromTo(dots, { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.05 })
+			.to({}, { duration: 2 });
+		tl.addLabel('paso-2')
+			.to([...agree, ...agreeCells], { opacity: 0.25, duration: 0.6 })
+			.to({}, { duration: 2.5 });
+		tl.addLabel('paso-3')
+			.to(labels, { opacity: 1, duration: 0.3 })
+			.to(discord, {
+				x: (_: number, d: SVGGElement) => pos(d, 's', 'x'),
+				y: (_: number, d: SVGGElement) => pos(d, 's', 'y'),
+				duration: 0.5,
+				stagger: 0.12,
+				ease: 'bounce.out',
+			})
+			.to(coins, { attr: { rx: 15, ry: 5 }, duration: 0.5, stagger: 0.12 }, '<')
+			.to({}, { duration: 3 });
+		return tl;
+	});
+</script>

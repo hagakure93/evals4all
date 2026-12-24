@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import MultipleComparisonsAnimation from '../../../components/animations/MultipleComparisons.astro';
 
 export const R = (props) => <Result metric="multiple_comparisons" {...props} />;
 
@@ -18,7 +19,7 @@ Un [test pareado](/statistics/paired-tests/) dice que v2 es mejor que v1. Lo sig
 
 Piensa en una moneda normal que lanzas diez veces. Que salgan ocho caras es raro, menos de un 6 %. Pero si veinte personas lanzan cada una su moneda diez veces, lo normal es que **a alguien** le salgan ocho caras o más: pasa dos de cada tres veces. Quien las saque no tiene una moneda trucada, solo ha tenido suerte. Con veinte segmentos pasa lo mismo: alguno saldrá «significativo» aunque v2 no cambie nada en él.
 
-{/* TODO animación (fase 2): veinte monedas que se lanzan a la vez; una saca muchas caras y se ilumina, aunque todas son normales. */}
+<MultipleComparisonsAnimation />
 
 ## Cómo se calcula
 

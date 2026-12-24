@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import AbTestingAnimation from '../../../components/animations/AbTesting.astro';
 
 export const R = (props) => <Result metric="ab_testing" {...props} />;
 
@@ -18,7 +19,7 @@ El golden dataset dice que v2 es mejor, pero sus preguntas las escribió el equi
 
 Es lo mismo que un ensayo clínico. Para saber si un medicamento funciona no basta con preguntar a los pacientes si se sienten mejor: se reparten al azar entre el medicamento y el de siempre, se decide de antemano qué se mide y cuándo, y no se mira el resultado cada mañana hasta que salga lo que uno quiere.
 
-{/* TODO animación (fase 2): usuarios que entran, se reparten en dos filas por su hash y van acumulando conversaciones resueltas; un p-valor sube y baja cada día. */}
+<AbTestingAnimation />
 
 ## Cómo se calcula
 

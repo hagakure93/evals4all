@@ -1,0 +1,213 @@
+---
+// Animación del experimento A/B: los usuarios se reparten en dos grupos por su identificador y
+// se acumulan conversaciones; el p-valor sube y baja cada día. El dibujo es un A/A (las dos
+// versiones iguales) simulado con azar de semilla fija (src/lib/random.ts), con el tráfico del
+// laboratorio; los porcentajes de falsos positivos son los del laboratorio (D-048).
+import { getResult } from '../../lib/results';
+import { firstSeed } from '../../lib/random';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const n = (key: string) => Number(getResult('ab_testing', key));
+const daily = Math.round(n('daily.conversations') / 2); // conversaciones por grupo y día
+const peeking = n('aa.peeking');
+const fixed = n('aa.fixed');
+const DAYS = 14;
+const RATE = 0.7;
+const ALPHA = 0.05;
+
+const normal = (random: () => number) => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+// Dos colas de la normal (Abramowitz y Stegun 7.1.26): basta para dibujar.
+function pTwoSided(z: number) {
+	const x = Math.abs(z) / Math.SQRT2;
+	const t = 1 / (1 + 0.3275911 * x);
+	const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+	return 1 - erf;
+}
+
+// Un A/A en el que el p-valor cruza 0,05 a mitad y vuelve a subir: lo que se ve al mirar cada día.
+const sim = firstSeed(
+	(random) => {
+		let a = 0;
+		let b = 0;
+		return Array.from({ length: DAYS }, (_, d) => {
+			const sd = Math.sqrt(daily * RATE * (1 - RATE));
+			a += Math.round(daily * RATE + sd * normal(random));
+			b += Math.round(daily * RATE + sd * normal(random));
+			const total = daily * (d + 1);
+			const pooled = (a + b) / (2 * total);
+			const z = (b / total - a / total) / Math.sqrt(pooled * (1 - pooled) * (2 / total));
+			return { rateA: a / total, rateB: b / total, p: pTwoSided(z) };
+		});
+	},
+	(days) => {
+		const first = days.findIndex((d) => d.p < ALPHA);
+		return first >= 3 && first <= 8 && days.slice(0, first).every((d) => d.p > 0.15) && days[DAYS - 1].p > 0.3;
+	},
+);
+const dip = sim.findIndex((d) => d.p < ALPHA);
+
+const USERS = 12;
+const groups = firstSeed(
+	(random) => Array.from({ length: USERS }, () => (random() < 0.5 ? 0 : 1)),
+	(g) => g.filter((x) => x === 0).length === USERS / 2 && g[0] !== g[1],
+);
+const slots = [0, 0];
+const users = groups.map((group) => ({ group, slot: slots[group]++ }));
+
+const ROW_Y = [98, 186];
+const userAt = (u: { group: number; slot: number }) => ({ x: 110 + u.slot * 22, y: ROW_Y[u.group] });
+const CX0 = 380;
+const CX1 = 616;
+const CY0 = 44;
+const DECADE = 58;
+const cx = (day: number) => CX0 + (day / (DAYS - 1)) * (CX1 - CX0);
+const cy = (p: number) => CY0 - Math.log10(Math.max(p, 0.001)) * DECADE;
+const points = sim.map((d, i) => `${cx(i)},${cy(d.p)}`).join(' ');
+const pct = (value: number, digits = 0) => new Intl.NumberFormat('es', { style: 'percent', maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
+const num = (value: number) => new Intl.NumberFormat('es', { maximumFractionDigits: 2 }).format(value);
+
+const steps = [
+	`Cada usuario que entra va al grupo A (v1) o al B (v2) según su identificador, así que el mismo usuario cae siempre en el mismo grupo. Aquí las dos versiones son iguales: es un A/A.`,
+	`Cada día se suman las conversaciones resueltas de cada grupo y se recalcula el p-valor. Sube y baja solo por azar.`,
+	`El día ${dip + 1}, el p-valor baja de 0,05. Quien mira cada día y para ahí anuncia una mejora que no existe: en el laboratorio pasa en el ${pct(peeking)} de los A/A. Mirando solo el día ${DAYS}, en el ${pct(fixed)}.`,
+];
+---
+
+<AnimationFrame
+	id="ab-testing"
+	family="statistics"
+	title="Animación: los usuarios se reparten en dos grupos y el p-valor de un A/A sube y baja cada día"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 262" aria-hidden="true" data-sim={JSON.stringify(sim)} data-days={DAYS}>
+		<text x="30" y="28" class="ab-head">Usuarios</text>
+		<circle cx="44" cy="142" r="16" class="ab-door" />
+		<text x="44" y="176" class="ab-note" text-anchor="middle">entran</text>
+		<text x="100" y={ROW_Y[0] - 22} class="ab-head">A (v1)</text>
+		<text x="100" y={ROW_Y[1] - 22} class="ab-head">B (v2)</text>
+		<text x="340" y={ROW_Y[0] + 5} class="ab-rate ab-rate--a" text-anchor="end">{pct(sim[DAYS - 1].rateA, 1)}</text>
+		<text x="340" y={ROW_Y[1] + 5} class="ab-rate ab-rate--b" text-anchor="end">{pct(sim[DAYS - 1].rateB, 1)}</text>
+		<text x="340" y={ROW_Y[0] + 24} class="ab-note" text-anchor="end">resueltas</text>
+		<text x="340" y={ROW_Y[1] + 24} class="ab-note" text-anchor="end">resueltas</text>
+		{
+			users.map((u, i) => (
+				<circle cx="0" cy="0" r="8" class={`ab-user ab-user--${u.group ? 'b' : 'a'}`} transform={`translate(${userAt(u).x} ${userAt(u).y})`} data-x={userAt(u).x} data-y={userAt(u).y} data-i={i} />
+			))
+		}
+
+		<text x={CX0} y="24" class="ab-head">p-valor, día a día</text>
+		<line x1={CX0} y1={cy(1)} x2={CX0} y2={cy(0.001)} class="ab-axis" />
+		<line x1={CX0} y1={cy(0.001)} x2={CX1} y2={cy(0.001)} class="ab-axis" />
+		{[1, 0.1, 0.01].map((t) => <text x={CX0 - 6} y={cy(t) + 4} class="ab-note" text-anchor="end">{num(t)}</text>)}
+		<line x1={CX0} y1={cy(ALPHA)} x2={CX1} y2={cy(ALPHA)} class="ab-alpha" />
+		<text x={CX1} y={cy(ALPHA) - 6} class="ab-note ab-note--alpha" text-anchor="end">0,05</text>
+		<polyline points={points} class="ab-line" />
+		<circle cx={cx(dip)} cy={cy(sim[dip].p)} r="9" class="ab-dip" />
+		<text x={(CX0 + CX1) / 2} y={cy(0.001) + 22} class="ab-note" text-anchor="middle">días 1 a {DAYS}</text>
+	</svg>
+</AnimationFrame>
+
+<style>
+	.ab-head {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.ab-rate {
+		fill: var(--e4a-ink);
+		font-size: 18px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.ab-note {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	.ab-note--alpha {
+		fill: var(--e4a-pos);
+		font-weight: 700;
+	}
+	.ab-door {
+		fill: none;
+		stroke: var(--e4a-line);
+		stroke-width: 2;
+		stroke-dasharray: 4 3;
+	}
+	.ab-user--a {
+		fill: var(--e4a-neg);
+	}
+	.ab-user--b {
+		fill: var(--e4a-ink);
+	}
+	.ab-axis {
+		stroke: var(--e4a-line);
+	}
+	.ab-alpha {
+		stroke: var(--e4a-pos);
+		stroke-width: 1.5;
+		stroke-dasharray: 5 4;
+	}
+	.ab-line {
+		fill: none;
+		stroke: var(--e4a-mark);
+		stroke-width: 2.5;
+		stroke-linejoin: round;
+	}
+	.ab-dip {
+		fill: none;
+		stroke: var(--e4a-pos);
+		stroke-width: 2.5;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('ab-testing', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const sim: { rateA: number; rateB: number; p: number }[] = JSON.parse(svg.dataset.sim!);
+		const users = [...svg.querySelectorAll<SVGCircleElement>('.ab-user')];
+		const line = svg.querySelector('.ab-line')!;
+		const all = line.getAttribute('points')!.split(' ');
+		const rateA = svg.querySelector('.ab-rate--a')!;
+		const rateB = svg.querySelector('.ab-rate--b')!;
+		const dip = svg.querySelector('.ab-dip')!;
+		const pct = new Intl.NumberFormat(document.documentElement.lang || 'es', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+		// El día que se ve: la línea llega hasta él y las tasas son las de ese día.
+		const state = { day: 0 };
+		const draw = () => {
+			const day = Math.round(state.day);
+			line.setAttribute('points', all.slice(0, day + 1).join(' '));
+			rateA.textContent = pct.format(sim[day].rateA);
+			rateB.textContent = pct.format(sim[day].rateB);
+		};
+		draw();
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set(dip, { opacity: 0 })
+			.fromTo(
+				users,
+				{ x: 44, y: 142, opacity: 0 },
+				{
+					x: (_: number, u: SVGCircleElement) => Number(u.dataset.x),
+					y: (_: number, u: SVGCircleElement) => Number(u.dataset.y),
+					opacity: 1,
+					duration: 0.6,
+					stagger: 0.25,
+					ease: 'power2.out',
+				},
+			)
+			.to({}, { duration: 1.5 });
+		tl.addLabel('paso-2')
+			.to(state, { day: sim.length - 1, duration: (sim.length - 1) * 0.45, ease: `steps(${sim.length - 1})`, onUpdate: draw })
+			.to({}, { duration: 1.5 });
+		tl.addLabel('paso-3')
+			.to(dip, { opacity: 1, duration: 0.3 })
+			.to(dip, { opacity: 0.2, duration: 0.3, yoyo: true, repeat: 3 })
+			.to({}, { duration: 3 });
+		return tl;
+	});
+</script>
