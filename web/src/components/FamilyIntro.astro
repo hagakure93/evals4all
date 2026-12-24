@@ -1,0 +1,26 @@
+---
+// Cabecera de la página de una familia (guía de estilo §4): número, color y cuántas fichas
+// tiene. Las familias de las oleadas dicen «Próximamente» (D-035). En la iteración 2c se añade
+// aquí Hyōka con el accesorio de la familia y su bocadillo.
+//
+//   <FamilyIntro family="lexical" />
+import { getFamily } from '../lib/catalog';
+import { BADGES } from '../lib/labels';
+import TextBadge from './TextBadge.astro';
+
+interface Props {
+	family: string;
+}
+
+const family = await getFamily(Astro.props.family);
+const count = family.sheets.length;
+---
+
+<div class="e4a-family-intro not-content" style={`--e4a-family: ${family.color}`}>
+	<span class="e4a-family-intro__number">{family.number}</span>
+	<span class="e4a-family-intro__meta">
+		Familia {family.number}
+		{family.core ? ` · ${count} ${count === 1 ? 'ficha' : 'fichas'}` : ''}
+	</span>
+	{!family.core && <TextBadge variant="soon">{BADGES.soon}</TextBadge>}
+</div>

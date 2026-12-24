@@ -1,0 +1,47 @@
+---
+// «Cuándo usar cuál» (guía de estilo §4): las métricas de una familia, una por fila, con lo
+// que detectan, lo que se les escapa y lo que necesitan. Sale de metrics/<id>.yaml (detects,
+// misses, inputs), así que no repite a mano lo que ya dicen las fichas. Las fichas
+// conceptuales no entran: no dan una puntuación.
+//
+//   <FamilyTable family="lexical" />
+import { getFamily } from '../lib/catalog';
+import { INPUTS, label } from '../lib/labels';
+
+interface Props {
+	family: string;
+}
+
+const family = await getFamily(Astro.props.family);
+const rows = family.sheets.filter((sheet) => sheet.kind === 'metric' && sheet.detects);
+if (rows.length < 2) {
+	throw new Error(`La familia ${family.id} no tiene dos métricas que comparar`);
+}
+---
+
+<div class="e4a-table-wrap">
+	<table class="e4a-when">
+		<thead>
+			<tr>
+				<th scope="col">Métrica</th>
+				<th scope="col">Detecta</th>
+				<th scope="col">No detecta</th>
+				<th scope="col">Entradas</th>
+			</tr>
+		</thead>
+		<tbody>
+			{
+				rows.map((sheet) => (
+					<tr>
+						<th scope="row">
+							<a href={sheet.href}>{sheet.name}</a>
+						</th>
+						<td>{sheet.detects}</td>
+						<td>{sheet.misses}</td>
+						<td>{sheet.inputs.map((input) => label(INPUTS, input)).join(' · ')}</td>
+					</tr>
+				))
+			}
+		</tbody>
+	</table>
+</div>

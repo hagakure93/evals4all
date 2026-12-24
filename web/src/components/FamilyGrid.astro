@@ -1,8 +1,10 @@
 ---
 // Las fichas de una familia en tarjetas, en el orden de la barra lateral. Se usa en la
-// portada y en la página de cada familia:
+// portada y en la página de cada familia. Con ids, solo esas fichas (los grupos de la familia
+// RAG); el número de cada tarjeta sigue siendo su puesto en la familia.
 //
 //   <FamilyGrid family="lexical" />
+//   <FamilyGrid family="rag" ids={['context_precision', 'context_recall']} />
 import { type CatalogFamily, getFamily } from '../lib/catalog';
 import MetricTile, { type PreviewMode } from './MetricTile.astro';
 
@@ -10,22 +12,31 @@ interface Props {
 	family: string | CatalogFamily;
 	mode?: PreviewMode;
 	limit?: number;
+	ids?: string[];
 }
 
-const { mode = 'modal', limit } = Astro.props;
+const { mode = 'modal', limit, ids } = Astro.props;
 const family =
 	typeof Astro.props.family === 'string' ? await getFamily(Astro.props.family) : Astro.props.family;
-const sheets = limit ? family.sheets.slice(0, limit) : family.sheets;
+let sheets = family.sheets;
+if (ids) {
+	sheets = ids.map((id) => {
+		const sheet = family.sheets.find((s) => s.id === id);
+		if (!sheet) throw new Error(`La familia ${family.id} no tiene la ficha «${id}»`);
+		return sheet;
+	});
+}
+if (limit) sheets = sheets.slice(0, limit);
 ---
 
 <div class="e4a-grid not-content">
 	{
-		sheets.map((sheet, index) => (
+		sheets.map((sheet) => (
 			<MetricTile
 				sheet={sheet}
 				familyLabel={`${family.number} · ${family.label}`}
 				color={family.color}
-				position={index + 1}
+				position={family.sheets.indexOf(sheet) + 1}
 				mode={mode}
 			/>
 		))

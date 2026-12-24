@@ -6,6 +6,11 @@ sidebar:
   order: 0
 ---
 
+import FamilyIntro from '../../../components/FamilyIntro.astro';
+import FamilyGrid from '../../../components/FamilyGrid.astro';
+
+<FamilyIntro family="statistics" />
+
 Todas las familias anteriores dan una cifra: «v2 aprueba el 83 %», «el F1 de tokens es 0,72», «la Precision@5 es 0,6». Esta familia no añade métricas nuevas. Responde a la pregunta que viene después de cualquiera de ellas: **¿me puedo fiar de esta cifra?**
 
 Una evaluación es una muestra: unas preguntas concretas, respondidas una vez, etiquetadas por unas personas concretas. Con otras preguntas, otra ejecución u otras anotadoras, la cifra sería otra. Las fichas de esta familia enseñan a medir cuánto, y a no confundir ese ruido con una mejora.
@@ -25,13 +30,7 @@ Todas las fichas giran en torno a la misma pregunta de Banco Pycoin: **¿v2 es m
 
 ## En orden
 
-1. [Intervalos de confianza](/statistics/confidence-intervals/): cuánto podría cambiar la cifra con otras preguntas parecidas. Wilson, bootstrap y bootstrap por clústeres.
-2. [Tamaño de muestra](/statistics/sample-size/): cuántas preguntas hacen falta para un margen dado, para descartar un fallo raro o para ver una mejora.
-3. [Tests pareados](/statistics/paired-tests/): comparar dos versiones pregunta a pregunta. McNemar, Wilcoxon, permutación.
-4. [Comparaciones múltiples y segmentos](/statistics/multiple-comparisons/): Bonferroni, Holm, Benjamini-Hochberg y la paradoja de Simpson.
-5. [No determinismo: repetir ejecuciones](/statistics/nondeterminism/): separar el ruido de las preguntas del de las ejecuciones.
-6. [A/B testing online](/statistics/ab-testing/): comparar con clientes reales, por usuario, sin mirar cada día y comprobando el reparto.
-7. [Acuerdo entre anotadores](/statistics/inter-annotator-agreement/): cuánto se puede fiar uno de las etiquetas humanas. Cohen, Fleiss y Krippendorff.
+<FamilyGrid family="statistics" />
 
 Cada ficha tiene su laboratorio en Colab, con el código desde cero y la comprobación con `scipy` o `scikit-learn`. Cuando hace falta algo que no está en los datos del curso (ejecuciones repetidas, tráfico de clientes), el laboratorio lo simula y lo dice.
 

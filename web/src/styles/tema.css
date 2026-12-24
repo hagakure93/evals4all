@@ -83,3 +83,13 @@
 	color: var(--sl-color-white);
 	font-weight: 700;
 }
+
+/* Insignia «Próximamente» de la barra lateral: contorno blanco sobre el rojo, en lugar del azul
+   de Starlight. */
+.sidebar-pane .sl-badge {
+	background: transparent;
+	border: 1px solid rgba(255, 255, 255, 0.75);
+	color: #ffffff;
+	font-variant-caps: all-small-caps;
+	letter-spacing: 0.04em;
+}

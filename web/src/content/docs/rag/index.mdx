@@ -6,6 +6,12 @@ sidebar:
   order: 0
 ---
 
+import FamilyIntro from '../../../components/FamilyIntro.astro';
+import FamilyGrid from '../../../components/FamilyGrid.astro';
+import FamilyTable from '../../../components/FamilyTable.astro';
+
+<FamilyIntro family="rag" />
+
 Un sistema RAG tiene dos piezas: un **buscador** que trae fragmentos de la documentación y un **LLM** que escribe la respuesta con ellos. Cuando la respuesta sale mal, la primera pregunta es cuál de las dos ha fallado: si el buscador no trajo lo que hacía falta, cambiar el prompt no arregla nada. Las métricas de esta familia miden cada pieza por separado: unas miran los fragmentos recuperados, otras la respuesta frente a esos fragmentos y otras la respuesta frente a la respuesta esperada.
 
 ## El hilo de la familia
@@ -21,30 +27,31 @@ La conclusión se repite en todas:
 
 ## En orden
 
-1. [La tríada RAG](/rag/rag-triad/): tres preguntas sin respuesta esperada (relevancia del contexto, fundamentación y relevancia de la respuesta) que ya separan buscador y LLM.
+<FamilyGrid family="rag" ids={['rag_triad']} />
 
 **El buscador**
 
-2. [Context Precision](/rag/context-precision/): si los fragmentos que sirven salen arriba, con y sin respuesta esperada.
-3. [Context Recall](/rag/context-recall/): si el contexto trae todo lo que hace falta para responder.
-4. [Context Entity Recall](/rag/context-entity-recall/): lo mismo, contando nombres y cifras.
+<FamilyGrid family="rag" ids={['context_precision', 'context_recall', 'context_entity_recall']} />
 
 **La respuesta frente al contexto**
 
-5. [Faithfulness y Response Groundedness](/rag/faithfulness/): si el contexto respalda lo que dice la respuesta, y en qué se diferencian Ragas y DeepEval.
-6. [Answer Relevancy](/rag/answer-relevancy/): si la respuesta contesta a lo que se preguntó.
-7. [Noise Sensitivity](/rag/noise-sensitivity/): si la respuesta repite un error que viene de un fragmento.
+<FamilyGrid family="rag" ids={['faithfulness', 'answer_relevancy', 'noise_sensitivity']} />
 
 **La respuesta frente a la respuesta esperada**
 
-8. [Factual Correctness](/rag/factual-correctness/): precision, recall o F1 de afirmaciones frente a la referencia.
-9. [Answer Correctness](/rag/answer-correctness/): la misma F1, mezclada con el parecido entre los dos textos.
+<FamilyGrid family="rag" ids={['factual_correctness', 'answer_correctness']} />
 
 **Todo junto**
 
-10. [Leer las métricas juntas](/rag/reading-metrics/): la firma de cada fallo y un árbol de cuatro preguntas para decidir si el fallo está en el buscador o en el LLM.
+<FamilyGrid family="rag" ids={['reading_metrics']} />
 
 Cada ficha tiene su laboratorio en Colab, con el código desde cero y la comparación con Ragas o DeepEval.
+
+## Cuándo usar cuál
+
+Lo que detecta cada métrica y lo que se le escapa, según su ficha.
+
+<FamilyTable family="rag" />
 
 ## Lo que no puede hacer
 
