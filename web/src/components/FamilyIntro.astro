@@ -1,10 +1,11 @@
 ---
 // Cabecera de la página de una familia (guía de estilo §4): número, color y cuántas fichas
-// tiene. Las familias de las oleadas dicen «Próximamente» (D-035). En la iteración 2c se añade
-// aquí Hyōka con el accesorio de la familia y su bocadillo.
+// tiene. Las familias de las oleadas dicen «Próximamente» (D-035). Debajo, Hyōka señala, se
+// esfuma en una nube de humo y vuelve con el objeto de la familia, con su diálogo (D-037).
 //
 //   <FamilyIntro family="lexical" />
 import { getFamily } from '../lib/catalog';
+import { hyokaHtml } from '../lib/hyoka';
 import { BADGES } from '../lib/labels';
 import TextBadge from './TextBadge.astro';
 
@@ -24,3 +25,4 @@ const count = family.sheets.length;
 	</span>
 	{!family.core && <TextBadge variant="soon">{BADGES.soon}</TextBadge>}
 </div>
+<div class="not-content" set:html={hyokaHtml({ kind: 'family', id: family.id })} />

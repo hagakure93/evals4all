@@ -80,6 +80,9 @@
       "action": "senalar"
     }
   },
+  "expressions": {
+    "guino": "/hyoka/hyoka-expresion-guino.webp"
+  },
   "home": {
     "enter": "saludar",
     "loop": "reposo"

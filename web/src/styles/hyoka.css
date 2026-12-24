@@ -1,0 +1,270 @@
+/*
+ * Hyōka animado por fotogramas (D-043, D-086), solo con CSS.
+ *
+ * Cada tira tiene 4 fotogramas en horizontal; steps(4, jump-none) los recorre uno a uno.
+ * Las capas se apilan en el mismo escenario y se encienden y apagan con retrasos:
+ *   portada  saludar ×2 (1,8 s)  →  reposo en bucle lento
+ *   familia  señalar ×2 (1,6 s)  →  humo «puf»  →  imagen con el accesorio de la familia
+ * Mientras saluda o señala, la imagen entera se mueve un poco para que el gesto se note: en
+ * las tiras la mano cambia poco entre fotogramas.
+ * Con movimiento reducido no hay animación: solo la imagen final.
+ */
+.e4a-hyoka {
+	margin: 0;
+}
+.e4a-hyoka__stage {
+	position: relative;
+	aspect-ratio: 1;
+	width: 100%;
+}
+.e4a-hyoka__frames,
+.e4a-hyoka__final,
+.e4a-hyoka__puf {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+.e4a-hyoka__frames {
+	background-repeat: no-repeat;
+	background-size: 400% 100%;
+	background-position: 0 0;
+}
+
+/* Portada: saluda y se queda en reposo. */
+.e4a-hyoka--home .e4a-hyoka__enter {
+	animation:
+		e4a-fotogramas 0.9s steps(4, jump-none) 2,
+		e4a-balanceo 0.45s ease-in-out 4 alternate,
+		e4a-apagar 0s linear 1.8s forwards;
+}
+.e4a-hyoka--home .e4a-hyoka__loop {
+	opacity: 0;
+	animation:
+		e4a-encender 0s linear 1.8s forwards,
+		e4a-fotogramas 2.8s steps(4, jump-none) 1.8s infinite;
+}
+
+/* Familia: señala, «puf» y aparece con su accesorio. */
+.e4a-hyoka--family .e4a-hyoka__enter {
+	animation:
+		e4a-fotogramas 0.8s steps(4, jump-none) 2,
+		e4a-balanceo 0.4s ease-in-out 4 alternate,
+		e4a-apagar 0s linear 1.65s forwards;
+}
+.e4a-hyoka--family .e4a-hyoka__final {
+	object-fit: contain;
+	opacity: 0;
+	animation: e4a-aparecer-hyoka 0.35s ease-out 1.75s forwards;
+}
+
+/* La nube de humo: cinco bolas grises que crecen y se desvanecen. */
+.e4a-hyoka__puf {
+	pointer-events: none;
+}
+.e4a-hyoka__puf i {
+	position: absolute;
+	width: 34%;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: radial-gradient(circle at 35% 35%, #ffffff, #d9d9de 60%, #b9b9c2);
+	opacity: 0;
+	transform: scale(0.2);
+	animation: e4a-humo 0.7s ease-out 1.5s forwards;
+}
+.e4a-hyoka__puf i:nth-child(1) {
+	left: 33%;
+	top: 30%;
+	width: 40%;
+}
+.e4a-hyoka__puf i:nth-child(2) {
+	left: 14%;
+	top: 44%;
+	animation-delay: 1.55s;
+}
+.e4a-hyoka__puf i:nth-child(3) {
+	left: 52%;
+	top: 46%;
+	animation-delay: 1.58s;
+}
+.e4a-hyoka__puf i:nth-child(4) {
+	left: 24%;
+	top: 16%;
+	width: 28%;
+	animation-delay: 1.62s;
+}
+.e4a-hyoka__puf i:nth-child(5) {
+	left: 50%;
+	top: 18%;
+	width: 26%;
+	animation-delay: 1.6s;
+}
+:root[data-theme='dark'] .e4a-hyoka__puf i {
+	background: radial-gradient(circle at 35% 35%, #f2f2f5, #a9a9b4 60%, #7d7d88);
+}
+
+@keyframes e4a-fotogramas {
+	from {
+		background-position: 0 0;
+	}
+	to {
+		background-position: 100% 0;
+	}
+}
+@keyframes e4a-balanceo {
+	from {
+		transform: translateY(0) rotate(0);
+	}
+	to {
+		transform: translateY(-2%) rotate(-1.5deg);
+	}
+}
+@keyframes e4a-apagar {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes e4a-encender {
+	to {
+		opacity: 1;
+	}
+}
+@keyframes e4a-aparecer-hyoka {
+	from {
+		opacity: 0;
+		transform: scale(0.85);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+@keyframes e4a-humo {
+	0% {
+		opacity: 0;
+		transform: scale(0.2);
+	}
+	35% {
+		opacity: 0.95;
+		transform: scale(1);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.35);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.e4a-hyoka__enter,
+	.e4a-hyoka__puf {
+		display: none;
+	}
+	.e4a-hyoka__loop,
+	.e4a-hyoka__final {
+		opacity: 1 !important;
+		animation: none !important;
+	}
+}
+
+/* ---------- Bocadillo de diálogo ---------- */
+.e4a-bubble {
+	position: relative;
+	padding: 0.85rem 1.1rem;
+	border: 2px solid var(--sl-color-gray-4);
+	border-radius: 1rem;
+	background: var(--sl-color-bg-nav);
+	color: var(--sl-color-white);
+	font-size: var(--sl-text-base);
+	line-height: 1.45;
+	text-align: start;
+}
+.e4a-bubble::after {
+	content: '';
+	position: absolute;
+	width: 1rem;
+	height: 1rem;
+	background: var(--sl-color-bg-nav);
+	border: 2px solid var(--sl-color-gray-4);
+	border-top: 0;
+	border-left: 0;
+}
+
+/* En la portada, el bocadillo va encima de Hyōka, con el pico hacia abajo. */
+.e4a-hyoka--home {
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+	width: 100%;
+}
+.e4a-hyoka--home .e4a-bubble::after {
+	bottom: calc(-0.5rem - 1px);
+	left: 50%;
+	transform: translateX(-50%) rotate(45deg);
+}
+.e4a-hyoka--home .e4a-hyoka__stage {
+	width: min(80%, 18rem);
+	margin-inline: auto;
+}
+
+/* En una familia y en el cierre de la portada, Hyōka a la izquierda y el bocadillo a la
+   derecha, con el pico hacia él. */
+.e4a-hyoka--family,
+.e4a-hyoka--bust {
+	display: grid;
+	grid-template-columns: minmax(7rem, 11rem) 1fr;
+	align-items: center;
+	gap: 1.25rem;
+	margin-block: 0.5rem 1.75rem;
+}
+.e4a-hyoka--family .e4a-bubble::after,
+.e4a-hyoka--bust .e4a-bubble::after {
+	left: calc(-0.5rem - 1px);
+	top: 50%;
+	transform: translateY(-50%) rotate(135deg);
+}
+@media (max-width: 30rem) {
+	.e4a-hyoka--family,
+	.e4a-hyoka--bust {
+		grid-template-columns: 1fr;
+		justify-items: center;
+	}
+	.e4a-hyoka--family .e4a-hyoka__stage,
+	.e4a-hyoka--bust .e4a-hyoka__bust {
+		width: 10rem;
+	}
+	.e4a-hyoka--family .e4a-bubble::after,
+	.e4a-hyoka--bust .e4a-bubble::after {
+		left: 50%;
+		top: calc(-0.5rem - 1px);
+		transform: translateX(-50%) rotate(-135deg);
+	}
+}
+
+/* Cierre de la portada: el busto entra con un pequeño salto al aparecer en pantalla, donde el
+   navegador sabe animar con el desplazamiento. Si no, aparece sin más. */
+.e4a-hyoka--bust {
+	margin-top: 3rem;
+}
+.e4a-hyoka__bust {
+	width: 100%;
+	height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: view()) {
+		.e4a-hyoka__bust {
+			animation: e4a-asomar linear both;
+			animation-timeline: view();
+			animation-range: entry 10% cover 35%;
+		}
+	}
+}
+@keyframes e4a-asomar {
+	from {
+		opacity: 0;
+		transform: translateY(25%) rotate(-6deg);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}

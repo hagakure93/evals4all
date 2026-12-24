@@ -1,0 +1,58 @@
+{
+  "home": {
+    "es": "¡Hola! Me llamo Hyōka, que en japonés significa «evaluación». Voy a enseñarte el arte de los AI evals: cómo saber si tu LLM funciona de verdad o solo lo parece."
+  },
+  "homeEnd": {
+    "es": "Si es tu primera vez, empieza por los Fundamentos y sigue la ruta. Si ya sabes lo que buscas, entra directamente en su ficha. ¡Nos vemos en el dojo!"
+  },
+  "families": {
+    "00_fundamentos": {
+      "es": "Todo aprendiz empieza por el pergamino de las bases. Aquí verás qué es evaluar, por qué es difícil y con qué datos vamos a practicar."
+    },
+    "01_clasificacion": {
+      "es": "Antes de las técnicas avanzadas, toca contar bien: aciertos, fallos y de qué tipo es cada fallo. Casi todas las métricas que vienen después salen de estas cuentas."
+    },
+    "02_lexicas": {
+      "es": "Lupa en mano: estas métricas comparan la respuesta con la referencia palabra a palabra. Son rápidas y gratis, pero ya verás que miden parecido, no corrección."
+    },
+    "03_semanticas": {
+      "es": "Dos frases pueden decir lo mismo con palabras distintas. Aquí aprendemos a comparar significados, y a desconfiar de esa comparación cuando hace falta."
+    },
+    "04_recuperacion": {
+      "es": "Un buen buscador encuentra el pergamino correcto y lo deja arriba del todo. Estas métricas miden si lo encuentra y en qué puesto lo pone."
+    },
+    "05_deterministas": {
+      "es": "Lo que se puede comprobar con código, se comprueba con código. Formatos, cifras y citas: reglas sencillas, baratas y que siempre dan lo mismo."
+    },
+    "06_llm_as_a_judge": {
+      "es": "Cuando ninguna regla sirve, un LLM puede hacer de juez. Aquí aprenderás a construirlo y, sobre todo, a vigilar que juzgue con justicia."
+    },
+    "07_detectores": {
+      "es": "Esta sala del dojo aún está en obras. Aquí aprenderemos a detectar respuestas inventadas con modelos pequeños que funcionan en tu ordenador."
+    },
+    "08_rag": {
+      "es": "Un RAG tiene dos piezas: la que busca y la que escribe. Cuando algo sale mal, estas métricas te dicen cuál de las dos necesita entrenamiento."
+    },
+    "09_agentes": {
+      "es": "Esta sala del dojo aún está en obras. Pronto veremos cómo evaluar agentes que usan herramientas y dan varios pasos para cumplir una tarea."
+    },
+    "10_conversacion": {
+      "es": "Esta sala del dojo aún está en obras. Aquí evaluaremos conversaciones enteras, no solo una pregunta y su respuesta."
+    },
+    "11_extraccion": {
+      "es": "Esta sala del dojo aún está en obras. Aquí veremos cómo comprobar que los datos que se sacan de un documento son los correctos."
+    },
+    "12_estadistica": {
+      "es": "Una cifra sin su margen de error es como un golpe que sale bien por suerte. Aquí aprendemos a saber cuánto podemos fiarnos de cada número."
+    },
+    "13_operacion": {
+      "es": "Esta sala del dojo aún está en obras. Aquí mediremos lo que nota quien usa el sistema: cuánto tarda, cuánto cuesta y si le resulta útil."
+    },
+    "14_observabilidad": {
+      "es": "Esta sala del dojo aún está en obras. Aquí aprenderemos a vigilar el sistema cuando ya lo usan clientes de verdad."
+    },
+    "15_seguridad": {
+      "es": "Esta sala del dojo aún está en obras. Aquí veremos cómo comprobar que el sistema respeta sus normas y no cuenta lo que no debe."
+    }
+  }
+}
