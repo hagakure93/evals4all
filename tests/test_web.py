@@ -101,8 +101,24 @@ EMOJI = re.compile("[\U0001f300-\U0001faff☀-➿]")
 
 def test_web_pages_have_no_emojis():
     """D-068: en la web, la jerarquía se marca con tipografía, no con emojis."""
-    sources = [*(WEB / "src/content/docs").rglob("*.md*"), *(WEB / "src/components").glob("*")]
+    sources = [
+        *(WEB / "src/content/docs").rglob("*.md*"),
+        *(WEB / "src/components").glob("*"),
+        WEB / "src/data/dialogues.json",
+    ]
     for path in sources:
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             found = EMOJI.findall(line)
             assert not found, f"{path.relative_to(ROOT)}:{n}: {found}"
+
+
+def test_hyoka_has_an_image_and_a_dialogue_in_every_family():
+    """D-037: Hyōka se presenta en la portada y presenta cada familia con su objeto."""
+    hyoka = json.loads((WEB / "src/data/hyoka.json").read_text(encoding="utf-8"))
+    dialogues = json.loads((WEB / "src/data/dialogues.json").read_text(encoding="utf-8"))
+    assert dialogues["home"]["es"]
+    for family in FAMILIES_JSON:
+        image = hyoka["families"][family["id"]]["image"]
+        assert (WEB / "public" / image.lstrip("/")).is_file()
+        assert hyoka["families"][family["id"]]["action"] in hyoka["animations"]
+        assert dialogues["families"][family["id"]]["es"]
