@@ -6,16 +6,15 @@
 //   <FamilyGrid family="lexical" />
 //   <FamilyGrid family="rag" ids={['context_precision', 'context_recall']} />
 import { type CatalogFamily, getFamily } from '../lib/catalog';
-import MetricTile, { type PreviewMode } from './MetricTile.astro';
+import MetricTile from './MetricTile.astro';
 
 interface Props {
 	family: string | CatalogFamily;
-	mode?: PreviewMode;
 	limit?: number;
 	ids?: string[];
 }
 
-const { mode = 'modal', limit, ids } = Astro.props;
+const { limit, ids } = Astro.props;
 const family =
 	typeof Astro.props.family === 'string' ? await getFamily(Astro.props.family) : Astro.props.family;
 let sheets = family.sheets;
@@ -37,7 +36,6 @@ if (limit) sheets = sheets.slice(0, limit);
 				familyLabel={`${family.number} · ${family.label}`}
 				color={family.color}
 				position={family.sheets.indexOf(sheet) + 1}
-				mode={mode}
 			/>
 		))
 	}

@@ -8,16 +8,14 @@ import TextBadge from './TextBadge.astro';
 interface Props {
 	sheet: CatalogSheet;
 	familyLabel: string;
-	headingLevel?: 2 | 3;
 }
 
-const { sheet, familyLabel, headingLevel = 2 } = Astro.props;
-const Heading = `h${headingLevel}`;
+const { sheet, familyLabel } = Astro.props;
 ---
 
 <div class="e4a-preview__body">
 	<p class="e4a-preview__family">{familyLabel}</p>
-	<Heading class="e4a-preview__name">{sheet.name}</Heading>
+	<h2 class="e4a-preview__name">{sheet.name}</h2>
 	<p class="e4a-preview__tagline">{sheet.tagline}</p>
 	<p class="e4a-preview__label">En una frase</p>
 	<p>{sheet.summary}</p>
