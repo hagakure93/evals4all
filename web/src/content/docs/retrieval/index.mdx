@@ -6,6 +6,12 @@ sidebar:
   order: 0
 ---
 
+import FamilyIntro from '../../../components/FamilyIntro.astro';
+import FamilyGrid from '../../../components/FamilyGrid.astro';
+import FamilyTable from '../../../components/FamilyTable.astro';
+
+<FamilyIntro family="retrieval" />
+
 Un RAG tiene dos piezas: un **buscador**, que elige qué fragmentos de la documentación lee el LLM, y el **LLM**, que redacta la respuesta con ellos. Si el buscador falla, el LLM no puede arreglarlo: responde sin el dato o con el documento equivocado. Estas métricas miden solo el buscador, sin LLM y casi sin coste.
 
 ## El hilo de la familia
@@ -19,9 +25,12 @@ Todas las fichas comparan esas dos versiones con las mismas preguntas.
 
 ## En orden
 
-1. [Hit Rate, Precision@k y Recall@k](/retrieval/precision-recall-at-k/): si los fragmentos necesarios están entre los k primeros.
-2. [MRR](/retrieval/mrr/): a qué altura aparece el primer fragmento que sirve.
-3. [MAP](/retrieval/map/): si están arriba todos los que sirven, no solo el primero.
-4. [nDCG](/retrieval/ndcg/): si lo más útil está lo más arriba, usando las notas tal cual.
+<FamilyGrid family="retrieval" />
 
 Cada una mira algo que la anterior no ve. Cada ficha tiene su laboratorio en Colab, con el código desde cero y, donde existe, la comparación con Ragas o `scikit-learn`.
+
+## Cuándo usar cuál
+
+Lo que detecta cada métrica y lo que se le escapa, según su ficha.
+
+<FamilyTable family="retrieval" />

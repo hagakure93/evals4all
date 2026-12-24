@@ -1,0 +1,41 @@
+---
+// Pie de página: el de Starlight (errata, paginación) y debajo la autoría y las licencias
+// (D-041, D-050). El enlace «Apoyar el proyecto» llega con su página, en la iteración 2f.
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+const REPOSITORY = 'https://github.com/hagakure93/evals4all';
+---
+
+<Default />
+<div class="e4a-footer print:hidden">
+	<p>
+		<strong>Evals4all</strong> es un proyecto personal y gratuito de <strong>Hagakure</strong>.
+	</p>
+	<p>
+		Código bajo <a href={`${REPOSITORY}/blob/main/LICENSE`} rel="noopener">PolyForm Noncommercial 1.0.0</a>{' · '}Textos, datos, ilustraciones y Hyōka bajo <a href={`${REPOSITORY}/blob/main/LICENSE-CONTENT`} rel="noopener">CC BY-NC-SA 4.0</a>
+	</p>
+	<p>Banco Pycoin es una entidad ficticia: sus datos son inventados y no son asesoramiento financiero.</p>
+</div>
+
+<style>
+	.e4a-footer {
+		margin-top: 2rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--sl-color-gray-5);
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+		text-align: center;
+	}
+	.e4a-footer p {
+		margin: 0 0 0.35rem;
+	}
+	.e4a-footer a {
+		color: var(--sl-color-gray-2);
+	}
+	.e4a-footer a:hover {
+		color: var(--sl-color-accent-high);
+	}
+	.e4a-footer strong {
+		color: var(--sl-color-gray-2);
+	}
+</style>

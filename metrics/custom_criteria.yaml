@@ -26,6 +26,7 @@ tools: [Ragas, DeepEval]
 relations:
   complements: [judge_design, judge_modalities, multiclass, error_analysis]
 notebook: notebooks/06_llm_as_a_judge/custom_criteria.ipynb
+simulated: true
 references:
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/general_purpose/
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/rubrics_based/

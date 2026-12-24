@@ -28,6 +28,7 @@ tools: [DeepEval]
 relations:
   complements: [g_eval, judge_design, confidence_intervals, ab_testing]
 notebook: notebooks/06_llm_as_a_judge/pairwise_elo.ipynb
+simulated: true
 references:
   - https://arxiv.org/abs/2306.05685
   - https://arxiv.org/abs/2305.17926

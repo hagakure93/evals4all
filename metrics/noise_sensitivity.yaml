@@ -36,5 +36,6 @@ relations:
   confused_with: [faithfulness, context_precision]
   complements: [faithfulness, context_recall, error_analysis]
 notebook: notebooks/08_rag/noise_sensitivity.ipynb
+simulated: true
 references:
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/noise_sensitivity/

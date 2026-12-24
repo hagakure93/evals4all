@@ -1,0 +1,28 @@
+---
+// Catálogo de la portada: una sección por familia con sus fichas en tarjetas (D-011).
+// Las familias de las oleadas solo tienen su nombre y «Próximamente» (D-035).
+import { getCatalog } from '../lib/catalog';
+import { BADGES } from '../lib/labels';
+import FamilyGrid from './FamilyGrid.astro';
+import TextBadge from './TextBadge.astro';
+
+const catalog = await getCatalog();
+---
+
+<div class="e4a-catalog not-content">
+	{
+		catalog.map((family) => (
+			<section class="e4a-catalog__family" style={`--e4a-family: ${family.color}`} aria-labelledby={`familia-${family.slug}`}>
+				<h3 id={`familia-${family.slug}`} class="e4a-catalog__title">
+					<a href={family.href}>
+						<span class="e4a-catalog__number">{family.number}</span>
+						{family.label}
+					</a>
+					{!family.core && <TextBadge variant="soon">{BADGES.soon}</TextBadge>}
+				</h3>
+				{family.description && <p class="e4a-catalog__description">{family.description}</p>}
+				{family.core && <FamilyGrid family={family} />}
+			</section>
+		))
+	}
+</div>

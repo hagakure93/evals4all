@@ -26,6 +26,7 @@ tools: [DeepEval]
 relations:
   complements: [custom_criteria, judge_design, roc_auc, nondeterminism]
 notebook: notebooks/06_llm_as_a_judge/g_eval.ipynb
+simulated: true
 references:
   - https://arxiv.org/abs/2303.16634
   - https://arxiv.org/abs/2310.05657

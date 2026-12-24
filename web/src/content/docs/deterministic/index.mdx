@@ -6,6 +6,12 @@ sidebar:
   order: 0
 ---
 
+import FamilyIntro from '../../../components/FamilyIntro.astro';
+import FamilyGrid from '../../../components/FamilyGrid.astro';
+import FamilyTable from '../../../components/FamilyTable.astro';
+
+<FamilyIntro family="deterministic" />
+
 Antes de pedirle a un LLM que juzgue una respuesta, hay mucho que se puede comprobar con unas líneas de código: que el JSON se pueda leer, que la cifra sea la del folleto vigente, que la cita apunte a un documento que existe. Son **reglas deterministas**: no usan LLM ni modelos, no cuestan nada, tardan milisegundos y dan siempre el mismo resultado. Por eso sirven para ejecutarse en cada cambio, como los tests de un programa.
 
 ## El hilo de la familia
@@ -19,13 +25,15 @@ La conclusión se repite en todas:
 
 ## En orden
 
-1. [Validación de formato](/deterministic/format-validation/): si la salida tiene la forma que espera tu aplicación (JSON, campos, idioma, longitud).
-2. [Coincidencias y patrones](/deterministic/pattern-matching/): si dice lo que tiene que decir y nada de lo que no («contiene», expresiones regulares, palabras prohibidas).
-3. [Citas verificables](/deterministic/citations/): si la fuente que cita existe, se había recuperado y dice lo mismo que la frase.
-4. [Comprobación de cifras](/deterministic/figure-check/): si cada número de la respuesta está en los documentos, comparando valores y no textos.
-5. [Batería de aserciones](/deterministic/assertion-suite/): todas las reglas juntas, para detectar regresiones entre versiones.
+<FamilyGrid family="deterministic" />
 
 Cada una mira algo que la anterior no ve, y la última las combina. Cada ficha tiene su laboratorio en Colab, con el código desde cero y, donde existe, la comparación con Ragas, DeepEval, Pydantic o `pytest`.
+
+## Cuándo usar cuál
+
+Lo que detecta cada métrica y lo que se le escapa, según su ficha.
+
+<FamilyTable family="deterministic" />
 
 ## Lo que no pueden hacer
 

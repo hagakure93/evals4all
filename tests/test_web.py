@@ -32,7 +32,10 @@ def test_family_slugs_are_english_route_ids():
 def test_every_family_has_labels_and_a_page():
     for family in FAMILIES_JSON:
         assert family["label"]["es"] and family["label"]["en"]
-        assert (WEB / "src/content/docs" / family["slug"] / "index.md").is_file()
+        page = WEB / "src/content/docs" / family["slug"] / "index.mdx"
+        assert page.is_file()
+        # Cabecera de la familia (número, color y «Próximamente» en las oleadas).
+        assert f'<FamilyIntro family="{family["slug"]}" />' in page.read_text()
 
 
 def test_every_family_has_its_own_color():

@@ -1,12 +1,43 @@
 /*
  * Estilos de las fichas (D-068): sin emojis, la jerarquía se marca con tipografía.
- * Los desplegables (Código, Fiabilidad, Referencias…) llevan versalitas y el color de acento
- * para distinguirse del texto del núcleo.
+ *
+ * Los plegables (Código, Fiabilidad, Referencias…) son cajas con borde fino: el título en
+ * versalitas y en el color de acento, sobre una franja gris, para distinguirse del texto del
+ * núcleo. Se apilan juntos al final de la ficha.
  */
-.sl-markdown-content details summary {
+.sl-markdown-content details:not(:where(.not-content *)) {
+	--sl-details-border-color: var(--sl-color-gray-5);
+	--sl-details-border-color--hover: var(--sl-color-accent);
+	border: 1px solid var(--sl-details-border-color);
+	border-left: 4px solid var(--sl-details-border-color);
+	border-radius: 3px;
+	padding: 0;
+	background: var(--sl-color-bg);
+}
+.sl-markdown-content details:not(:where(.not-content *)) + details {
+	margin-top: 0.75rem;
+}
+.sl-markdown-content details[open]:not(:where(.not-content *)) {
+	border-left-color: var(--sl-color-accent);
+	padding-bottom: 0.25rem;
+}
+.sl-markdown-content details:not(:where(.not-content *)) > summary {
+	margin: 0;
+	padding: 0.6rem 1rem 0.6rem 0.75rem;
+	background: var(--sl-color-gray-6);
 	font-variant-caps: all-small-caps;
 	letter-spacing: 0.05em;
-	font-weight: 600;
+	font-weight: 700;
 	font-size: var(--sl-text-lg);
 	color: var(--sl-color-accent-high);
+}
+.sl-markdown-content details[open]:not(:where(.not-content *)) > summary {
+	margin-bottom: 1rem;
+	border-bottom: 1px solid var(--sl-color-gray-5);
+}
+.sl-markdown-content details:not(:where(.not-content *)) > :not(summary) {
+	margin-inline: 1.25rem;
+}
+:root[data-theme='light'] .sl-markdown-content details:not(:where(.not-content *)) > summary {
+	background: #f6f6f6;
 }

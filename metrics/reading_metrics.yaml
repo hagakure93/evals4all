@@ -38,6 +38,7 @@ tools: [ragas]
 relations:
   complements: [error_analysis, rag_triad, rag_bridge]
 notebook: notebooks/08_rag/reading_metrics.ipynb
+simulated: true
 references:
   - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/
   - https://www.trulens.org/getting_started/core_concepts/rag_triad/

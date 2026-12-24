@@ -27,6 +27,7 @@ misses:
 relations:
   complements: [judge_design, pairwise_elo, judge_modalities, assertion_suite]
 notebook: notebooks/06_llm_as_a_judge/judge_biases.ipynb
+simulated: true
 references:
   - https://arxiv.org/abs/2306.05685
   - https://arxiv.org/abs/2410.02736
