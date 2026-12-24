@@ -1,0 +1,153 @@
+---
+// Animación del no determinismo: la misma tanda de 30 preguntas, ejecutada diez veces; las
+// preguntas estables no cambian y las inestables parpadean, con la nota bailando arriba.
+// El laboratorio de la ficha simula las diez ejecuciones y guarda solo los recuentos (D-048);
+// este dibujo es una rejilla con azar de semilla fija que cuadra con todos ellos.
+import { getResult } from '../../lib/results';
+import { firstSeed } from '../../lib/random';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const n = (key: string) => Number(getResult('nondeterminism', key));
+const questions = n('n');
+const runs = n('runs');
+const always = n('v2.always');
+const never = n('v2.never');
+const mixed = n('v2.mixed');
+const runMin = n('v2.run.min');
+const runMax = n('v2.run.max');
+const passes = Math.round(n('v2.mean') * questions * runs);
+
+type Kind = 'always' | 'never' | 'mixed';
+const kinds: Kind[] = [
+	...Array<Kind>(always).fill('always'),
+	...Array<Kind>(never).fill('never'),
+	...Array<Kind>(mixed).fill('mixed'),
+];
+if (kinds.length !== questions) throw new Error('No determinismo: los recuentos no suman las preguntas');
+const mixedRate = (passes - always * runs) / (mixed * runs);
+
+const grid = firstSeed(
+	(random) => {
+		const order = [...kinds];
+		for (let i = order.length - 1; i > 0; i--) {
+			const j = Math.floor(random() * (i + 1));
+			[order[i], order[j]] = [order[j], order[i]];
+		}
+		const cols = order.map((kind) => ({
+			kind,
+			cells: Array.from({ length: runs }, () => (kind === 'mixed' ? random() < mixedRate : kind === 'always')),
+		}));
+		const totals = Array.from({ length: runs }, (_, r) => cols.filter((c) => c.cells[r]).length);
+		return { cols, totals };
+	},
+	({ cols, totals }) =>
+		cols.every((c) => c.kind !== 'mixed' || (c.cells.some(Boolean) && !c.cells.every(Boolean))) &&
+		Math.min(...totals) === runMin &&
+		Math.max(...totals) === runMax &&
+		totals.reduce((a, b) => a + b, 0) === passes,
+);
+
+const X0 = 40;
+const DX = 19.5;
+const Y0 = 74;
+const DY = 17;
+const steps = [
+	`La misma tanda de ${questions} preguntas (columnas), con v2. Primera ejecución (fila de arriba): aprueba ${grid.totals[0]} de ${questions}. Verde aprueba, gris suspende.`,
+	`Se repite ${runs - 1} veces más con las mismas preguntas. La nota baila de ${runMin} a ${runMax}: con una sola ejecución habríamos publicado cualquiera.`,
+	`Con marco, las preguntas que nunca cambian: ${always} aprueban siempre y ${never} no aprueba nunca. Las otras ${mixed} cambian de una ejecución a otra (parpadean): la media lo esconde.`,
+];
+---
+
+<AnimationFrame
+	id="nondeterminism"
+	family="statistics"
+	title="Animación: la misma tanda de preguntas ejecutada diez veces; unas preguntas son estables y otras cambian"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 270" aria-hidden="true" data-totals={JSON.stringify(grid.totals)} data-questions={questions}>
+		<text x={X0 - 8} y="28" class="nd-head">Nota de la ejecución</text>
+		<text x="600" y="30" class="nd-score" text-anchor="end">de {runMin} a {runMax}</text>
+		<text x={X0 - 8} y="56" class="nd-note">{questions} preguntas →</text>
+		{
+			grid.cols.map((col, i) => (
+				<g class={`nd-col nd-col--${col.kind}`}>
+					{col.kind !== 'mixed' && <rect x={X0 + i * DX - 8} y={Y0 - 8} width="16" height={runs * DY} rx="4" class="nd-frame" />}
+					{col.cells.map((pass, r) => (
+						<rect x={X0 + i * DX - 6} y={Y0 + r * DY - 6} width="12" height="12" rx="2" class:list={['nd-cell', { 'nd-cell--pass': pass }]} data-run={r} />
+					))}
+				</g>
+			))
+		}
+		<text x={X0 - 8} y={Y0 + runs * DY + 14} class="nd-note">↑ {runs} ejecuciones (filas)</text>
+	</svg>
+</AnimationFrame>
+
+<style>
+	.nd-head {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.nd-score {
+		fill: var(--e4a-ink);
+		font-size: 22px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.nd-note {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+	}
+	.nd-cell {
+		fill: var(--e4a-neg);
+		opacity: 0.55;
+	}
+	.nd-cell--pass {
+		fill: var(--e4a-ok);
+		opacity: 1;
+	}
+	.nd-frame {
+		fill: none;
+		stroke: var(--e4a-mark);
+		stroke-width: 2;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('nondeterminism', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const totals: number[] = JSON.parse(svg.dataset.totals!);
+		const questions = Number(svg.dataset.questions);
+		const rows = totals.map((_, r) => [...svg.querySelectorAll(`.nd-cell[data-run="${r}"]`)]);
+		const score = svg.querySelector('.nd-score')!;
+		const frames = [...svg.querySelectorAll('.nd-frame')];
+		const mixed = [...svg.querySelectorAll('.nd-col--mixed')];
+		const range = score.textContent;
+
+		// La fila que se está viendo; al final, el rango de notas.
+		const state = { run: 0 };
+		const draw = () => {
+			const run = Math.round(state.run);
+			rows.forEach((row, r) => row.forEach((cell) => ((cell as SVGElement).style.visibility = r <= run ? '' : 'hidden')));
+			score.textContent = run < totals.length ? `${totals[run]} de ${questions}` : range;
+		};
+		draw();
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set(frames, { opacity: 0 })
+			.to({}, { duration: 3 });
+		tl.addLabel('paso-2')
+			.to(state, { run: totals.length - 1, duration: (totals.length - 1) * 0.6, ease: `steps(${totals.length - 1})`, onUpdate: draw })
+			.to({}, { duration: 1 })
+			.to(state, { run: totals.length, duration: 0.3, ease: 'steps(1)', onUpdate: draw })
+			.to({}, { duration: 1.5 });
+		tl.addLabel('paso-3')
+			.to(frames, { opacity: 1, duration: 0.4 })
+			.to(mixed, { opacity: 0.25, duration: 0.35, yoyo: true, repeat: 5 })
+			.to({}, { duration: 2 });
+		return tl;
+	});
+</script>
