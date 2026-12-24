@@ -2,6 +2,9 @@
   "home": {
     "es": "¡Hola! Me llamo Hyōka, que en japonés significa «evaluación». Voy a enseñarte el arte de los AI evals: cómo saber si tu LLM funciona de verdad o solo lo parece."
   },
+  "homeEnd": {
+    "es": "Si es tu primera vez, empieza por los Fundamentos y sigue la ruta. Si ya sabes lo que buscas, entra directamente en su ficha. ¡Nos vemos en el dojo!"
+  },
   "families": {
     "00_fundamentos": {
       "es": "Todo aprendiz empieza por el pergamino de las bases. Aquí verás qué es evaluar, por qué es difícil y con qué datos vamos a practicar."

@@ -206,30 +206,65 @@
 	margin-inline: auto;
 }
 
-/* En una familia, Hyōka a la izquierda y el bocadillo a la derecha, con el pico hacia él. */
-.e4a-hyoka--family {
+/* En una familia y en el cierre de la portada, Hyōka a la izquierda y el bocadillo a la
+   derecha, con el pico hacia él. */
+.e4a-hyoka--family,
+.e4a-hyoka--bust {
 	display: grid;
 	grid-template-columns: minmax(7rem, 11rem) 1fr;
 	align-items: center;
 	gap: 1.25rem;
 	margin-block: 0.5rem 1.75rem;
 }
-.e4a-hyoka--family .e4a-bubble::after {
+.e4a-hyoka--family .e4a-bubble::after,
+.e4a-hyoka--bust .e4a-bubble::after {
 	left: calc(-0.5rem - 1px);
 	top: 50%;
 	transform: translateY(-50%) rotate(135deg);
 }
 @media (max-width: 30rem) {
-	.e4a-hyoka--family {
+	.e4a-hyoka--family,
+	.e4a-hyoka--bust {
 		grid-template-columns: 1fr;
 		justify-items: center;
 	}
-	.e4a-hyoka--family .e4a-hyoka__stage {
+	.e4a-hyoka--family .e4a-hyoka__stage,
+	.e4a-hyoka--bust .e4a-hyoka__bust {
 		width: 10rem;
 	}
-	.e4a-hyoka--family .e4a-bubble::after {
+	.e4a-hyoka--family .e4a-bubble::after,
+	.e4a-hyoka--bust .e4a-bubble::after {
 		left: 50%;
 		top: calc(-0.5rem - 1px);
 		transform: translateX(-50%) rotate(-135deg);
+	}
+}
+
+/* Cierre de la portada: el busto entra con un pequeño salto al aparecer en pantalla, donde el
+   navegador sabe animar con el desplazamiento. Si no, aparece sin más. */
+.e4a-hyoka--bust {
+	margin-top: 3rem;
+}
+.e4a-hyoka__bust {
+	width: 100%;
+	height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: view()) {
+		.e4a-hyoka__bust {
+			animation: e4a-asomar linear both;
+			animation-timeline: view();
+			animation-range: entry 10% cover 35%;
+		}
+	}
+}
+@keyframes e4a-asomar {
+	from {
+		opacity: 0;
+		transform: translateY(25%) rotate(-6deg);
+	}
+	to {
+		opacity: 1;
+		transform: none;
 	}
 }
