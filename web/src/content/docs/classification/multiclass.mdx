@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import MulticlassAveragesAnimation from '../../../components/animations/MulticlassAverages.astro';
 
 export const R = (props) => <Result metric="multiclass" {...props} />;
 
@@ -18,7 +19,7 @@ Precision y recall miran una clase positiva. Cuando el clasificador elige entre 
 
 Piensa en un profesor con una clase de 30 alumnos: 24 de un grupo y 3 de cada uno de otros dos. Para dar «la nota de la clase» puede hacer la media de los 30 alumnos, la media de cada grupo ponderada por su tamaño o la media de los tres grupos, cada uno con el mismo voto. Las dos primeras casi no ven a los grupos pequeños; la tercera los pone a la altura del grande.
 
-{/* TODO animación (fase 2): la tabla por clase se colapsa en las tres medias; los pesos de cada clase se ven como barras de distinto grosor. */}
+<MulticlassAveragesAnimation />
 
 ## Cómo se calcula
 

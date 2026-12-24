@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import RocCurveAnimation from '../../../components/animations/RocCurve.astro';
 
 export const R = (props) => <Result metric="roc_auc" {...props} />;
 
@@ -18,7 +19,7 @@ Hasta ahora, el clasificador decía «sí» o «no». Muchos dan, en cambio, una
 
 Piensa en una profesora que ordena los exámenes de mejor a peor antes de decidir la nota de corte. Si el orden es bueno, todos los aprobados quedan arriba y todos los suspensos abajo, y da igual dónde ponga el corte: habrá uno que separe bien. La ROC-AUC mide eso: cuántas veces un examen que merecía aprobar quedó por encima de uno que merecía suspender.
 
-{/* TODO animación (fase 2): el umbral baja por la lista ordenada y el punto recorre la curva ROC, mientras la matriz de confusión cambia a su lado. */}
+<RocCurveAnimation />
 
 ## Cómo se calcula
 
