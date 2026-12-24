@@ -116,7 +116,9 @@ def test_hyoka_has_an_image_and_a_dialogue_in_every_family():
     """D-037: Hyōka se presenta en la portada y presenta cada familia con su objeto."""
     hyoka = json.loads((WEB / "src/data/hyoka.json").read_text(encoding="utf-8"))
     dialogues = json.loads((WEB / "src/data/dialogues.json").read_text(encoding="utf-8"))
-    assert dialogues["home"]["es"]
+    assert dialogues["home"]["es"] and dialogues["homeEnd"]["es"]
+    for image in hyoka["expressions"].values():
+        assert (WEB / "public" / image.lstrip("/")).is_file()
     for family in FAMILIES_JSON:
         image = hyoka["families"][family["id"]]["image"]
         assert (WEB / "public" / image.lstrip("/")).is_file()

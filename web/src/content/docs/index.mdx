@@ -20,6 +20,7 @@ hero:
 import HomeCatalog from '../../components/HomeCatalog.astro';
 import HomeRoute from '../../components/HomeRoute.astro';
 import HomeTools from '../../components/HomeTools.astro';
+import { hyokaHtml } from '../../lib/hyoka';
 
 **Web en construcción.** Aún no está publicada: se lanzará con el núcleo completo.
 
@@ -40,3 +41,5 @@ Pulsa una tarjeta para ver de qué va la ficha antes de abrirla.
 ## Herramientas
 
 <HomeTools />
+
+<div class="not-content" set:html={hyokaHtml({ kind: 'homeEnd' })} />

@@ -3,6 +3,7 @@
 // - Portada: saluda dos veces y se queda en reposo, respirando en bucle lento.
 // - Familia: señala dos veces, desaparece en una nube de humo («puf») y vuelve con el
 //   accesorio de la familia. El humo tapa el cambio de tamaño entre la tira y la imagen.
+// - Cierre de la portada: el busto con un guiño y un consejo para empezar (una expresión).
 // - Con movimiento reducido, solo la imagen final, sin animación (estilos en hyoka.css).
 //
 // Devuelve HTML en texto porque la portada lo pasa al hero de Starlight (routeData.ts); la
@@ -10,11 +11,12 @@
 import dialogues from '../data/dialogues.json';
 import hyoka from '../data/hyoka.json';
 
-type Scene = { kind: 'home' } | { kind: 'family'; id: string };
+type Scene = { kind: 'home' } | { kind: 'homeEnd' } | { kind: 'family'; id: string };
 
-const ALT: Record<string, { home: string; family: string }> = {
+const ALT: Record<string, { home: string; homeEnd: string; family: string }> = {
 	es: {
 		home: 'Hyōka, la mascota de Evals4all, saluda con la mano',
+		homeEnd: 'Hyōka guiña un ojo y hace el gesto de la victoria',
 		family: 'Hyōka con el objeto que representa esta familia',
 	},
 };
@@ -38,6 +40,15 @@ export function hyokaHtml(scene: Scene, lang = 'es'): string {
 			frames(anim[hyoka.home.enter].file, 'enter'),
 			frames(anim[hyoka.home.loop].file, 'loop'),
 			'</div>',
+			'</figure>',
+		].join('');
+	}
+
+	if (scene.kind === 'homeEnd') {
+		return [
+			'<figure class="e4a-hyoka e4a-hyoka--bust">',
+			`<img class="e4a-hyoka__bust" src="${hyoka.expressions.guino}" alt="${escape(alt.homeEnd)}" width="320" height="320" loading="lazy" decoding="async">`,
+			`<figcaption class="e4a-bubble">${pick(dialogues.homeEnd)}</figcaption>`,
 			'</figure>',
 		].join('');
 	}
