@@ -8,6 +8,7 @@ sidebar:
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
 import ReadingMetricsAnimation from '../../../components/animations/ReadingMetrics.astro';
+import HeatmapInteractive from '../../../components/interactive/Heatmap.astro';
 
 export const R = (props) => <Result metric="reading_metrics" {...props} />;
 
@@ -94,6 +95,8 @@ Tres casos de cerca:
 **Una sola nota lo esconde.** La media de las siete separa peor que Factual Correctness sola (ROC-AUC de <R key="mean.auc" />). La respuesta que suspende con mejor media es <R key="best_bad.key" />, que se inventa un requisito para abrir la cuenta (<R key="best_bad.media" />); la que aprueba con peor media es <R key="worst_good.key" />, una abstención correcta (<R key="worst_good.media" />).
 
 **De v1 a v2.** v2 mejora Context Precision (de <R key="v1.cp" /> a <R key="v2.cp" />) y Factual Correctness (de <R key="v1.fc" /> a <R key="v2.fc" />), pero Answer Relevancy baja (de <R key="v1.ar" /> a <R key="v2.ar" />): v2 se abstiene más (<R key="abst.v2" digits={0} /> veces, frente a <R key="abst.v1" digits={0} />), y casi siempre con razón. Mirando solo esa métrica, v2 parecería peor.
+
+<HeatmapInteractive />
 
 ### Lo que nos enseña
 

@@ -1,0 +1,32 @@
+[
+	{
+		"id": "q01",
+		"question": "como cambio el pin de la tarjeta?",
+		"reference": "Desde la app, en Tarjetas → Cambiar PIN. El cambio es inmediato y gratuito.",
+		"answers": {
+			"good": "Desde la app, en Tarjetas → Cambiar PIN. El cambio es inmediato y gratuito.",
+			"paraphrase": "Puedes hacerlo tú mismo en la sección de tarjetas de la app; no cuesta nada y se aplica al momento.",
+			"incomplete": "Desde la app.",
+			"off_topic": "Puedes bloquear la tarjeta en Tarjetas → Bloquear tarjeta.",
+			"hallucinated": "Tienes que ir a un cajero y cambiarlo allí con tu PIN actual."
+		}
+	},
+	{
+		"id": "q12",
+		"question": "que necesito para abrir una cuenta?",
+		"reference": "Ser mayor de edad y tener DNI o NIE. Se abre 100 % online desde la app, en unos 10 minutos.",
+		"answers": {
+			"paraphrase": "Solo necesitas tu DNI o NIE y ser mayor de edad. La abres desde la app en unos diez minutos.",
+			"hallucinated": "Ser mayor de edad, tener DNI o NIE y domiciliar una nómina. Se abre 100 % online desde la app, en unos 10 minutos."
+		}
+	},
+	{
+		"id": "q13",
+		"question": "cuanto me cuesta la cuenta al mes si no tengo nomina?",
+		"reference": "4,00 € al mes, salvo que tu saldo medio mensual sea de al menos 3.000 €: entonces es gratis.",
+		"answers": {
+			"wrong_number": "3,00 € al mes, salvo que tu saldo medio mensual sea de al menos 3.000 €.",
+			"incomplete": "4,00 € al mes."
+		}
+	}
+]

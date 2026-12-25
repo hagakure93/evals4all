@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import RankingInteractive from '../../../components/interactive/Ranking.astro';
 
 export const R = (props) => <Result metric="mrr" {...props} />;
 
@@ -60,6 +61,8 @@ v1 tiene el primer relevante en la posición 2: RR = <R key="q10.v1.rr" />. v2, 
 - **q07**, de conversación: el cliente ha dicho «tengo la tarjeta oro» y luego pregunta «y si saco 50 euros en un cajero cuanto me cuesta?». v1 busca sin el historial, recupera primero lo de la tarjeta Clásica y el primer relevante cae en la posición 4. RR = <R key="q07.v1.rr" />.
 
 **Lo que no ve.** En q03, a v1 le falta un fragmento imprescindible (Recall@5 = <R key="q03.v1.r5" />). En q19, el segundo imprescindible está en la última posición, detrás del folleto de 2025. En las dos, el RR es el máximo (<R key="q03.v1.rr" /> y <R key="q19.v1.rr" />): el primer relevante está arriba y lo demás no cuenta.
+
+<RankingInteractive focus="mrr" />
 
 ### Lo que nos enseña
 
