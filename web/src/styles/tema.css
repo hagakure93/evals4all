@@ -3,15 +3,16 @@
  * texto blanco, cabecera blanca y, en modo oscuro, fondo gris neutro y barra rojo teja.
  *
  * El rojo de refactoring.guru (#e74c3c) con texto blanco encima no llega al contraste AA
- * (3,8:1). La barra lateral usa #cf4436 (4,6:1), casi igual a la vista; el texto de acento,
- * #c0392b (5,4:1 sobre blanco).
+ * (3,8:1). La barra lateral usa #c94233 con texto blanco puro (4,9:1), casi igual a la vista;
+ * el texto de acento, #c0392b (5,4:1 sobre blanco). Comprobado con axe (2h).
  */
 :root[data-theme='light'] {
 	--sl-color-accent-low: #fbe3e0;
 	--sl-color-accent: #e74c3c;
 	--sl-color-accent-high: #c0392b;
+	--sl-color-text-accent: #c0392b; /* enlaces y botón principal de la portada, con contraste AA */
 	--sl-color-bg-nav: #ffffff;
-	--e4a-sidebar-bg: #cf4436;
+	--e4a-sidebar-bg: #c94233;
 	--e4a-sidebar-current: #a8322a;
 	--e4a-link-underline: #f29f97;
 	--e4a-link-visited: #4f1f46;
@@ -25,6 +26,7 @@
 	--sl-color-black: #26262a; /* fondo */
 	--sl-color-gray-6: #2c2c31; /* superficies */
 	--sl-color-gray-5: #3b3b42;
+	--sl-color-gray-3: #92969f; /* texto secundario: 5,1:1 sobre el fondo (el de Starlight se queda en 4,47) */
 	--sl-color-bg-nav: #212125;
 	--sl-color-accent-low: #4a1f1a;
 	--sl-color-accent: #e74c3c;
@@ -41,8 +43,8 @@
 	background-color: var(--e4a-sidebar-bg);
 	--sl-color-white: #ffffff;
 	--sl-color-gray-1: #ffffff;
-	--sl-color-gray-2: rgba(255, 255, 255, 0.92);
-	--sl-color-gray-3: rgba(255, 255, 255, 0.8);
+	--sl-color-gray-2: #ffffff;
+	--sl-color-gray-3: #ffffff;
 	--sl-color-hairline-light: rgba(255, 255, 255, 0.3);
 	--sl-color-text-accent: var(--e4a-sidebar-current);
 	--sl-color-text-invert: #ffffff;
