@@ -1,0 +1,151 @@
+---
+// Animación del tamaño de muestra: las notas que pueden salir con dos versiones (80 % y 85 %)
+// se separan al subir el número de preguntas. Las campanas y los porcentajes se calculan aquí
+// con la binomial exacta; con 30 preguntas coinciden con la simulación del laboratorio.
+import AnimationFrame from '../AnimationFrame.astro';
+
+const WORSE = 0.8;
+const BETTER = 0.85;
+// Preguntas y cuántas notas posibles se juntan en cada barra (para que no salgan dientes).
+const SIZES = [
+	{ n: 30, per: 1 },
+	{ n: 300, per: 3 },
+	{ n: 3000, per: 6 },
+];
+
+function pmf(n: number, p: number) {
+	const out: number[] = [];
+	let log = n * Math.log(1 - p);
+	for (let k = 0; k <= n; k++) {
+		out.push(Math.exp(log));
+		log += Math.log((n - k) / (k + 1)) + Math.log(p / (1 - p));
+	}
+	return out;
+}
+
+const X0 = 50;
+const X1 = 610;
+const LOW = 0.6;
+const HIGH = 1;
+const BASE = 222;
+const TALL = 150;
+const x = (rate: number) => X0 + ((rate - LOW) / (HIGH - LOW)) * (X1 - X0);
+
+const groups = SIZES.map(({ n, per }) => {
+	const worse = pmf(n, WORSE);
+	const better = pmf(n, BETTER);
+	// La peor saca más nota que la mejor: suma de P(peor = i) · P(mejor < i).
+	let below = 0;
+	let worseWins = 0;
+	let tie = 0;
+	for (let i = 0; i <= n; i++) {
+		worseWins += worse[i] * below;
+		tie += worse[i] * better[i];
+		below += better[i];
+	}
+	const bins = (masses: number[]) => {
+		const out: { from: number; to: number; mass: number }[] = [];
+		for (let k = 0; k <= n; k += per) {
+			const mass = masses.slice(k, k + per).reduce((a, b) => a + b, 0);
+			const from = (k - 0.5) / n;
+			const to = (k + per - 0.5) / n;
+			if (to > LOW && from < HIGH) out.push({ from: Math.max(from, LOW), to: Math.min(to, HIGH), mass });
+		}
+		return out;
+	};
+	const w = bins(worse);
+	const b = bins(better);
+	const top = Math.max(...[...w, ...b].map((bin) => bin.mass));
+	const bars = (list: typeof w) =>
+		list.map((bin) => ({ x: x(bin.from), width: Math.max(x(bin.to) - x(bin.from) - (per === 1 ? 2 : 0), 1), height: (bin.mass / top) * TALL }));
+	return { n, worseWins, tie, worse: bars(w), better: bars(b) };
+});
+
+const pct = (value: number) => new Intl.NumberFormat('es', { style: 'percent', maximumFractionDigits: 0 }).format(value);
+const int = (value: number) => new Intl.NumberFormat('es', { useGrouping: 'always' }).format(value);
+const [small, mid, big] = groups;
+const steps = [
+	`Dos versiones: una aprueba el ${pct(WORSE)} de las veces y otra el ${pct(BETTER)}. Con ${small.n} preguntas, las notas que pueden sacar se solapan casi del todo: la peor gana el ${pct(small.worseWins)} de las veces y empatan el ${pct(small.tie)}.`,
+	`Con ${int(mid.n)} preguntas, las dos campanas se estrechan y se separan: la peor gana solo el ${pct(mid.worseWins)} de las veces.`,
+	`Con ${int(big.n)}, casi no se tocan: la peor no gana prácticamente nunca. Cuanto más pequeña es la diferencia, más preguntas: para la mitad de diferencia, cuatro veces más.`,
+];
+---
+
+<AnimationFrame
+	id="sample-size"
+	family="statistics"
+	title="Animación: las notas posibles de dos versiones se separan al subir el número de preguntas"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 270" aria-hidden="true">
+		<rect x={X0} y="14" width="14" height="14" class="ss-swatch ss-bar--worse" />
+		<text x={X0 + 20} y="26" class="ss-note">Versión del {pct(WORSE)}</text>
+		<rect x={X0 + 170} y="14" width="14" height="14" class="ss-swatch ss-bar--better" />
+		<text x={X0 + 190} y="26" class="ss-note">Versión del {pct(BETTER)}</text>
+		{
+			groups.map((g, i) => (
+				<g class="ss-group" opacity={i === groups.length - 1 ? 1 : 0}>
+					<text x={X1} y="26" class="ss-head" text-anchor="end">
+						{int(g.n)} preguntas
+					</text>
+					{g.worse.map((bar) => (
+						<rect x={bar.x} y={BASE - bar.height} width={bar.width} height={bar.height} class="ss-bar ss-bar--worse" />
+					))}
+					{g.better.map((bar) => (
+						<rect x={bar.x} y={BASE - bar.height} width={bar.width} height={bar.height} class="ss-bar ss-bar--better" />
+					))}
+				</g>
+			))
+		}
+		<line x1={X0} y1={BASE} x2={X1} y2={BASE} class="ss-axis" />
+		{[0.6, 0.7, 0.8, 0.9, 1].map((t) => <text x={x(t)} y={BASE + 20} class="ss-note" text-anchor="middle">{pct(t)}</text>)}
+		<text x={(X0 + X1) / 2} y={BASE + 40} class="ss-note" text-anchor="middle">Tasa de aprobados que sale en la evaluación</text>
+	</svg>
+</AnimationFrame>
+
+<style>
+	.ss-head {
+		fill: var(--e4a-ink);
+		font-size: 16px;
+		font-weight: 700;
+	}
+	.ss-note {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	.ss-axis {
+		stroke: var(--e4a-line);
+	}
+	.ss-bar--worse {
+		fill: var(--e4a-neg);
+	}
+	.ss-bar--better {
+		fill: var(--e4a-ink);
+	}
+	.ss-bar {
+		opacity: 0.6;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('sample-size', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const groups = [...svg.querySelectorAll('.ss-group')];
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set(groups, { opacity: 0 })
+			.to(groups[0], { opacity: 1, duration: 0.5 })
+			.to({}, { duration: 4.5 });
+		groups.slice(1).forEach((group, i) => {
+			tl.addLabel(`paso-${i + 2}`)
+				.to(groups[i], { opacity: 0, duration: 0.5 })
+				.to(group, { opacity: 1, duration: 0.6 }, '<0.2')
+				.to({}, { duration: 3.5 });
+		});
+		return tl;
+	});
+</script>

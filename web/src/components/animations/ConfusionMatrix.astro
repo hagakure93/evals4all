@@ -1,0 +1,178 @@
+---
+// Animación de la matriz de confusión: los casos caen uno a uno en su casilla.
+// Datos: las 30 preguntas del ejemplo y lo que hizo v1 (laboratorio de la ficha, D-048).
+import { getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const n = (key: string) => Number(getResult('confusion_matrix', key));
+const total = n('total');
+const positives = n('positives');
+const tp = n('v1.tp');
+const fn = n('v1.fn');
+const fp = n('v1.fp');
+const tn = n('v1.tn');
+
+// Matriz: filas = lo que era (sí, no); columnas = lo que dijo (sí, no).
+const X0 = 300;
+const Y0 = 62;
+const W = 160;
+const H = 96;
+const cells = [
+	{ key: 'tp', name: 'VP', row: 0, col: 0, count: tp },
+	{ key: 'fn', name: 'FN', row: 0, col: 1, count: fn },
+	{ key: 'fp', name: 'FP', row: 1, col: 0, count: fp },
+	{ key: 'tn', name: 'VN', row: 1, col: 1, count: tn },
+].map((cell) => ({ ...cell, x: X0 + cell.col * W, y: Y0 + cell.row * H }));
+
+// Cada punto: de dónde sale (la cola de la izquierda) y en qué casilla acaba.
+const queue = (i: number) => ({ x: 40 + (i % 6) * 34, y: 78 + Math.floor(i / 6) * 34 });
+const dots: { fx: number; fy: number; x: number; y: number; positive: boolean }[] = [];
+const filled: Record<string, number> = { tp: 0, fn: 0, fp: 0, tn: 0 };
+for (let i = 0; i < total; i++) {
+	const positive = i < positives;
+	const key = positive ? (i < tp ? 'tp' : 'fn') : i - positives < fp ? 'fp' : 'tn';
+	const cell = cells.find((c) => c.key === key)!;
+	const k = filled[key]++;
+	const from = queue(i);
+	dots.push({
+		fx: from.x,
+		fy: from.y,
+		x: cell.x + 16 + (k % 9) * 16,
+		y: cell.y + 40 + Math.floor(k / 9) * 16,
+		positive,
+	});
+}
+
+const steps = [
+	`${total} preguntas del ejemplo. ${positives} deberían hacer que el asistente se abstenga (en rojo); las otras ${total - positives}, no (en gris).`,
+	'Cada pregunta cae en una casilla: la fila dice lo que era y la columna, lo que hizo la versión v1 del asistente.',
+	`En la diagonal están los aciertos: ${tp} verdaderos positivos y ${tn} verdaderos negativos.`,
+	`Fuera de la diagonal, los errores: ${fn} abstenciones que se le escaparon (falsos negativos) y ${fp === 0 ? 'ninguna falsa alarma' : `${fp} falsas alarmas`} (falsos positivos). Cada error, en su casilla.`,
+];
+---
+
+<AnimationFrame
+	id="confusion-matrix"
+	family="classification"
+	title="Animación: las preguntas caen una a una en su casilla de la matriz de confusión"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 270" role="img" aria-hidden="true">
+		<text x="125" y="44" text-anchor="middle" class="cm-title">{total} preguntas</text>
+		{dots.map((d) => <circle cx={d.fx} cy={d.fy} r="11" class="cm-ghost" />)}
+
+		<text x={X0 + W / 2} y="48" text-anchor="middle" class="cm-head">Dijo «sí»</text>
+		<text x={X0 + W * 1.5} y="48" text-anchor="middle" class="cm-head">Dijo «no»</text>
+		<text x={X0 - 10} y={Y0 + H / 2 + 5} text-anchor="end" class="cm-head">Era «sí»</text>
+		<text x={X0 - 10} y={Y0 + H * 1.5 + 5} text-anchor="end" class="cm-head">Era «no»</text>
+		{
+			cells.map((c) => (
+				<g>
+					<rect x={c.x} y={c.y} width={W} height={H} class="cm-cell" />
+					<rect
+						x={c.x}
+						y={c.y}
+						width={W}
+						height={H}
+						class:list={['cm-glow', c.row === c.col ? 'cm-glow--ok' : 'cm-glow--error', `cm-glow-${c.key}`]}
+						opacity={c.key === 'fn' || c.key === 'fp' ? 0.22 : 0}
+					/>
+					<text x={c.x + 10} y={c.y + 22} class="cm-name">{c.name}</text>
+					<text x={c.x + W - 12} y={c.y + 26} text-anchor="end" class="cm-count">{c.count}</text>
+				</g>
+			))
+		}
+		{
+			dots.map((d) => (
+				<circle
+					cx={d.x}
+					cy={d.y}
+					r="6"
+					class:list={['cm-dot', d.positive ? 'cm-dot--pos' : 'cm-dot--neg']}
+					data-fx={d.fx}
+					data-fy={d.fy}
+					data-x={d.x}
+					data-y={d.y}
+				/>
+			))
+		}
+	</svg>
+</AnimationFrame>
+
+<style>
+	.cm-title,
+	.cm-head {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.cm-ghost {
+		fill: none;
+		stroke: var(--e4a-line);
+		stroke-dasharray: 3 3;
+	}
+	.cm-cell {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.cm-glow--ok {
+		fill: var(--e4a-ok);
+	}
+	.cm-glow--error {
+		fill: var(--e4a-pos);
+	}
+	.cm-name {
+		fill: var(--e4a-muted);
+		font-size: 14px;
+		font-weight: 700;
+	}
+	.cm-count {
+		fill: var(--e4a-ink);
+		font-size: 22px;
+		font-weight: 700;
+	}
+	.cm-dot--pos {
+		fill: var(--e4a-pos);
+	}
+	.cm-dot--neg {
+		fill: var(--e4a-neg);
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('confusion-matrix', (root, gsap) => {
+		const dots = [...root.querySelectorAll<SVGCircleElement>('.cm-dot')];
+		const counts = root.querySelectorAll('.cm-count');
+		const ok = root.querySelectorAll('.cm-glow--ok');
+		const errors = root.querySelectorAll('.cm-glow--error');
+		const num = (el: Element, key: string) => Number((el as SVGElement).dataset[key]);
+
+		const wait = (seconds: number) => tl.to({}, { duration: seconds });
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set(dots, { attr: { cx: (_: number, el: Element) => num(el, 'fx'), cy: (_: number, el: Element) => num(el, 'fy'), r: 11 } })
+			.set(errors, { opacity: 0 })
+			.set(counts, { opacity: 0 })
+			.from(dots, { opacity: 0, scale: 0, transformOrigin: 'center', duration: 0.4, stagger: 0.02 });
+		wait(1.4);
+		tl.addLabel('paso-2')
+			.to(dots, {
+				attr: { cx: (_: number, el: Element) => num(el, 'x'), cy: (_: number, el: Element) => num(el, 'y'), r: 6 },
+				duration: 0.6,
+				ease: 'power2.inOut',
+				stagger: 0.08,
+			})
+			.to(counts, { opacity: 1, duration: 0.4 });
+		wait(1.2);
+		tl.addLabel('paso-3').to(ok, { opacity: 0.22, duration: 0.5 });
+		wait(2.5);
+		tl.addLabel('paso-4')
+			.to(ok, { opacity: 0, duration: 0.4 })
+			.to(errors, { opacity: 0.22, duration: 0.5 }, '<')
+			.to(errors, { opacity: 0.4, duration: 0.35, yoyo: true, repeat: 3 });
+		wait(0.8);
+		return tl;
+	});
+</script>

@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import PairedTestsAnimation from '../../../components/animations/PairedTests.astro';
 
 export const R = (props) => <Result metric="paired_tests" {...props} />;
 
@@ -18,7 +19,7 @@ Has cambiado el prompt y v2 aprueba más preguntas que v1. Antes de celebrarlo, 
 
 Piensa en unas zapatillas nuevas que prometen hacerte correr más rápido. Podrías comparar tus tiempos con ellas con los de otros corredores con las viejas, pero las diferencias entre personas taparían el efecto de las zapatillas. Es mejor correr tú mismo con las dos, en el mismo recorrido: cada vuelta se compara consigo misma y lo que cambia es solo el calzado. Con un dataset pasa igual: hay preguntas fáciles y difíciles, y comparar cada pregunta consigo misma quita esa variación.
 
-{/* TODO animación (fase 2): tabla 2×2 en la que las preguntas en las que coinciden se apagan y solo quedan las discrepancias, que caen como monedas. */}
+<PairedTestsAnimation />
 
 ## Cómo se calcula
 

@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import InterAnnotatorAnimation from '../../../components/animations/InterAnnotator.astro';
 
 export const R = (props) => <Result metric="inter_annotator_agreement" {...props} />;
 
@@ -18,7 +19,7 @@ Casi todas las fichas comparan sus métricas con unas etiquetas humanas: aprobad
 
 Piensa en dos profesores que corrigen el mismo examen. Si uno pone un 7 y el otro un 4, el problema no es el alumno: es que la rúbrica deja demasiado a la interpretación. Y si los dos aprueban a casi todos, coincidir no tiene mucho mérito: lo harían aunque corrigieran sin leer. Medir el acuerdo es separar esas dos cosas.
 
-{/* TODO animación (fase 2): dos columnas de etiquetas que se van emparejando; las coincidencias se apagan y los desacuerdos se agrupan por tipo de respuesta. */}
+<InterAnnotatorAnimation />
 
 ## Cómo se calcula
 

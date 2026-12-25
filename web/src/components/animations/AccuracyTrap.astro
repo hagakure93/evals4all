@@ -1,0 +1,136 @@
+---
+// Animación de la trampa de la accuracy: la barra apenas se mueve mientras se escapan los
+// casos positivos. Datos del laboratorio de la ficha (D-048): 24 negativos y la accuracy del
+// detector que nunca dice «sí».
+import { getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const negatives = Number(getResult('accuracy', 'negatives'));
+const never = Number(getResult('accuracy', 'never.accuracy'));
+const total = Math.round(negatives / never);
+const positives = total - negatives;
+const pct = (value: number) => new Intl.NumberFormat('es', { style: 'percent', maximumFractionDigits: 0 }).format(value);
+
+// Los positivos, repartidos por la fila de casos.
+const step = Math.floor(total / positives);
+const positiveAt = new Set(Array.from({ length: positives }, (_, i) => Math.floor(step / 2) + i * step));
+const cases = Array.from({ length: total }, (_, i) => ({ x: 30 + i * 20, positive: positiveAt.has(i) }));
+
+const BAR_X = 210;
+const BAR_W = 380;
+const steps = [
+	`Un detector perfecto: de ${total} casos acierta los ${total}. Accuracy del 100 % y los ${positives} positivos (en rojo) detectados.`,
+	`Se empiezan a escapar positivos. Cada uno resta solo 1 de ${total} a la accuracy, pero 1 de ${positives} a los detectados.`,
+	`Se han escapado los ${positives}: no detecta ninguno y la accuracy sigue en el ${pct(never)}. Es el detector que nunca suena.`,
+];
+---
+
+<AnimationFrame
+	id="accuracy-trap"
+	family="classification"
+	title="Animación: la accuracy apenas baja mientras el detector deja escapar todos los casos positivos"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 230" aria-hidden="true" data-total={total} data-positives={positives} data-bar={BAR_W}>
+		<text x="30" y="24" class="acc-label">{total} casos</text>
+		{
+			cases.map((c) => (
+				<g class:list={['acc-case', { 'acc-case--pos': c.positive }]}>
+					{c.positive && <circle cx={c.x} cy="52" r="11" class="acc-ring" opacity="0" />}
+					<circle cx={c.x} cy="52" r="6" class={c.positive ? 'acc-dot acc-dot--pos acc-dot--lost' : 'acc-dot'} />
+				</g>
+			))
+		}
+		<text x="30" y="122" class="acc-label">Accuracy</text>
+		<rect x={BAR_X} y="104" width={BAR_W} height="24" class="acc-track" />
+		<rect x={BAR_X} y="104" width={BAR_W * never} height="24" class="acc-bar acc-bar--acc" />
+		<text x={BAR_X + BAR_W + 10} y="122" class="acc-value acc-value--acc" text-anchor="start">{pct(never)}</text>
+		<text x="30" y="178" class="acc-label">Positivos detectados</text>
+		<rect x={BAR_X} y="160" width={BAR_W} height="24" class="acc-track" />
+		<rect x={BAR_X} y="160" width="0" height="24" class="acc-bar acc-bar--pos" />
+		<text x={BAR_X + BAR_W + 10} y="178" class="acc-value acc-value--pos" text-anchor="start">0 de {positives}</text>
+	</svg>
+</AnimationFrame>
+
+<style>
+	.acc-label {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.acc-value {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.acc-dot {
+		fill: var(--e4a-neg);
+	}
+	.acc-dot--pos {
+		fill: var(--e4a-pos);
+		stroke: var(--e4a-pos);
+		stroke-width: 2;
+	}
+	.acc-dot--lost {
+		fill: none;
+	}
+	.acc-ring {
+		fill: none;
+		stroke: var(--e4a-ok);
+		stroke-width: 2.5;
+	}
+	.acc-track {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.acc-bar--acc {
+		fill: var(--e4a-family, var(--e4a-ink));
+	}
+	.acc-bar--pos {
+		fill: var(--e4a-pos);
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('accuracy-trap', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const total = Number(svg.dataset.total);
+		const positives = Number(svg.dataset.positives);
+		const bar = Number(svg.dataset.bar);
+		const rings = [...svg.querySelectorAll('.acc-ring')];
+		const dots = [...svg.querySelectorAll('.acc-dot--pos')];
+		const accBar = svg.querySelector('.acc-bar--acc')!;
+		const posBar = svg.querySelector('.acc-bar--pos')!;
+		const accText = svg.querySelector('.acc-value--acc')!;
+		const posText = svg.querySelector('.acc-value--pos')!;
+		const pct = new Intl.NumberFormat(document.documentElement.lang || 'es', { style: 'percent', maximumFractionDigits: 0 });
+
+		// El estado sale de cuántos positivos se han escapado: así queda bien al saltar de paso.
+		const state = { lost: 0 };
+		const draw = () => {
+			const lost = Math.round(state.lost);
+			const caught = positives - lost;
+			rings.forEach((ring, i) => ring.setAttribute('opacity', i < caught ? '1' : '0'));
+			dots.forEach((dot, i) => dot.classList.toggle('acc-dot--lost', i >= caught));
+			const accuracy = (total - lost) / total;
+			accBar.setAttribute('width', String(bar * accuracy));
+			posBar.setAttribute('width', String((bar * caught) / positives));
+			accText.textContent = pct.format(accuracy);
+			posText.textContent = `${caught} de ${positives}`;
+		};
+		draw();
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1').to({}, { duration: 2.5 });
+		tl.addLabel('paso-2').to(state, { lost: positives - 1, duration: 4, ease: `steps(${positives - 1})`, onUpdate: draw });
+		tl.to({}, { duration: 1 });
+		tl.addLabel('paso-3')
+			.to(state, { lost: positives, duration: 0.8, ease: 'steps(1)', onUpdate: draw })
+			.to(accBar, { opacity: 0.35, duration: 0.3, yoyo: true, repeat: 3 })
+			.to({}, { duration: 1 });
+		return tl;
+	});
+</script>

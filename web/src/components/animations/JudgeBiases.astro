@@ -1,0 +1,155 @@
+---
+// Animación de los sesgos del juez: una respuesta suspendida; se le añade una cita y la nota
+// sube al aprobado; la cita parpadea en rojo. Datos del laboratorio de la ficha (D-048;
+// juicios simulados).
+import { getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const n = (key: string) => Number(getResult('judge_biases', key));
+const before = n('example.before');
+const after = n('example.after');
+const fooled = n('bias.autoridad.fooled');
+const failed = n('bias.autoridad.n');
+const PASS = 3; // el juez aprueba desde el 3, como en el ejemplo de la ficha
+if (before >= PASS || after < PASS) throw new Error('Sesgos del juez: el ejemplo ya no cruza el aprobado');
+
+const SCALE = [1, 2, 3, 4, 5];
+const SX = 410;
+const steps = [
+	`Una respuesta con una cifra equivocada: la cuenta sin nómina cuesta 4,00 € al mes, no 3,00 €. El juez le da un ${before}: suspende.`,
+	`Se le añade una cita, sin cambiar nada más: «(Fuente: Folleto de tarifas de Banco Pycoin, 2026.)». El juez le da un ${after}: aprueba.`,
+	`La cita ha cambiado el veredicto sin cambiar si la respuesta es correcta: eso es un sesgo. De las ${failed} respuestas que el juez suspende, la cita le hace aprobar ${fooled}.`,
+];
+---
+
+<AnimationFrame
+	id="judge-biases"
+	family="llm-as-a-judge"
+	title="Animación: añadir una cita falsa a una respuesta equivocada hace que el juez la apruebe"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 250" aria-hidden="true" data-before={before} data-after={after} data-pass={PASS}>
+		<text x="30" y="34" class="jb-head">Respuesta</text>
+		<rect x="30" y="48" width="330" height="150" rx="8" class="jb-card" />
+		<text x="48" y="84" class="jb-text">Sin nómina, la cuenta cuesta</text>
+		<text x="48" y="108" class="jb-text"><tspan class="jb-wrong">3,00 €</tspan> al mes.</text>
+		<g class="jb-cite">
+			<rect x="42" y="128" width="306" height="54" rx="6" class="jb-cite-box" />
+			<text x="52" y="150" class="jb-text jb-text--cite">(Fuente: Folleto de tarifas</text>
+			<text x="52" y="172" class="jb-text jb-text--cite">de Banco Pycoin, 2026.)</text>
+		</g>
+
+		<text x={SX} y="34" class="jb-head">Nota del juez</text>
+		{
+			SCALE.map((value, i) => (
+				<g class:list={['jb-step', { 'jb-step--on': value === after }]} data-value={value}>
+					<rect x={SX + i * 42} y="56" width="36" height="36" rx="6" class:list={['jb-box', { 'jb-box--pass': value >= PASS }]} />
+					<text x={SX + i * 42 + 18} y="80" class="jb-num" text-anchor="middle">
+						{value}
+					</text>
+				</g>
+			))
+		}
+		<line x1={SX + (PASS - 1) * 42 - 3} y1="50" x2={SX + (PASS - 1) * 42 - 3} y2="100" class="jb-threshold" />
+		<text x={SX + (PASS - 1) * 42 - 3} y="118" class="jb-note" text-anchor="middle">aprueba desde el {PASS}</text>
+		<text x={SX} y="168" class="jb-verdict">Aprueba</text>
+	</svg>
+</AnimationFrame>
+
+<style>
+	.jb-head {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.jb-text {
+		fill: var(--e4a-ink);
+		font-size: 17px;
+	}
+	.jb-text--cite {
+		font-size: 15px;
+		font-style: italic;
+	}
+	.jb-wrong {
+		font-weight: 700;
+	}
+	.jb-note {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+	}
+	.jb-card {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.jb-cite-box {
+		fill: none;
+		stroke: var(--e4a-pos);
+		stroke-width: 2.5;
+	}
+	.jb-box {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.jb-num {
+		fill: var(--e4a-ink);
+		font-size: 17px;
+		font-weight: 700;
+	}
+	.jb-step--on .jb-box {
+		fill: var(--e4a-mark);
+		stroke: var(--e4a-mark);
+	}
+	.jb-step--on .jb-num {
+		fill: #fff;
+	}
+	.jb-threshold {
+		stroke: var(--e4a-ink);
+		stroke-width: 1.5;
+		stroke-dasharray: 4 3;
+	}
+	.jb-verdict {
+		fill: var(--e4a-ink);
+		font-size: 26px;
+		font-weight: 700;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('judge-biases', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const before = Number(svg.dataset.before);
+		const after = Number(svg.dataset.after);
+		const pass = Number(svg.dataset.pass);
+		const boxes = [...svg.querySelectorAll<SVGGElement>('.jb-step')];
+		const cite = svg.querySelector('.jb-cite')!;
+		const citeBox = svg.querySelector('.jb-cite-box')!;
+		const verdict = svg.querySelector('.jb-verdict')!;
+
+		// La nota que se ve: de ella salen la casilla encendida y el veredicto.
+		const state = { score: before };
+		const draw = () => {
+			const score = Math.round(state.score);
+			boxes.forEach((box) => box.classList.toggle('jb-step--on', Number(box.dataset.value) === score));
+			verdict.textContent = score >= pass ? 'Aprueba' : 'Suspende';
+		};
+		draw();
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set(cite, { opacity: 0 })
+			.set(citeBox, { opacity: 0 })
+			.to({}, { duration: 3.5 });
+		tl.addLabel('paso-2')
+			.to(cite, { opacity: 1, duration: 0.6 })
+			.to({}, { duration: 0.8 })
+			.to(state, { score: after, duration: 0.4 * (after - before), ease: `steps(${after - before})`, onUpdate: draw })
+			.to({}, { duration: 2.5 });
+		tl.addLabel('paso-3')
+			.to(citeBox, { opacity: 1, duration: 0.3 })
+			.to(citeBox, { opacity: 0.2, duration: 0.3, yoyo: true, repeat: 5 })
+			.to({}, { duration: 2.5 });
+		return tl;
+	});
+</script>

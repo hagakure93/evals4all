@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import SampleSizeAnimation from '../../../components/animations/SampleSize.astro';
 
 export const R = (props) => <Result metric="sample_size" {...props} />;
 
@@ -18,7 +19,7 @@ Los [intervalos de confianza](/statistics/confidence-intervals/) dicen cuánto s
 
 Piensa en distinguir dos monedas, una normal y otra trucada que sale cara el 55 % de las veces. Con 10 lanzamientos no las distingues: la normal saca 6 caras a menudo. Con 1.000, sí. Cuanto más pequeña es la diferencia que buscas, más lanzamientos necesitas, y no crecen poco a poco: para la mitad de diferencia, cuatro veces más.
 
-{/* TODO animación (fase 2): dos histogramas de tasas simuladas que se separan al subir el número de preguntas. */}
+<SampleSizeAnimation />
 
 ## Cómo se calcula
 

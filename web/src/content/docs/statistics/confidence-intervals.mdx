@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import ConfidenceIntervalsAnimation from '../../../components/animations/ConfidenceIntervals.astro';
 
 export const R = (props) => <Result metric="confidence_intervals" {...props} />;
 
@@ -18,7 +19,7 @@ Una tasa de aprobados sobre 30 preguntas es una **estimación**. Con otras 30 pr
 
 Piensa en una encuesta electoral. Nadie publica «el partido sacará un 31,4 %», sino «entre un 28 % y un 35 %». Con 30 preguntas, una evaluación es una encuesta muy pequeña: su margen de error es grande, y hay que publicarlo junto a la cifra.
 
-{/* TODO animación (fase 2): se sacan muchos datasets parecidos, cada uno con su intervalo; la mayoría atrapan la tasa real y unos pocos no. */}
+<ConfidenceIntervalsAnimation />
 
 ## Cómo se calcula
 

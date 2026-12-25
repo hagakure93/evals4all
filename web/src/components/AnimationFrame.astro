@@ -1,0 +1,184 @@
+---
+// Marco común de las animaciones de las fichas (D-016): el dibujo, el texto del paso actual y
+// los controles (reiniciar, paso anterior, reproducir o pausar, paso siguiente). La lógica está
+// en src/lib/animation.ts; cada animación pone su SVG en el hueco y registra su línea de tiempo.
+//
+//   <AnimationFrame id="confusion-matrix" family="classification" title="…" steps={[…]}>
+//     <svg>…</svg>
+//   </AnimationFrame>
+import families from '../data/families.json';
+
+interface Props {
+	id: string;
+	family: string;
+	title: string;
+	steps: string[];
+}
+
+const { id, family: slug, title, steps } = Astro.props;
+const family = families.find((f) => f.slug === slug);
+if (!family) throw new Error(`Animación ${id}: familia desconocida «${slug}»`);
+
+// Textos de los controles; el inglés y el chino llegan en la fase 2b (D-045).
+const UI = {
+	controls: 'Controles de la animación',
+	restart: 'Volver al principio',
+	back: 'Paso anterior',
+	play: 'Reproducir',
+	pause: 'Pausar',
+	replay: 'Repetir',
+	forward: 'Paso siguiente',
+};
+---
+
+<figure class="e4a-anim not-content" data-e4a-anim={id} style={`--e4a-family: ${family.color}`} aria-label={title}>
+	<div class="e4a-anim__stage">
+		<slot />
+	</div>
+	<figcaption class="e4a-anim__caption">
+		<p class="e4a-anim__step" aria-live="polite">
+			<span class="e4a-anim__count">{steps.length}/{steps.length}</span>
+			<span class="e4a-anim__text">{steps.at(-1)}</span>
+		</p>
+		<div class="e4a-anim__controls" role="group" aria-label={UI.controls}>
+			<button type="button" data-action="restart" aria-label={UI.restart} title={UI.restart}>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 6l-9 6 9 6z" /></svg>
+			</button>
+			<button type="button" data-action="back" aria-label={UI.back} title={UI.back}>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+			</button>
+			<button
+				type="button"
+				class="e4a-anim__play"
+				data-action="play"
+				data-state="replay"
+				data-label-play={UI.play}
+				data-label-pause={UI.pause}
+				data-label-replay={UI.replay}
+				aria-label={UI.replay}
+			>
+				<svg class="e4a-icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" /></svg>
+				<svg class="e4a-icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+				<svg class="e4a-icon-replay" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-5M5 4v4h4" /></svg>
+			</button>
+			<button type="button" data-action="forward" aria-label={UI.forward} title={UI.forward}>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+			</button>
+		</div>
+	</figcaption>
+	<script type="application/json" class="e4a-anim__steps" set:html={JSON.stringify(steps)} />
+</figure>
+
+<style is:global>
+	.e4a-anim {
+		--e4a-mark: var(--e4a-family);
+		margin: 1.5rem 0 2rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-top: 4px solid var(--e4a-mark);
+		border-radius: 3px;
+		background: var(--sl-color-bg-nav);
+		overflow: hidden;
+	}
+	:root[data-theme='dark'] .e4a-anim {
+		--e4a-mark: color-mix(in srgb, var(--e4a-family) 65%, #ffffff);
+	}
+	.e4a-anim__stage {
+		padding: 1rem 1rem 0.5rem;
+	}
+	.e4a-anim__stage > svg {
+		display: block;
+		width: 100%;
+		height: auto;
+		font-family: var(--sl-font);
+	}
+	.e4a-anim__caption {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem 1.5rem;
+		padding: 0.75rem 1rem;
+		border-top: 1px solid var(--sl-color-gray-5);
+		background: var(--sl-color-gray-6);
+	}
+	:root[data-theme='light'] .e4a-anim__caption {
+		background: #f6f6f6;
+	}
+	.e4a-anim__step {
+		flex: 1 1 20rem;
+		margin: 0;
+		min-height: 3em;
+		font-size: var(--sl-text-sm);
+		line-height: 1.5;
+		color: var(--sl-color-white);
+	}
+	.e4a-anim__count {
+		display: inline-block;
+		margin-right: 0.5rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		color: var(--sl-color-gray-3);
+	}
+	.e4a-anim__controls {
+		display: flex;
+		gap: 0.35rem;
+	}
+	.e4a-anim__controls button {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 1px solid var(--sl-color-gray-4);
+		border-radius: 3px;
+		background: var(--sl-color-bg-nav);
+		color: var(--sl-color-white);
+		cursor: pointer;
+	}
+	.e4a-anim__controls button:hover {
+		border-color: var(--sl-color-accent);
+		color: var(--sl-color-accent-high);
+	}
+	.e4a-anim__controls button:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 2px;
+	}
+	.e4a-anim__controls svg {
+		width: 1.1rem;
+		height: 1.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.e4a-anim__play .e4a-icon-play path {
+		fill: currentColor;
+	}
+	.e4a-anim__play svg {
+		display: none;
+	}
+	.e4a-anim__play[data-state='play'] .e4a-icon-play,
+	.e4a-anim__play[data-state='pause'] .e4a-icon-pause,
+	.e4a-anim__play[data-state='replay'] .e4a-icon-replay {
+		display: block;
+	}
+	/* Sin JavaScript no hay controles: queda el dibujo completo y el texto del último paso. */
+	.e4a-anim:not([data-e4a-ready]) .e4a-anim__controls {
+		visibility: hidden;
+	}
+
+	/* Colores comunes de los dibujos. */
+	.e4a-anim__stage {
+		--e4a-ink: var(--sl-color-white);
+		--e4a-muted: var(--sl-color-gray-3);
+		--e4a-line: var(--sl-color-gray-4);
+		--e4a-cell: var(--sl-color-gray-6);
+		--e4a-pos: var(--sl-color-accent);
+		--e4a-neg: #8a8f98;
+		--e4a-ok: #27ae60;
+	}
+	:root[data-theme='light'] .e4a-anim__stage {
+		--e4a-cell: #f6f6f6;
+	}
+</style>

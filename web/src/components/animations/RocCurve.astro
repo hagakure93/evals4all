@@ -1,0 +1,172 @@
+---
+// Animación de la curva ROC: el corte baja por la lista ordenada, la matriz de confusión
+// cambia y el punto recorre la curva. Esquema sin datos del curso: la profesora de «La idea»
+// con 10 exámenes. Las cifras son las de este dibujo.
+import AnimationFrame from '../AnimationFrame.astro';
+
+// true = merecía aprobar. Ordenados de mejor a peor nota.
+const EXAMS = [true, true, false, true, false, true, false, false, false, false];
+const P = EXAMS.filter(Boolean).length;
+const N = EXAMS.length - P;
+// Parejas aprobado–suspenso en las que el aprobado quedó por encima.
+let won = 0;
+EXAMS.forEach((pass, i) => {
+	if (pass) won += EXAMS.slice(i + 1).filter((other) => !other).length;
+});
+const auc = won / (P * N);
+const num = (value: number, digits = 3) => new Intl.NumberFormat('es', { maximumFractionDigits: digits }).format(value);
+const firstFull = EXAMS.lastIndexOf(true) + 1; // corte con el que ya aprueban todos los buenos
+
+const PLOT = { x: 460, y: 40, size: 180 };
+// Estado final (sin JavaScript o antes de cargar la animación): la curva completa.
+const curve = EXAMS.map((_, k) => EXAMS.slice(0, k + 1).filter(Boolean).length)
+	.map((tp, k) => [PLOT.x + ((k + 1 - tp) / N) * PLOT.size, PLOT.y + PLOT.size - (tp / P) * PLOT.size]);
+const curvePoints = [[PLOT.x, PLOT.y + PLOT.size], ...curve].map((xy) => xy.join(',')).join(' ');
+const steps = [
+	`La profesora ordena ${EXAMS.length} exámenes de mejor a peor nota: ${P} merecían aprobar (en verde) y ${N} suspender (en gris). El corte empieza arriba del todo: no aprueba nadie y el punto está en (0, 0).`,
+	'Baja el corte examen a examen. Cada examen bueno que queda por encima sube el punto (más aciertos); cada suspenso lo mueve a la derecha (una falsa alarma más).',
+	`Con el corte abajo del todo aprueban todos y el punto llega a la esquina. El área bajo la curva es ${num(auc)}: en ${won} de las ${P * N} parejas aprobado–suspenso, el aprobado quedó por encima.`,
+];
+---
+
+<AnimationFrame
+	id="roc-curve"
+	family="classification"
+	title="Animación: el umbral baja por la lista ordenada y el punto recorre la curva ROC"
+	steps={steps}
+>
+	<svg viewBox="0 0 660 290" aria-hidden="true" data-exams={JSON.stringify(EXAMS)} data-plot={JSON.stringify(PLOT)} data-full={firstFull}>
+		<text x="30" y="22" class="roc-head">Exámenes, de mejor a peor</text>
+		{
+			EXAMS.map((pass, i) => (
+				<rect x="30" y={34 + i * 24} width="130" height="18" rx="3" class:list={['roc-exam', { 'roc-exam--pass': pass }]} />
+			))
+		}
+		<line x1="22" y1="0" x2="168" y2="0" class="roc-cut" transform={`translate(0 ${34 + EXAMS.length * 24 - 3})`} />
+		<text x="174" y="0" class="roc-note roc-cut-label" transform={`translate(0 ${34 + EXAMS.length * 24 + 1})`}>corte</text>
+
+		<text x="300" y="22" class="roc-head" text-anchor="middle">Matriz</text>
+		<g class="roc-matrix">
+			<rect x="230" y="34" width="70" height="50" class="roc-cell" />
+			<rect x="300" y="34" width="70" height="50" class="roc-cell" />
+			<rect x="230" y="84" width="70" height="50" class="roc-cell" />
+			<rect x="300" y="84" width="70" height="50" class="roc-cell" />
+			<text x="236" y="50" class="roc-note">VP</text>
+			<text x="306" y="50" class="roc-note">FN</text>
+			<text x="236" y="100" class="roc-note">FP</text>
+			<text x="306" y="100" class="roc-note">VN</text>
+			<text x="290" y="76" class="roc-count roc-tp" text-anchor="end">{P}</text>
+			<text x="360" y="76" class="roc-count roc-fn" text-anchor="end">0</text>
+			<text x="290" y="126" class="roc-count roc-fp" text-anchor="end">{N}</text>
+			<text x="360" y="126" class="roc-count roc-tn" text-anchor="end">0</text>
+		</g>
+		<text x="230" y="160" class="roc-note">Aprobados buenos: <tspan class="roc-tpr">{P} de {P}</tspan></text>
+		<text x="230" y="180" class="roc-note">Falsas alarmas: <tspan class="roc-fpr">{N} de {N}</tspan></text>
+
+		<rect x={PLOT.x} y={PLOT.y} width={PLOT.size} height={PLOT.size} class="roc-plot" />
+		<line x1={PLOT.x} y1={PLOT.y + PLOT.size} x2={PLOT.x + PLOT.size} y2={PLOT.y} class="roc-diagonal" />
+		<polyline points={curvePoints} class="roc-curve" />
+		<circle cx={PLOT.x + PLOT.size} cy={PLOT.y} r="6" class="roc-point" />
+		<text x={PLOT.x + PLOT.size / 2} y={PLOT.y + PLOT.size + 22} class="roc-note" text-anchor="middle">Falsas alarmas (FPR)</text>
+		<text x={PLOT.x - 12} y={PLOT.y + PLOT.size / 2} class="roc-note" text-anchor="middle" transform={`rotate(-90 ${PLOT.x - 12} ${PLOT.y + PLOT.size / 2})`}>Aciertos (TPR)</text>
+	</svg>
+</AnimationFrame>
+
+<style>
+	.roc-head,
+	.roc-count {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.roc-count {
+		font-size: 20px;
+	}
+	.roc-note {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	.roc-exam {
+		fill: var(--e4a-neg);
+		opacity: 0.55;
+	}
+	.roc-exam--pass {
+		fill: var(--e4a-ok);
+		opacity: 1;
+	}
+	.roc-cut {
+		stroke: var(--e4a-pos);
+		stroke-width: 2.5;
+		stroke-dasharray: 6 4;
+	}
+	.roc-cell,
+	.roc-plot {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.roc-diagonal {
+		stroke: var(--e4a-line);
+		stroke-dasharray: 4 4;
+	}
+	.roc-curve {
+		fill: none;
+		stroke: var(--e4a-family, var(--e4a-ink));
+		stroke-width: 3;
+		stroke-linejoin: round;
+	}
+	.roc-point {
+		fill: var(--e4a-pos);
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('roc-curve', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const exams: boolean[] = JSON.parse(svg.dataset.exams!);
+		const plot: { x: number; y: number; size: number } = JSON.parse(svg.dataset.plot!);
+		const full = Number(svg.dataset.full);
+		const P = exams.filter(Boolean).length;
+		const N = exams.length - P;
+		const q = <T extends Element>(selector: string) => svg.querySelector<T>(selector)!;
+
+		const point = (k: number) => {
+			const tp = exams.slice(0, k).filter(Boolean).length;
+			return { tp, fp: k - tp };
+		};
+		const xy = (tp: number, fp: number) => [plot.x + (fp / N) * plot.size, plot.y + plot.size - (tp / P) * plot.size];
+
+		// Todo sale de cuántos exámenes quedan por encima del corte.
+		const state = { k: 0 };
+		const draw = () => {
+			const k = Math.round(state.k);
+			const { tp, fp } = point(k);
+			const y = 34 + k * 24 - 3;
+			q('.roc-cut').setAttribute('transform', `translate(0 ${y})`);
+			q('.roc-cut-label').setAttribute('transform', `translate(0 ${y + 4})`);
+			q('.roc-tp').textContent = String(tp);
+			q('.roc-fn').textContent = String(P - tp);
+			q('.roc-fp').textContent = String(fp);
+			q('.roc-tn').textContent = String(N - fp);
+			q('.roc-tpr').textContent = `${tp} de ${P}`;
+			q('.roc-fpr').textContent = `${fp} de ${N}`;
+			const points = Array.from({ length: k + 1 }, (_, i) => xy(point(i).tp, point(i).fp).join(','));
+			q('.roc-curve').setAttribute('points', points.join(' '));
+			const [cx, cy] = xy(tp, fp);
+			q('.roc-point').setAttribute('cx', String(cx));
+			q('.roc-point').setAttribute('cy', String(cy));
+		};
+		draw();
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1').to({}, { duration: 3 });
+		tl.addLabel('paso-2').to(state, { k: full, duration: full * 0.9, ease: `steps(${full})`, onUpdate: draw }).to({}, { duration: 1.5 });
+		tl.addLabel('paso-3')
+			.to(state, { k: exams.length, duration: (exams.length - full) * 0.6, ease: `steps(${exams.length - full})`, onUpdate: draw })
+			.to({}, { duration: 1.5 });
+		return tl;
+	});
+</script>

@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import ConfusionMatrixAnimation from '../../../components/animations/ConfusionMatrix.astro';
 
 <MetricCard id="confusion_matrix" />
 
@@ -16,7 +17,7 @@ Un porcentaje de aciertos no dice **cómo** falla un clasificador. Y en casi tod
 
 Piensa en una alarma de incendios. Si suena cuando quemas una tostada, es una molestia. Si no suena cuando hay fuego, es una tragedia. Las dos son errores, pero nadie las pondría en el mismo saco. La matriz de confusión las separa.
 
-{/* TODO animación (fase 2): los casos caen uno a uno en su casilla de la matriz. */}
+<ConfusionMatrixAnimation />
 
 ## Cómo se calcula
 

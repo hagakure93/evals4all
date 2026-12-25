@@ -1,0 +1,128 @@
+---
+// Animación de las comparaciones múltiples: veinte monedas normales se lanzan diez veces a la
+// vez y a una le salen muchas caras. Esquema de «La idea» con azar de semilla fija
+// (src/lib/random.ts); las probabilidades se calculan aquí, con la binomial exacta.
+import { firstSeed } from '../../lib/random';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const COINS = 20;
+const FLIPS = 10;
+const RARE = 8; // caras a partir de las que «parece trucada»
+
+const choose = (n: number, k: number): number => (k === 0 ? 1 : (choose(n, k - 1) * (n - k + 1)) / k);
+let pOne = 0;
+for (let k = RARE; k <= FLIPS; k++) pOne += choose(FLIPS, k) / 2 ** FLIPS;
+const pAny = 1 - (1 - pOne) ** COINS;
+
+// Un dibujo con una sola moneda «rara»: así se ve de un vistazo.
+const coins = firstSeed(
+	(random) => Array.from({ length: COINS }, () => Array.from({ length: FLIPS }, () => random() < 0.5)),
+	(all) => {
+		const heads = all.map((flips) => flips.filter(Boolean).length);
+		return heads.filter((h) => h >= RARE).length === 1 && heads.filter((h) => h === RARE - 1).length === 0;
+	},
+);
+const heads = coins.map((flips) => flips.filter(Boolean).length);
+const lucky = heads.findIndex((h) => h >= RARE);
+
+const X0 = 46;
+const DX = 29;
+const Y0 = 50;
+const DY = 17;
+const pct = (value: number) => new Intl.NumberFormat('es', { style: 'percent', maximumFractionDigits: 0 }).format(value);
+const pct1 = (value: number) => new Intl.NumberFormat('es', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
+const steps = [
+	`Veinte personas lanzan cada una su moneda diez veces, a la vez. Todas las monedas son normales: cara (relleno) o cruz (hueco) al 50 %.`,
+	`A una le salen ${heads[lucky]} caras y se ilumina. Con una sola moneda, ${RARE} caras o más es raro: pasa menos del ${pct(Math.ceil(pOne * 100) / 100)} de las veces.`,
+	`Pero entre veinte, que a alguien le salgan ${RARE} o más pasa el ${pct(pAny)} de las veces: dos de cada tres. No tiene una moneda trucada, solo suerte. Con veinte segmentos, igual: alguno sale «significativo» por azar.`,
+];
+---
+
+<AnimationFrame
+	id="multiple-comparisons"
+	family="statistics"
+	title="Animación: veinte monedas normales se lanzan a la vez; una saca muchas caras por pura suerte"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 300" aria-hidden="true" data-flips={FLIPS}>
+		<text x="30" y="26" class="mc2-head">20 monedas, 10 lanzamientos cada una (abajo, sus caras)</text>
+		<rect x={X0 + lucky * DX - 13} y={Y0 - 13} width="26" height={FLIPS * DY + 34} rx="6" class="mc2-lucky" />
+		{
+			coins.map((flips, i) => (
+				<g class="mc2-coin">
+					{flips.map((head, j) => (
+						<circle cx={X0 + i * DX} cy={Y0 + j * DY} r="6" class:list={['mc2-flip', { 'mc2-flip--head': head }]} data-row={j} />
+					))}
+					<text x={X0 + i * DX} y={Y0 + FLIPS * DY + 12} class:list={['mc2-count', { 'mc2-count--lucky': i === lucky }]} text-anchor="middle">
+						{heads[i]}
+					</text>
+				</g>
+			))
+		}
+		<text x="320" y="282" class="mc2-formula" text-anchor="middle">
+			Alguna con {RARE} caras o más: 1 − (1 − {pct1(pOne)})<tspan dy="-7" class="mc2-sup">20</tspan><tspan dy="7"> ≈ {pct(pAny)}</tspan>
+		</text>
+	</svg>
+</AnimationFrame>
+
+<style>
+	.mc2-head,
+	.mc2-formula {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.mc2-sup {
+		font-size: 11px;
+	}
+	.mc2-count {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	.mc2-count--lucky {
+		fill: var(--e4a-pos);
+		font-weight: 700;
+	}
+	.mc2-flip {
+		fill: none;
+		stroke: var(--e4a-mark);
+		stroke-width: 1.5;
+	}
+	.mc2-flip--head {
+		fill: var(--e4a-mark);
+	}
+	.mc2-lucky {
+		fill: none;
+		stroke: var(--e4a-pos);
+		stroke-width: 2.5;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('multiple-comparisons', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const flips = Number(svg.dataset.flips);
+		const rows = Array.from({ length: flips }, (_, j) => [...svg.querySelectorAll(`.mc2-flip[data-row="${j}"]`)]);
+		const counts = [...svg.querySelectorAll('.mc2-count')];
+		const lucky = svg.querySelector('.mc2-lucky')!;
+		const luckyCount = svg.querySelector('.mc2-count--lucky')!;
+		const formula = svg.querySelector('.mc2-formula')!;
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set([...rows.flat(), ...counts, lucky, formula], { opacity: 0 })
+			.set(luckyCount, { attr: { class: 'mc2-count' } });
+		rows.forEach((row) => tl.to(row, { opacity: 1, duration: 0.15, stagger: { each: 0.01, from: 'random' } }).to({}, { duration: 0.15 }));
+		tl.to(counts, { opacity: 1, duration: 0.4 }).to({}, { duration: 2 });
+		tl.addLabel('paso-2')
+			.set(luckyCount, { attr: { class: 'mc2-count mc2-count--lucky' } })
+			.to(lucky, { opacity: 1, duration: 0.4 })
+			.to(lucky, { opacity: 0.3, duration: 0.3, yoyo: true, repeat: 3 })
+			.to({}, { duration: 2.5 });
+		tl.addLabel('paso-3').to(formula, { opacity: 1, duration: 0.5 }).to({}, { duration: 3.5 });
+		return tl;
+	});
+</script>

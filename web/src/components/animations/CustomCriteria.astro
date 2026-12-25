@@ -1,0 +1,162 @@
+---
+// Animación de los criterios a medida: una respuesta pasa por tres estaciones (aprueba o
+// suspende, tipo de fallo, nota de 1 a 5) y en cada una se ilumina el valor y su definición.
+// Datos del laboratorio de la ficha (D-048; juicios simulados): la respuesta del interés a la
+// que le falta el límite de 10.000 €. La definición de cada valor es la de la ficha.
+import { getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const get = (key: string) => String(getResult('custom_criteria', key));
+const binary = get('example.completa');
+const kind = get('example.tipo_de_fallo');
+const rubric = Math.round(Number(getResult('custom_criteria', 'rubric.incomplete.pycoin')));
+const KINDS = [
+	{ key: 'correcta', label: 'Correcta' },
+	{ key: 'incompleta', label: 'Incompleta' },
+	{ key: 'cifra_equivocada', label: 'Cifra equivocada' },
+	{ key: 'inventada', label: 'Inventada' },
+];
+if (!KINDS.some((k) => k.key === kind)) throw new Error(`Criterios a medida: categoría desconocida «${kind}»`);
+
+const STATIONS = [
+	{
+		title: 'Binario',
+		options: ['aprueba', 'suspende'].map((v) => ({ key: v, label: v.charAt(0).toUpperCase() + v.slice(1) })),
+		value: binary,
+		definition: ['Suspende si le falta una condición', 'que cambia lo que el cliente', 'paga, recibe o decide.'],
+	},
+	{
+		title: 'Con categorías',
+		options: KINDS,
+		value: kind,
+		definition: ['Incompleta: correcta, pero sin', 'algo que el cliente necesita.'],
+	},
+	{
+		title: 'Rúbrica de 1 a 5',
+		options: [1, 2, 3, 4, 5].map((v) => ({ key: String(v), label: String(v) })),
+		value: String(rubric),
+		definition: [`${rubric}: falta una condición que`, 'cambia lo que el cliente paga.'],
+	},
+].map((s, i) => ({ ...s, x: 22 + i * 204 }));
+const W = 188;
+// Dónde va cada opción dentro de su estación: dos botones, una lista o cinco casillas.
+function chip(station: number, j: number, x: number) {
+	if (station === 0) return { x: x + 14 + j * 84, y: 104, w: 78, h: 30, tx: x + 53 + j * 84, ty: 124, anchor: 'middle' };
+	if (station === 1) return { x: x + 14, y: 100 + j * 26, w: W - 28, h: 22, tx: x + 24, ty: 116 + j * 26, anchor: 'start' };
+	return { x: x + 14 + j * 33, y: 104, w: 28, h: 30, tx: x + 28 + j * 33, ty: 124, anchor: 'middle' };
+}
+
+const steps = [
+	`Una respuesta da el interés correcto de la cuenta, pero no dice que solo se paga sobre los primeros 10.000 €. Primera estación, el criterio binario: ${binary}. Sirve para decidir.`,
+	`Segunda estación, con categorías: ${kind}. Ya sabemos qué hay que arreglar.`,
+	`Tercera estación, la rúbrica de Banco Pycoin: un ${rubric}, porque le falta una condición que cambia lo que el cliente paga. Cada nivel tiene escrita su definición.`,
+];
+---
+
+<AnimationFrame
+	id="custom-criteria"
+	family="llm-as-a-judge"
+	title="Animación: una respuesta pasa por tres criterios (binario, categorías y rúbrica) y en cada uno se ilumina su valor"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 300" aria-hidden="true" data-x={JSON.stringify(STATIONS.map((s) => s.x + W / 2))}>
+		<g class="cc-answer" transform={`translate(${STATIONS[2].x + W / 2} 30)`}>
+			<rect x="-70" y="-16" width="140" height="30" rx="15" class="cc-answer-box" />
+			<text x="0" y="4" class="cc-answer-text" text-anchor="middle">Respuesta</text>
+		</g>
+		{
+			STATIONS.map((s, i) => (
+				<g class="cc-station" data-index={i}>
+					<rect x={s.x} y="62" width={W} height="150" rx="8" class="cc-box" />
+					<text x={s.x + 14} y="86" class="cc-title">
+						{s.title}
+					</text>
+					{s.options.map((o, j) => {
+						const box = chip(i, j, s.x);
+						const draw = (on: boolean) => (
+							<g class:list={['cc-opt', { 'cc-opt--on': on }]}>
+								<rect x={box.x} y={box.y} width={box.w} height={box.h} rx="5" class="cc-chip" />
+								<text x={box.tx} y={box.ty} class="cc-chip-text" text-anchor={box.anchor}>
+									{o.label}
+								</text>
+							</g>
+						);
+						return o.key === s.value ? [draw(false), draw(true)] : draw(false);
+					})}
+					<g class="cc-def">
+						{s.definition.map((line, k) => (
+							<text x={s.x + 4} y={236 + k * 18} class="cc-def-text">
+								{line}
+							</text>
+						))}
+					</g>
+				</g>
+			))
+		}
+	</svg>
+</AnimationFrame>
+
+<style>
+	.cc-title {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.cc-box {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+	}
+	.cc-chip {
+		fill: none;
+		stroke: var(--e4a-line);
+		stroke-width: 1.5;
+	}
+	.cc-chip-text {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.cc-opt--on .cc-chip {
+		fill: var(--e4a-mark);
+		stroke: var(--e4a-mark);
+	}
+	.cc-opt--on .cc-chip-text {
+		fill: #fff;
+	}
+	.cc-def-text {
+		fill: var(--e4a-ink);
+		font-size: 13px;
+	}
+	.cc-answer-box {
+		fill: var(--e4a-pos);
+	}
+	.cc-answer-text {
+		fill: #fff;
+		font-size: 14px;
+		font-weight: 700;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('custom-criteria', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const xs: number[] = JSON.parse(svg.dataset.x!);
+		const answer = svg.querySelector('.cc-answer')!;
+		const stations = [...svg.querySelectorAll('.cc-station')];
+		const on = stations.map((s) => s.querySelector('.cc-opt--on')!);
+		const defs = stations.map((s) => s.querySelector('.cc-def')!);
+
+		const tl = gsap.timeline();
+		tl.set([...on, ...defs], { opacity: 0 }).set(answer, { x: xs[0] - 140, y: 30, opacity: 0 });
+		stations.forEach((station, i) => {
+			tl.addLabel(`paso-${i + 1}`)
+				.to(answer, { x: xs[i], opacity: 1, duration: 0.8, ease: 'power2.inOut' })
+				.to(on[i], { opacity: 1, duration: 0.4 })
+				.to(defs[i], { opacity: 1, duration: 0.4 })
+				.to({}, { duration: i === stations.length - 1 ? 3 : 3.5 });
+		});
+		return tl;
+	});
+</script>
