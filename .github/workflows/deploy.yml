@@ -1,0 +1,75 @@
+# Despliegue de la web en GitHub Pages (D-040, D-049). PREPARADO, SIN ACTIVAR.
+#
+# Hoy solo se puede lanzar a mano (workflow_dispatch), y únicamente desde main. Para activarlo en el
+# lanzamiento (2h):
+#   1. En Settings > Pages, elegir «GitHub Actions» como origen y poner el dominio evals4all.com.
+#   2. Configurar el DNS en Hostinger y forzar HTTPS (D-040).
+#   3. Añadir `push: branches: [main]` a `on:` para publicar cada cambio de main.
+#
+# Compila igual que el CI (mismas versiones de Node y pnpm, pnpm-lock.yaml congelado) y sube solo
+# web/dist. Acciones fijadas por SHA, con la versión en el comentario.
+name: Desplegar la web
+
+on:
+  workflow_dispatch:
+
+# Permisos mínimos por defecto; cada trabajo pide los suyos.
+permissions: {}
+
+# Un solo despliegue a la vez; uno en marcha no se cancela a medias.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Compilar la web
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar Node (versión de web/.nvmrc)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          package-manager-cache: false
+
+      - name: Instalar pnpm (versión de web/package.json)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+
+      - name: Dependencias (versiones de pnpm-lock.yaml)
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+
+      - name: Compilar
+        working-directory: web
+        run: pnpm build
+
+      - name: Subir web/dist como artefacto de Pages
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: web/dist
+
+  deploy:
+    name: Publicar en GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,0 +1,31 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" class="e4a-ill__svg">
+  <ellipse cx="140" cy="268" rx="92" ry="10" class="s"/>
+  <ellipse cx="340" cy="268" rx="92" ry="10" class="s"/>
+  <g transform="rotate(-4 140 150)">
+    <path d="M78 42h104l20 20v196H78z" class="p"/>
+    <path d="M182 42v20h20" class="l"/>
+    <rect x="96" y="80" width="56" height="10" rx="5" class="a"/><rect x="158" y="80" width="26" height="10" rx="5" class="g"/>
+    <rect x="96" y="108" width="34" height="10" rx="5" class="g"/><rect x="136" y="108" width="48" height="10" rx="5" class="a"/>
+    <rect x="96" y="136" width="88" height="10" rx="5" class="g"/>
+    <rect x="96" y="164" width="40" height="10" rx="5" class="a"/><rect x="142" y="164" width="42" height="10" rx="5" class="g"/>
+    <rect x="96" y="192" width="60" height="10" rx="5" class="g"/>
+  </g>
+  <g transform="rotate(3 340 150)">
+    <path d="M278 42h104l20 20v196H278z" class="p"/>
+    <path d="M382 42v20h20" class="l"/>
+    <rect x="296" y="80" width="56" height="10" rx="5" class="a"/><rect x="358" y="80" width="26" height="10" rx="5" class="g"/>
+    <rect x="296" y="108" width="40" height="10" rx="5" class="a"/><rect x="342" y="108" width="42" height="10" rx="5" class="g"/>
+    <rect x="296" y="136" width="30" height="10" rx="5" class="g"/><rect x="332" y="136" width="48" height="10" rx="5" class="a"/>
+    <rect x="296" y="164" width="88" height="10" rx="5" class="g"/>
+    <rect x="296" y="192" width="70" height="10" rx="5" class="g"/>
+    <rect x="296" y="220" width="50" height="10" rx="5" class="g"/>
+  </g>
+  <path d="M152 84C210 60 250 60 300 84" class="d"/>
+  <path d="M184 110C230 96 250 140 300 112" class="d"/>
+  <path d="M140 166C220 190 270 160 330 140" class="d"/>
+  <g transform="translate(4 40) rotate(-24 236 222)">
+    <rect x="200" y="210" width="74" height="24" rx="6" class="p"/>
+    <rect x="200" y="210" width="26" height="24" rx="6" class="af"/>
+    <path d="M274 214l16 4v8l-16 4z" class="af"/>
+  </g>
+</svg>

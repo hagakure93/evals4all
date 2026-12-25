@@ -48,7 +48,7 @@ Decisiones que cambian el número:
 
 **El resultado.**
 
-| | Valor | Al azar |
+| Métrica | Valor | Al azar |
 |---|---|---|
 | ROC-AUC | <R key="auc" /> | 0,5 |
 | PR-AUC (AP) | <R key="ap" /> | <R key="base_rate" /> |
@@ -64,7 +64,7 @@ De las <R key="pairs" digits={0} /> parejas (abstención, pregunta normal), en <
 
 **Cuando la clase positiva es rara.** En un banco real, casi todas las preguntas tienen respuesta. Si repetimos diez veces cada pregunta normal (los positivos pasan a ser el <R key="rare.base_rate" percent digits={1} />):
 
-| | Dataset | Con 10× preguntas normales |
+| Métrica | Dataset | Con 10× preguntas normales |
 |---|---|---|
 | ROC-AUC | <R key="auc" /> | <R key="rare.auc" /> |
 | PR-AUC (AP) | <R key="ap" /> | <R key="rare.ap" /> |
