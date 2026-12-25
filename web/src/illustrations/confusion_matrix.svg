@@ -1,0 +1,21 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" class="e4a-ill__svg">
+  <defs>
+    <g id="e4a-ill-cm-ok"><circle cx="-6" cy="-3" r="2.4" class="i"/><circle cx="6" cy="-3" r="2.4" class="i"/><path d="M-6 5q6 6 12 0" class="l"/></g>
+    <g id="e4a-ill-cm-oops"><circle cx="-6" cy="-4" r="2.4" class="i"/><circle cx="6" cy="-4" r="2.4" class="i"/><circle cx="0" cy="7" r="3.5" class="l"/></g>
+  </defs>
+  <ellipse cx="240" cy="272" rx="150" ry="11" class="s"/>
+  <rect x="110" y="34" width="260" height="226" rx="10" class="p"/>
+  <rect x="122" y="46" width="112" height="98" rx="6" class="t"/>
+  <rect x="246" y="150" width="112" height="98" rx="6" class="t"/>
+  <path d="M240 46v202M122 147h236" class="l"/>
+  <g class="tok"><circle cx="152" cy="80" r="17" class="af"/><use href="#e4a-ill-cm-ok" x="152" y="80"/></g>
+  <g class="tok"><circle cx="200" cy="84" r="17" class="af"/><use href="#e4a-ill-cm-ok" x="200" y="84"/></g>
+  <g class="tok"><circle cx="176" cy="118" r="17" class="af"/><use href="#e4a-ill-cm-ok" x="176" y="118"/></g>
+  <g class="tok"><circle cx="300" cy="96" r="17" class="p"/><use href="#e4a-ill-cm-oops" x="300" y="96"/></g>
+  <g class="tok"><circle cx="178" cy="200" r="17" class="af"/><use href="#e4a-ill-cm-oops" x="178" y="200"/></g>
+  <g class="tok"><circle cx="276" cy="184" r="17" class="p"/><use href="#e4a-ill-cm-ok" x="276" y="184"/></g>
+  <g class="tok"><circle cx="324" cy="188" r="17" class="p"/><use href="#e4a-ill-cm-ok" x="324" y="188"/></g>
+  <g class="tok"><circle cx="300" cy="222" r="17" class="p"/><use href="#e4a-ill-cm-ok" x="300" y="222"/></g>
+  <path d="M60 96h36m-10-8l10 8-10 8" class="l"/><circle cx="48" cy="96" r="9" class="af"/>
+  <path d="M60 200h36m-10-8l10 8-10 8" class="l"/><circle cx="48" cy="200" r="9" class="p"/>
+</svg>
