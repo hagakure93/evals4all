@@ -24,7 +24,7 @@ Piensa en una alarma de incendios. Si suena cuando quemas una tostada, es una mo
 
 Primero se elige la **clase positiva**: lo que queremos detectar (el fuego, el fraude, la respuesta que hay que rechazar). Después, cada caso cae en una de cuatro casillas según lo que era y lo que dijo el clasificador:
 
-| | Dijo «sí» | Dijo «no» |
+| Lo que era | Dijo «sí» | Dijo «no» |
 |---|---|---|
 | **Era «sí»** | Verdadero positivo (VP) | **Falso negativo (FN)**: se le escapó |
 | **Era «no»** | **Falso positivo (FP)**: falsa alarma | Verdadero negativo (VN) |
@@ -44,14 +44,14 @@ Tratamos la decisión del asistente como un clasificador. La clase positiva es *
 
 **v1:**
 
-| | Se abstiene | Responde |
+| Lo que debía hacer | Se abstiene | Responde |
 |---|---|---|
 | **Debía abstenerse** | VP = <Result metric="confusion_matrix" key="v1.tp" digits={0} /> | **FN = <Result metric="confusion_matrix" key="v1.fn" digits={0} />** |
 | **Debía responder** | **FP = <Result metric="confusion_matrix" key="v1.fp" digits={0} />** | VN = <Result metric="confusion_matrix" key="v1.tn" digits={0} /> |
 
 **v2:**
 
-| | Se abstiene | Responde |
+| Lo que debía hacer | Se abstiene | Responde |
 |---|---|---|
 | **Debía abstenerse** | VP = <Result metric="confusion_matrix" key="v2.tp" digits={0} /> | **FN = <Result metric="confusion_matrix" key="v2.fn" digits={0} />** |
 | **Debía responder** | **FP = <Result metric="confusion_matrix" key="v2.fp" digits={0} />** | VN = <Result metric="confusion_matrix" key="v2.tn" digits={0} /> |

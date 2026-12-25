@@ -24,6 +24,19 @@ const REPOSITORY = 'https://github.com/hagakure93/evals4all';
 	<p>Banco Pycoin es una entidad ficticia: sus datos son inventados y no son asesoramiento financiero.</p>
 </div>
 
+<script>
+	// Las tablas que no caben se desplazan de lado: con tabindex se recorren también con el teclado
+	// (WCAG 2.1.1), como Starlight hace ya con los bloques de código. Solo las que se desplazan.
+	const focusable = () => {
+		for (const table of document.querySelectorAll<HTMLTableElement>('.sl-markdown-content table')) {
+			if (table.scrollWidth > table.clientWidth) table.tabIndex = 0;
+			else table.removeAttribute('tabindex');
+		}
+	};
+	focusable();
+	addEventListener('resize', focusable);
+</script>
+
 <style>
 	.e4a-footer {
 		margin-top: 2rem;
