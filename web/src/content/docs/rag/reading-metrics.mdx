@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import ReadingMetricsAnimation from '../../../components/animations/ReadingMetrics.astro';
 
 export const R = (props) => <Result metric="reading_metrics" {...props} />;
 
@@ -47,7 +48,7 @@ Decisiones que cambian el resultado:
 - **Los umbrales.** Aquí, cualquier valor por debajo de 1 (o por encima de 0, en Noise Sensitivity) cuenta como alarma.
 - **Si hay referencia.** Sin ella solo quedan Faithfulness y Answer Relevancy, las de la [tríada RAG](/rag/rag-triad/).
 
-{/* TODO animación (fase 2): las luces de cada métrica se encienden respuesta a respuesta y el árbol baja hasta su hoja. Base de la página «Diagnóstico de un RAG». */}
+<ReadingMetricsAnimation />
 
 ## Ejemplo
 

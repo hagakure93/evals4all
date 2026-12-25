@@ -1,0 +1,160 @@
+---
+// Animación de ROUGE: la referencia arriba, la respuesta abajo; se iluminan las palabras de la
+// referencia que la respuesta recoge. Textos de la pregunta q20 (data/golden.jsonl): la
+// referencia y la respuesta incompleta. Las palabras se cuentan como en evals4all.metrics.tokenize
+// y el recall y la precision tienen que dar lo mismo que en el laboratorio (D-048), o la web no
+// compila.
+import { getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const REFERENCE =
+	'La Hipoteca Fija tiene un 3,25 % TIN, o un 2,45 % con todas las bonificaciones. La Mixta tiene un 2,10 % TIN fijo los 5 primeros años y, desde el sexto, Euríbor a 12 meses + 1,25 puntos (+ 0,45 puntos con todas las bonificaciones).';
+const ANSWER = 'La Hipoteca Fija tiene un 3,25 % TIN, o un 2,45 % con todas las bonificaciones.';
+
+// Mismas reglas que tokenize(): cifras enteras, palabras, y de los signos solo % € $ £ + =.
+const TOKEN = /\d+(?:[.,]\d+)*|[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*|[^\w\s]/gu;
+const KEEP = new Set(['%', '€', '$', '£', '+', '=']);
+const isWord = (token: string) => /[\p{L}\p{N}]/u.test(token) || KEEP.has(token);
+function pieces(text: string) {
+	const out: { text: string; token?: string }[] = [];
+	let last = 0;
+	for (const m of text.matchAll(TOKEN)) {
+		if (!isWord(m[0])) continue;
+		if (m.index! > last) out.push({ text: text.slice(last, m.index) });
+		out.push({ text: m[0], token: m[0].toLowerCase() });
+		last = m.index! + m[0].length;
+	}
+	if (last < text.length) out.push({ text: text.slice(last) });
+	return out;
+}
+
+const ref = pieces(REFERENCE);
+const ans = pieces(ANSWER);
+// Cada palabra de la respuesta recoge, como mucho, una aparición de la misma palabra en la referencia.
+const left = new Map<string, number>();
+for (const p of ans) if (p.token) left.set(p.token, (left.get(p.token) ?? 0) + 1);
+const refPieces = ref.map((p) => {
+	if (!p.token) return { ...p, hit: false };
+	const n = left.get(p.token) ?? 0;
+	if (n > 0) left.set(p.token, n - 1);
+	return { ...p, hit: n > 0 };
+});
+const refTotal = refPieces.filter((p) => p.token).length;
+const ansTotal = ans.filter((p) => p.token).length;
+const matched = refPieces.filter((p) => p.hit).length;
+const recall = matched / refTotal;
+const precision = matched / ansTotal;
+const lab = (key: string) => Number(getResult('rouge', key));
+if (Math.abs(recall - lab('q20.incomplete.r1.recall')) > 0.0005 || Math.abs(precision - lab('q20.incomplete.r1.precision')) > 0.0005) {
+	throw new Error(`ROUGE: el dibujo da recall ${recall} y precision ${precision}; el laboratorio, otra cosa`);
+}
+const num = (value: number) => new Intl.NumberFormat('es', { maximumFractionDigits: 2 }).format(value);
+
+const steps = [
+	`La referencia (arriba) describe las dos hipotecas en ${refTotal} palabras. La respuesta (abajo) solo describe la fija.`,
+	`Se iluminan las palabras de la referencia que la respuesta recoge: ${matched} de ${refTotal}. Es el recall de ROUGE-1: ${num(recall)}.`,
+	`Lo que queda sin iluminar es lo que falta: toda la hipoteca mixta. La precision es ${num(precision)}, porque todo lo que dice está en la referencia. ROUGE mira lo que falta, no lo que sobra.`,
+];
+---
+
+<AnimationFrame
+	id="rouge-recall"
+	family="lexical"
+	title="Animación: se iluminan las palabras de la referencia que recoge la respuesta"
+	steps={steps}
+>
+	<div class="rr" data-total={refTotal}>
+		<p class="rr__label">Referencia</p>
+		<p class="rr__text rr__text--ref">
+			{refPieces.map((p) => (p.token ? <span class:list={['rr__word', { 'rr__word--hit': p.hit, 'rr__word--miss': !p.hit }]}>{p.text}</span> : p.text))}
+		</p>
+		<p class="rr__label">Respuesta</p>
+		<p class="rr__text rr__text--ans">
+			{ans.map((p) => (p.token ? <span class="rr__word rr__word--ans">{p.text}</span> : p.text))}
+		</p>
+		<p class="rr__count">
+			Recogidas: <strong class="rr__matched">{matched}</strong> de {refTotal} · recall <strong class="rr__recall">{num(recall)}</strong>
+		</p>
+	</div>
+</AnimationFrame>
+
+<style>
+	.rr {
+		padding: 0.25rem 0.5rem;
+		font-size: 1rem;
+		line-height: 1.9;
+		color: var(--e4a-ink);
+	}
+	.rr p {
+		margin: 0;
+	}
+	.rr__label {
+		font-weight: 700;
+		font-size: 0.875rem;
+		color: var(--e4a-muted);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.rr__text {
+		margin-bottom: 0.75rem !important;
+	}
+	.rr__word {
+		border-radius: 2px;
+	}
+	.rr__word--hit {
+		background: color-mix(in srgb, var(--e4a-mark) 30%, transparent);
+		box-shadow: 0 0 0 0.12em color-mix(in srgb, var(--e4a-mark) 30%, transparent);
+	}
+	.rr__word--miss {
+		text-decoration: underline dashed var(--e4a-pos);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.25em;
+	}
+	.rr__word--ans {
+		background: var(--e4a-cell);
+		box-shadow: 0 0 0 0.12em var(--e4a-cell);
+	}
+	.rr__count {
+		font-variant-numeric: tabular-nums;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('rouge-recall', (root, gsap) => {
+		const box = root.querySelector<HTMLElement>('.rr')!;
+		const total = Number(box.dataset.total);
+		const hits = [...box.querySelectorAll<HTMLElement>('.rr__word--hit')];
+		const misses = [...box.querySelectorAll<HTMLElement>('.rr__word--miss')];
+		const count = box.querySelector('.rr__count')!;
+		const matched = box.querySelector('.rr__matched')!;
+		const recall = box.querySelector('.rr__recall')!;
+		const num = new Intl.NumberFormat(document.documentElement.lang || 'es', { maximumFractionDigits: 2 });
+
+		// Cuántas palabras de la referencia están ya iluminadas.
+		const state = { lit: hits.length, missing: 1 };
+		const draw = () => {
+			const lit = Math.round(state.lit);
+			hits.forEach((w, i) => w.classList.toggle('rr__word--hit', i < lit));
+			misses.forEach((w) => w.classList.toggle('rr__word--miss', state.missing > 0.5));
+			matched.textContent = String(lit);
+			recall.textContent = num.format(lit / total);
+		};
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.to(state, { lit: 0, missing: 0, duration: 0.01, onUpdate: draw })
+			.set(count, { opacity: 0 })
+			.to({}, { duration: 3.5 });
+		tl.addLabel('paso-2')
+			.set(count, { opacity: 1 })
+			.to(state, { lit: hits.length, duration: hits.length * 0.18, ease: `steps(${hits.length})`, onUpdate: draw })
+			.to({}, { duration: 2 });
+		tl.addLabel('paso-3')
+			.to(state, { missing: 1, duration: 0.01, onUpdate: draw })
+			.to(misses, { opacity: 0.45, duration: 0.3, yoyo: true, repeat: 3 })
+			.to({}, { duration: 2.5 });
+		return tl;
+	});
+</script>

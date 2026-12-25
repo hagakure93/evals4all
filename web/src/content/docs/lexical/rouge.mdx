@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import RougeRecallAnimation from '../../../components/animations/RougeRecall.astro';
 
 export const R = (props) => <Result metric="rouge" {...props} />;
 
@@ -18,7 +19,7 @@ ROUGE nació para evaluar **resúmenes** automáticos. Su pregunta es: de lo que
 
 Piensa en una lista de la compra. BLEU mira tu carro y pregunta: de lo que has cogido, ¿cuánto estaba en la lista? ROUGE mira la lista y pregunta: de lo que había que comprar, ¿cuánto llevas en el carro? Un carro con solo pan saca precision perfecta y un recall pésimo.
 
-{/* TODO animación (fase 2): la referencia arriba, la respuesta abajo; se iluminan las palabras de la referencia que la respuesta recoge. */}
+<RougeRecallAnimation />
 
 ## Cómo se calcula
 
