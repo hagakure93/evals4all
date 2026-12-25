@@ -1,0 +1,124 @@
+---
+// Mapa de herramientas (D-033, D-034). Las herramientas y sus datos están en data/tools.json, con
+// fecha de revisión; qué fichas usa cada una sale del campo tools de metrics/<id>.yaml. Una
+// herramienta nueva en un YAML que no esté aquí rompe la compilación, para no olvidarla.
+import tools from '../data/tools.json';
+import { getCatalog } from '../lib/catalog';
+
+const ACCESS: Record<string, string> = {
+	open: 'Código abierto y gratis',
+	'open-core': 'Código abierto, con nube de pago',
+	'source-available': 'Código disponible, gratis en tu servidor',
+	freemium: 'De pago, con plan gratuito',
+	cloud: 'Pagas el uso de la nube',
+};
+
+// Librerías de métricas que usan los laboratorios (además de los frameworks de tools.json).
+const LIBRARIES: Record<string, { name: string; url: string; what: string }> = {
+	'scikit-learn': { name: 'scikit-learn', url: 'https://scikit-learn.org', what: 'Métricas de clasificación y de ranking (precision, recall, ROC-AUC, nDCG).' },
+	scipy: { name: 'SciPy', url: 'https://scipy.org', what: 'Estadística: tests, distribuciones e intervalos.' },
+	statsmodels: { name: 'statsmodels', url: 'https://www.statsmodels.org', what: 'Intervalos de proporciones, potencia y tamaño de muestra.' },
+	sacrebleu: { name: 'sacreBLEU', url: 'https://github.com/mjpost/sacrebleu', what: 'BLEU y chrF de referencia, reproducibles.' },
+	'rouge-score': { name: 'rouge-score', url: 'https://github.com/google-research/google-research/tree/master/rouge', what: 'ROUGE de Google.' },
+	nltk: { name: 'NLTK', url: 'https://www.nltk.org', what: 'METEOR y utilidades de texto.' },
+	jiwer: { name: 'jiwer', url: 'https://github.com/jitsi/jiwer', what: 'WER y CER.' },
+	'bert-score': { name: 'BERTScore', url: 'https://github.com/Tiiiger/bert_score', what: 'Parecido entre textos con un modelo de lenguaje.' },
+	'sentence-transformers': { name: 'Sentence Transformers', url: 'https://www.sbert.net', what: 'Embeddings para comparar textos por su significado.' },
+	transformers: { name: 'Transformers', url: 'https://huggingface.co/docs/transformers', what: 'Modelos de lenguaje pequeños, por ejemplo para la perplexity.' },
+	krippendorff: { name: 'krippendorff', url: 'https://github.com/pln-fing-udelar/fast-krippendorff', what: 'Acuerdo entre anotadores (alfa de Krippendorff).' },
+	jsonschema: { name: 'jsonschema', url: 'https://python-jsonschema.readthedocs.io', what: 'Validar que una salida JSON tiene la forma esperada.' },
+	pydantic: { name: 'Pydantic', url: 'https://docs.pydantic.dev', what: 'Validar salidas estructuradas con tipos.' },
+	pytest: { name: 'pytest', url: 'https://docs.pytest.org', what: 'Escribir las evaluaciones como tests.' },
+};
+// Nombre en los YAML → id en tools.json.
+const ALIASES: Record<string, string> = { ragas: 'ragas', deepeval: 'deepeval', 'inspect-ai': 'inspect' };
+
+const sheets = (await getCatalog()).flatMap((f) => f.sheets);
+const usedBy = new Map<string, { name: string; href: string }[]>();
+for (const s of sheets) {
+	for (const raw of s.tools) {
+		const key = raw.toLowerCase();
+		const id = ALIASES[key] ?? key;
+		if (!ALIASES[key] && !LIBRARIES[key]) throw new Error(`Mapa de herramientas: metrics/${s.id}.yaml usa «${raw}», que no está en el mapa`);
+		if (!usedBy.has(id)) usedBy.set(id, []);
+		usedBy.get(id)!.push({ name: s.name, href: s.href });
+	}
+}
+for (const id of Object.values(ALIASES)) if (!tools.groups.some((g) => g.tools.some((t) => t.id === id))) throw new Error(`Mapa de herramientas: falta «${id}» en tools.json`);
+const libraries = Object.entries(LIBRARIES).filter(([id]) => usedBy.has(id));
+const date = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(tools.reviewed));
+---
+
+<p class="e4a-tools__reviewed">Revisado el {date}. Este sector cambia deprisa: compras, cambios de licencia y de nombre. Antes de elegir, comprueba la web oficial.</p>
+
+{
+	tools.groups.map((group) => (
+		<section>
+			<h2 id={group.id}>{group.title}</h2>
+			<p>{group.intro}</p>
+			<div class="e4a-tools not-content">
+				{group.tools.map((t) => {
+					const used = usedBy.get(t.id) ?? [];
+					return (
+						<article class="e4a-tools__card" id={`herramienta-${t.id}`}>
+							<h3 class="e4a-tools__name">
+								<a href={t.url} rel="noopener noreferrer">
+									{t.name}
+								</a>
+							</h3>
+							<p class="e4a-tools__badges">
+								<span class="e4a-badge">{t.kind}</span>
+								<span class={`e4a-badge e4a-tools__access--${t.access}`}>{ACCESS[t.access]}</span>
+								{'colab' in t && t.colab && <span class="e4a-badge">Funciona en Colab</span>}
+							</p>
+							<p class="e4a-tools__what">{t.what}</p>
+							<p class="e4a-tools__license">Licencia: {t.license}</p>
+							{'note' in t && t.note && <p class="e4a-tools__note">{t.note}</p>}
+							{'course' in t && t.course && <p class="e4a-tools__course">{t.course}</p>}
+							{used.length > 0 && (
+								<p class="e4a-tools__course">
+									En el curso: {used.map((u, i) => (
+										<>
+											{i > 0 && ', '}
+											<a href={u.href}>{u.name}</a>
+										</>
+									))}
+									.
+								</p>
+							)}
+						</article>
+					);
+				})}
+			</div>
+		</section>
+	))
+}
+
+<section>
+	<h2 id="librerias">Librerías de métricas que usa el curso</h2>
+	<p>Todas son de código abierto y gratis. Los laboratorios calculan cada métrica desde cero y la comparan con estas librerías.</p>
+	<div class="e4a-tools not-content">
+		{
+			libraries.map(([id, lib]) => (
+				<article class="e4a-tools__card" id={`herramienta-${id}`}>
+					<h3 class="e4a-tools__name">
+						<a href={lib.url} rel="noopener noreferrer">
+							{lib.name}
+						</a>
+					</h3>
+					<p class="e4a-tools__what">{lib.what}</p>
+					<p class="e4a-tools__course">
+						En el curso:{' '}
+						{usedBy.get(id)!.map((u, i) => (
+							<>
+								{i > 0 && ', '}
+								<a href={u.href}>{u.name}</a>
+							</>
+						))}
+						.
+					</p>
+				</article>
+			))
+		}
+	</div>
+</section>

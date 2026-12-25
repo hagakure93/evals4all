@@ -1,0 +1,215 @@
+{
+	"reviewed": "2026-12-25",
+	"groups": [
+		{
+			"id": "frameworks",
+			"title": "Frameworks de evaluación",
+			"intro": "Librerías que ejecutas en tu código o en un notebook. Las que usan un LLM como juez necesitan además la clave de algún proveedor de modelos.",
+			"tools": [
+				{
+					"id": "ragas",
+					"name": "Ragas",
+					"url": "https://docs.ragas.io",
+					"kind": "Librería",
+					"access": "open",
+					"license": "Apache-2.0",
+					"what": "Métricas de RAG y de agentes con un LLM como juez, y generación de conjuntos de prueba.",
+					"note": "El repositorio pasó de Exploding Gradients a Vibrant Labs, de los mismos fundadores; se instala igual (pip install ragas).",
+					"colab": true
+				},
+				{
+					"id": "deepeval",
+					"name": "DeepEval",
+					"url": "https://deepeval.com",
+					"kind": "Librería",
+					"access": "open-core",
+					"license": "Apache-2.0",
+					"what": "Tests unitarios para aplicaciones con LLM, al estilo de pytest, con métricas de juez (G-Eval, alucinaciones, RAG, agentes). Su empresa, Confident AI, vende una plataforma aparte con plan gratuito.",
+					"colab": true
+				},
+				{
+					"id": "trulens",
+					"name": "TruLens",
+					"url": "https://www.trulens.org",
+					"kind": "Librería con panel local",
+					"access": "open",
+					"license": "MIT",
+					"what": "Trazas y evaluación de RAG y agentes; popularizó la tríada RAG (relevancia del contexto, fidelidad y relevancia de la respuesta).",
+					"note": "Lo respalda Snowflake, que compró TruEra en 2024.",
+					"colab": true
+				},
+				{
+					"id": "inspect",
+					"name": "Inspect AI",
+					"url": "https://inspect.aisi.org.uk",
+					"kind": "Framework con visor local",
+					"access": "open",
+					"license": "MIT",
+					"what": "Evaluaciones rigurosas de modelos y agentes (herramientas, varios turnos, entornos aislados), con más de 200 evaluaciones ya hechas. Lo mantiene el AI Security Institute del Reino Unido.",
+					"colab": true
+				},
+				{
+					"id": "promptfoo",
+					"name": "promptfoo",
+					"url": "https://www.promptfoo.dev",
+					"kind": "Línea de comandos y librería",
+					"access": "open",
+					"license": "MIT",
+					"what": "Compara prompts y modelos con casos de prueba en YAML, y hace pruebas de seguridad (red teaming).",
+					"note": "OpenAI la compró en marzo de 2026; sigue siendo de código abierto con licencia MIT."
+				},
+				{
+					"id": "openai-evals",
+					"name": "OpenAI Evals",
+					"url": "https://github.com/openai/evals",
+					"kind": "Framework",
+					"access": "open",
+					"license": "MIT",
+					"what": "Evaluaciones tipo benchmark de modelos, con un registro de evaluaciones ya hechas.",
+					"note": "El repositorio apenas se mantiene; OpenAI ofrece ahora las evaluaciones dentro de su plataforma de pago por uso."
+				},
+				{
+					"id": "lm-eval",
+					"name": "lm-evaluation-harness",
+					"url": "https://github.com/EleutherAI/lm-evaluation-harness",
+					"kind": "Librería y línea de comandos",
+					"access": "open",
+					"license": "MIT",
+					"what": "Ejecuta los benchmarks académicos de siempre (MMLU y compañía) sobre un modelo, en local o por API. Útil para comparar modelos, no tu aplicación.",
+					"colab": true
+				},
+				{
+					"id": "hf-evaluate",
+					"name": "Hugging Face evaluate",
+					"url": "https://huggingface.co/docs/evaluate",
+					"kind": "Librería",
+					"access": "open",
+					"license": "Apache-2.0",
+					"what": "Métricas clásicas (BLEU, ROUGE, accuracy, F1) con una interfaz común.",
+					"note": "En la práctica está en mantenimiento: para LLM, Hugging Face recomienda su librería LightEval.",
+					"colab": true
+				}
+			]
+		},
+		{
+			"id": "platforms",
+			"title": "Plataformas de observabilidad y evaluación",
+			"intro": "Guardan las trazas de tu aplicación y te dejan montar conjuntos de datos, experimentos y evaluadores desde una interfaz.",
+			"tools": [
+				{
+					"id": "phoenix",
+					"name": "Arize Phoenix",
+					"url": "https://arize.com/docs/phoenix",
+					"kind": "Plataforma y librerías",
+					"access": "source-available",
+					"license": "Elastic License 2.0",
+					"what": "Trazas y evaluación de aplicaciones con LLM y agentes, sobre OpenTelemetry. Todas sus funciones son gratis en tu propio servidor.",
+					"note": "Su licencia deja ver y usar el código, pero no ofrecer Phoenix como servicio a terceros. Arize (la empresa) pasó a ser de Dynatrace en 2026.",
+					"colab": true,
+					"course": "Es la que usarán los laboratorios de trazas y evaluación online (D-033)."
+				},
+				{
+					"id": "langfuse",
+					"name": "Langfuse",
+					"url": "https://langfuse.com",
+					"kind": "Plataforma",
+					"access": "open-core",
+					"license": "MIT, salvo las funciones de empresa",
+					"what": "Trazas, evaluaciones, gestión de prompts y conjuntos de datos. Se puede instalar gratis en tu servidor o usar su nube, con plan gratuito.",
+					"note": "ClickHouse la compró en enero de 2026."
+				},
+				{
+					"id": "opik",
+					"name": "Opik",
+					"url": "https://www.comet.com/docs/opik",
+					"kind": "Plataforma",
+					"access": "open-core",
+					"license": "Apache-2.0",
+					"what": "Trazas, evaluación, gestión de prompts y optimización de agentes. La plataforma entera es de código abierto; Comet vende además su nube."
+				},
+				{
+					"id": "mlflow",
+					"name": "MLflow",
+					"url": "https://mlflow.org",
+					"kind": "Plataforma y librería",
+					"access": "open-core",
+					"license": "Apache-2.0",
+					"what": "Desde la versión 3 (2025) se centra en IA generativa: trazas, evaluadores con juez y registro de prompts. Gratis en tu servidor; varias nubes la ofrecen gestionada."
+				},
+				{
+					"id": "langsmith",
+					"name": "LangSmith",
+					"url": "https://docs.smith.langchain.com",
+					"kind": "Plataforma",
+					"access": "freemium",
+					"license": "Privativa (las librerías cliente son MIT)",
+					"what": "Trazas, conjuntos de datos, experimentos y evaluadores, de los creadores de LangChain. Funciona con o sin LangChain. Plan gratuito para una persona."
+				},
+				{
+					"id": "braintrust",
+					"name": "Braintrust",
+					"url": "https://www.braintrust.dev",
+					"kind": "Plataforma",
+					"access": "freemium",
+					"license": "Privativa (las librerías cliente son Apache-2.0)",
+					"what": "Evaluaciones, experimentos, trazas y un banco de pruebas de prompts. Plan gratuito para empezar."
+				},
+				{
+					"id": "weave",
+					"name": "W&B Weave",
+					"url": "https://wandb.me/weave",
+					"kind": "Librería y plataforma",
+					"access": "freemium",
+					"license": "La librería es Apache-2.0",
+					"what": "Trazas y evaluación de aplicaciones con LLM. Necesita una cuenta, gratuita para empezar.",
+					"note": "Weights & Biases es de CoreWeave desde 2025 y su oferta se llama ahora CoreWeave Forge; Weave conserva el nombre."
+				},
+				{
+					"id": "arize-ax",
+					"name": "Arize AX",
+					"url": "https://arize.com",
+					"kind": "Plataforma",
+					"access": "freemium",
+					"license": "Privativa",
+					"what": "La versión de empresa de Arize: observabilidad y evaluación de LLM, agentes y modelos de machine learning, con plan gratuito."
+				},
+				{
+					"id": "galileo",
+					"name": "Splunk Agent Observability (antes Galileo)",
+					"url": "https://www.splunk.com/en_us/products/agent-observability.html",
+					"kind": "Plataforma",
+					"access": "freemium",
+					"license": "Privativa",
+					"what": "Evaluación, monitorización y barreras de seguridad para agentes, con modelos juez propios.",
+					"note": "Cisco compró Galileo en 2026 y la integró en Splunk con este nombre."
+				}
+			]
+		},
+		{
+			"id": "clouds",
+			"title": "Servicios de las grandes nubes",
+			"intro": "Si tu aplicación ya vive en una nube, su servicio de evaluación evita montar otra pieza. Pagas el uso de los modelos.",
+			"tools": [
+				{
+					"id": "bedrock",
+					"name": "Amazon Bedrock Evaluations",
+					"url": "https://aws.amazon.com/bedrock/evaluations/",
+					"kind": "Servicio en la nube",
+					"access": "cloud",
+					"license": "Privativa",
+					"what": "Evalúa modelos y RAG (con sus bases de conocimiento o con el tuyo) con un LLM juez, métricas automáticas o revisión humana. Para agentes, AWS tiene aparte AgentCore Evaluations."
+				},
+				{
+					"id": "vertex",
+					"name": "Gemini Enterprise Agent Platform Evals (antes Vertex AI)",
+					"url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes",
+					"kind": "Servicio en la nube",
+					"access": "cloud",
+					"license": "Privativa",
+					"what": "El servicio de evaluación de Google Cloud: modelos, prompts y agentes con métricas de juez y calculadas.",
+					"note": "Se llamaba Gen AI evaluation service, de Vertex AI; Google renombró Vertex AI en 2026."
+				}
+			]
+		}
+	]
+}

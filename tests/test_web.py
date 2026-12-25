@@ -124,3 +124,73 @@ def test_hyoka_has_an_image_and_a_dialogue_in_every_family():
         assert (WEB / "public" / image.lstrip("/")).is_file()
         assert hyoka["families"][family["id"]]["action"] in hyoka["animations"]
         assert dialogues["families"][family["id"]]["es"]
+
+
+# Donaciones (D-050): un validador bech32/bech32m propio (BIP-173 y BIP-350), independiente del de
+# la web, para que una errata en la dirección no pase aunque fallen los dos a la vez de otra forma.
+BECH32 = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+
+
+def _polymod(values: list[int]) -> int:
+    generator = [0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3]
+    chk = 1
+    for value in values:
+        top = chk >> 25
+        chk = (chk & 0x1FFFFFF) << 5 ^ value
+        for i in range(5):
+            chk ^= generator[i] if (top >> i) & 1 else 0
+    return chk
+
+
+def _is_donation_address(address: str) -> bool:
+    """Solo bc1q (SegWit v0) y bc1p (Taproot), en minúsculas y con la suma de control correcta."""
+    if address != address.lower() or not address.startswith("bc1") or len(address) > 90:
+        return False
+    if any(c not in BECH32 for c in address[3:]):
+        return False
+    data = [BECH32.index(c) for c in address[3:]]
+    if len(data) < 7 or data[0] > 1:
+        return False
+    hrp = [ord(c) >> 5 for c in "bc"] + [0] + [ord(c) & 31 for c in "bc"]
+    if _polymod(hrp + data) != (1 if data[0] == 0 else 0x2BC830A3):
+        return False
+    bits = len(data[1:-6]) * 5
+    size, padding = divmod(bits, 8)
+    if padding >= 5 or data[-7] & ((1 << padding) - 1):
+        return False
+    return size in ((20, 32) if data[0] == 0 else (32,))
+
+
+def test_donation_validator_follows_the_bitcoin_standards():
+    valid = [
+        "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+        "bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3",
+        "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0",
+    ]
+    invalid = [
+        "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5",  # suma de control
+        "BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4",  # mayúsculas
+        "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx",  # red de pruebas
+        "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqh2y7hd",  # bech32 en Taproot
+        "bc1zw508d6qejxtdg4y5r3zarvaryvaxxpcs",  # versión 2: válida, pero no la aceptamos
+        "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2",  # dirección antigua
+    ]
+    assert all(_is_donation_address(a) for a in valid)
+    assert not any(_is_donation_address(a) for a in invalid)
+
+
+def test_donation_address_is_valid_and_only_in_one_place():
+    """La dirección pública vive solo en donations.json; nunca una semilla ni una clave privada."""
+    donations = json.loads((WEB / "src/data/donations.json").read_text(encoding="utf-8"))
+    assert set(donations) == {"bitcoin", "verify"}
+    address, verify = donations["bitcoin"], donations["verify"]
+    if address is not None:
+        assert _is_donation_address(address), f"dirección de bitcoin no válida: {address}"
+    if verify is not None:
+        assert verify.startswith("https://")
+    assert (WEB / "src/content/docs/support.mdx").is_file()
+    candidate = re.compile(r"\bbc1[02-9ac-hj-np-z]{20,}\b")
+    for path in (WEB / "src").rglob("*"):
+        if path.is_file() and path.name != "donations.json":
+            found = candidate.findall(path.read_text(encoding="utf-8", errors="ignore"))
+            assert not found, f"{path.relative_to(ROOT)} tiene una dirección de bitcoin: {found}"
