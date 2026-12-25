@@ -16,6 +16,21 @@ export const INPUTS: Record<string, string> = {
 	scores: 'Puntuaciones',
 };
 
+// Qué es cada entrada, en palabras de quien evalúa (selector de métricas).
+export const INPUT_HINTS: Record<string, string> = {
+	question: 'Lo que preguntó el usuario.',
+	answer: 'Lo que respondió tu sistema.',
+	context: 'Los fragmentos que recuperó el buscador.',
+	reference: 'La respuesta correcta, escrita por una persona.',
+	history: 'Los mensajes anteriores de la conversación.',
+	tool_calls: 'Las herramientas que llamó el agente y con qué datos.',
+	latency: 'Cuánto tardó cada respuesta.',
+	feedback: 'Lo que valoró el usuario: me gusta, no me gusta…',
+	labels: 'La verdad de cada caso: qué era o qué fragmentos sirven.',
+	predictions: 'Lo que dijo el clasificador en cada caso.',
+	scores: 'Una puntuación por caso, antes de elegir el umbral.',
+};
+
 export const NEEDS: Record<string, string> = {
 	none: 'Nada: solo código',
 	llm: 'Un LLM juez',

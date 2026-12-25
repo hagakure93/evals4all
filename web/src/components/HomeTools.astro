@@ -1,10 +1,15 @@
 ---
-// Las tres páginas transversales (D-034). Llegan en la iteración 2f; hasta entonces se anuncian
-// sin enlace, con «Próximamente».
+// Las herramientas de la portada: el selector de métricas (D-088) y las tres páginas
+// transversales (D-034). Las que aún no existen se anuncian sin enlace, con «Próximamente».
 import { BADGES } from '../lib/labels';
 import TextBadge from './TextBadge.astro';
 
-const TOOLS = [
+const TOOLS: { name: string; tagline: string; href?: string }[] = [
+	{
+		name: 'Selector de métricas',
+		tagline: 'Marca lo que tienes de cada caso y mira qué métricas puedes calcular.',
+		href: '/metric-selector/',
+	},
 	{
 		name: 'Diagnóstico de un RAG',
 		tagline: 'A partir de un patrón de métricas, qué pieza falla y qué probar.',
@@ -22,14 +27,23 @@ const TOOLS = [
 
 <div class="e4a-grid not-content">
 	{
-		TOOLS.map((tool) => (
-			<div class="e4a-tile e4a-tile--soon">
-				<div class="e4a-tile__face">
-					<span class="e4a-tile__name">{tool.name}</span>
-					<span class="e4a-tile__tagline">{tool.tagline}</span>
-					<TextBadge variant="soon">{BADGES.soon}</TextBadge>
+		TOOLS.map((tool) =>
+			tool.href ? (
+				<div class="e4a-tile">
+					<a class="e4a-tile__face" href={tool.href}>
+						<span class="e4a-tile__name">{tool.name}</span>
+						<span class="e4a-tile__tagline">{tool.tagline}</span>
+					</a>
 				</div>
-			</div>
-		))
+			) : (
+				<div class="e4a-tile e4a-tile--soon">
+					<div class="e4a-tile__face">
+						<span class="e4a-tile__name">{tool.name}</span>
+						<span class="e4a-tile__tagline">{tool.tagline}</span>
+						<TextBadge variant="soon">{BADGES.soon}</TextBadge>
+					</div>
+				</div>
+			),
+		)
 	}
 </div>

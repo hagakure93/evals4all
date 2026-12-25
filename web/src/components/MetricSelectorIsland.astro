@@ -1,0 +1,53 @@
+---
+// Prepara los datos del selector de métricas (D-088) a partir del catálogo: solo las fichas
+// de métrica, con sus entradas y lo que necesitan. Las opciones salen de las propias fichas,
+// así que una entrada nueva en un YAML aparece sola en el selector.
+import { getCatalog } from '../lib/catalog';
+import { INPUT_HINTS, INPUTS, NEEDS } from '../lib/labels';
+import MetricSelector, { type SelectorMetric } from './interactive/MetricSelector';
+
+const catalog = await getCatalog();
+const metrics: SelectorMetric[] = catalog.flatMap((family) =>
+	family.sheets
+		.filter((sheet) => sheet.kind === 'metric')
+		.map((sheet) => ({
+			id: sheet.id,
+			name: sheet.name,
+			tagline: sheet.tagline,
+			href: sheet.href,
+			inputs: sheet.inputs,
+			needs: sheet.needs,
+			family: { number: family.number, label: family.label, color: family.color },
+		})),
+);
+
+// En el orden de INPUTS y NEEDS, solo las que usa alguna ficha.
+const usedInputs = new Set(metrics.flatMap((m) => m.inputs));
+const usedNeeds = new Set(metrics.flatMap((m) => m.needs));
+for (const key of usedInputs) if (!(key in INPUTS) || !(key in INPUT_HINTS)) throw new Error(`Selector: falta el nombre de la entrada «${key}»`);
+for (const key of usedNeeds) if (!(key in NEEDS)) throw new Error(`Selector: falta el nombre de «${key}»`);
+const inputs = Object.keys(INPUTS)
+	.filter((key) => usedInputs.has(key))
+	.map((key) => ({ key, label: INPUTS[key], hint: INPUT_HINTS[key] }));
+const needs = Object.keys(NEEDS)
+	.filter((key) => key !== 'none' && usedNeeds.has(key))
+	.map((key) => ({ key, label: NEEDS[key] }));
+
+// Textos de la pieza; el inglés y el chino llegan en la fase 2b (D-045).
+const text = {
+	haveTitle: '1. ¿Qué tienes de cada caso?',
+	canTitle: '2. ¿Qué puedes usar para calcular?',
+	canNote: 'Las métricas que solo necesitan código salen siempre.',
+	reset: 'Quitar todo',
+	empty: 'Marca lo que tienes para ver qué métricas puedes usar.',
+	none: 'Con eso todavía no sale ninguna métrica.',
+	ready: 'Puedes usar {n} métricas',
+	readyOne: 'Puedes usar 1 métrica',
+	almost: 'Con una pieza más, {n} métricas',
+	almostOne: 'Con una pieza más, 1 métrica',
+	missing: 'Te falta',
+	codeOnly: 'Solo código',
+};
+---
+
+<MetricSelector client:load metrics={metrics} inputs={inputs} needs={needs} initial={['question', 'answer']} text={text} />
