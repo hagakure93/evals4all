@@ -1,0 +1,231 @@
+---
+// Animación de leer las métricas RAG juntas: para cada respuesta se encienden las luces de las
+// métricas y el árbol de diagnóstico baja hasta su hoja. Los tres casos de cerca de la ficha,
+// con sus métricas del laboratorio (D-048; juicios simulados). El árbol es el de la ficha.
+import { getResult } from '../../lib/results';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const v = (key: string) => Number(getResult('reading_metrics', key));
+const num = (value: number) => new Intl.NumberFormat('es', { maximumFractionDigits: 2 }).format(value);
+
+// Las tres preguntas del árbol, en orden, y su hoja si la respuesta es «sí».
+const TREE = [
+	{ key: 'f', label: '¿Faithfulness < 1?', alarm: (x: number) => x < 1, leaf: 'invents' },
+	{ key: 'cr', label: '¿Context Recall < 1?', alarm: (x: number) => x < 1, leaf: 'missing' },
+	{ key: 'ns', label: '¿Noise Sensitivity > 0?', alarm: (x: number) => x > 0, leaf: 'noise' },
+];
+const LEAVES: Record<string, { text: string; where: string }> = {
+	invents: { text: 'Dice lo que el contexto no dice', where: 'generación' },
+	missing: { text: 'Al contexto le falta información', where: 'recuperación' },
+	noise: { text: 'Repite un fragmento que confunde', where: 'recuperación' },
+	short: { text: 'Tenía todo, pero se queda corta', where: 'generación' },
+};
+const CASES = [
+	{ id: 'q13.v1', what: 'da la cuota del folleto de 2025' },
+	{ id: 'q14.v1', what: 'olvida el límite de 10.000 €' },
+	{ id: 'q03.v1', what: 'da el tipo con todas las bonificaciones' },
+].map((c) => {
+	const values = { fc: v(`${c.id}.fc`), f: v(`${c.id}.f`), cr: v(`${c.id}.cr`), ns: v(`${c.id}.ns`) };
+	const stop = TREE.findIndex((q) => q.alarm(values[q.key as 'f' | 'cr' | 'ns']));
+	const asked = stop < 0 ? TREE.length : stop + 1;
+	return { ...c, values, asked, leaf: stop < 0 ? 'short' : TREE[stop].leaf };
+});
+const leafText = (c: (typeof CASES)[number]) => `${LEAVES[c.leaf].text.toLowerCase()}: ${LEAVES[c.leaf].where}`;
+const [a, b, c] = CASES;
+const steps = [
+	`${a.id} ${a.what}. Factual Correctness (${num(a.values.fc)}) dice que está mal, pero no dónde. El árbol: es fiel (F ${num(a.values.f)}), el contexto tenía lo necesario (CR ${num(a.values.cr)}) y Noise Sensitivity es ${num(a.values.ns)}. Hoja: ${leafText(a)}.`,
+	`${b.id} ${b.what}. FC ${num(b.values.fc)}. Es fiel, el contexto está completo y no hay ruido: el árbol baja hasta la última hoja. ${leafText(b).charAt(0).toUpperCase() + leafText(b).slice(1)}.`,
+	`${c.id} ${c.what}. FC ${num(c.values.fc)}. Es fiel, pero Context Recall es ${num(c.values.cr)}: al contexto le faltaba un fragmento. El árbol se para en la primera alarma: ${LEAVES[c.leaf].where}.`,
+];
+
+const LIGHTS = [
+	{ key: 'fc', name: 'Factual Correctness', alarm: (x: number) => x < 1 },
+	{ key: 'f', name: 'Faithfulness', alarm: TREE[0].alarm },
+	{ key: 'cr', name: 'Context Recall', alarm: TREE[1].alarm },
+	{ key: 'ns', name: 'Noise Sensitivity', alarm: TREE[2].alarm },
+];
+const view = CASES.map((cs) => ({
+	id: cs.id,
+	asked: cs.asked,
+	leaf: cs.leaf,
+	lights: LIGHTS.map((l) => ({ value: num(cs.values[l.key as 'fc' | 'f' | 'cr' | 'ns']), alarm: l.alarm(cs.values[l.key as 'fc' | 'f' | 'cr' | 'ns']) })),
+}));
+const NODE_X = 300;
+const nodeY = (i: number) => 52 + i * 62;
+const LEAF_KEYS = ['invents', 'missing', 'noise', 'short'];
+const leafPos = (key: string) => (key === 'short' ? { x: NODE_X, y: nodeY(3) } : { x: 500, y: nodeY(LEAF_KEYS.indexOf(key)) });
+const last = view.at(-1)!;
+---
+
+<AnimationFrame
+	id="reading-metrics"
+	family="rag"
+	title="Animación: las luces de cada métrica se encienden y el árbol de diagnóstico baja hasta su hoja"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 290" aria-hidden="true" data-view={JSON.stringify(view)}>
+		<text x="20" y="34" class="rm-head rm-case">{last.id}</text>
+		{
+			LIGHTS.map((l, i) => (
+				<g class="rm-light" data-index={i}>
+					<circle cx="30" cy={70 + i * 40} r="9" class:list={['rm-lamp', last.lights[i].alarm ? 'rm-lamp--alarm' : 'rm-lamp--ok', { 'rm-lamp--off': i > last.asked }]} />
+					<text x="48" y={67 + i * 40} class="rm-name">
+						{l.name}
+					</text>
+					<text x="48" y={83 + i * 40} class="rm-value">
+						{i > last.asked ? 'no se mira' : last.lights[i].value}
+					</text>
+				</g>
+			))
+		}
+		<line x1="18" y1="95" x2="200" y2="95" class="rm-sep" />
+
+		{
+			TREE.map((q, i) => (
+				<g class="rm-node" data-index={i}>
+					<rect x={NODE_X - 90} y={nodeY(i) - 18} width="180" height="36" rx="18" class:list={['rm-box', { 'rm-box--on': i < last.asked }]} />
+					<text x={NODE_X} y={nodeY(i) + 5} class="rm-q" text-anchor="middle">
+						{q.label}
+					</text>
+					<line x1={NODE_X + 90} y1={nodeY(i)} x2="420" y2={nodeY(i)} class="rm-edge" />
+					<text x="404" y={nodeY(i) - 6} class="rm-note" text-anchor="middle">
+						sí
+					</text>
+					<line x1={NODE_X} y1={nodeY(i) + 18} x2={NODE_X} y2={nodeY(i + 1) - 18} class="rm-edge" />
+					<text x={NODE_X + 8} y={nodeY(i) + 36} class="rm-note">
+						no
+					</text>
+				</g>
+			))
+		}
+		{
+			LEAF_KEYS.map((key) => (
+				<g class:list={['rm-leaf', { 'rm-leaf--on': key === last.leaf }]} data-leaf={key}>
+					<rect x={leafPos(key).x - (key === 'short' ? 105 : 80)} y={leafPos(key).y - 22} width={key === 'short' ? 210 : 200} height="44" rx="6" class="rm-leaf-box" />
+					<text x={leafPos(key).x + (key === 'short' ? 0 : 20)} y={leafPos(key).y - 3} class="rm-leaf-text" text-anchor="middle">
+						{LEAVES[key].text}
+					</text>
+					<text x={leafPos(key).x + (key === 'short' ? 0 : 20)} y={leafPos(key).y + 14} class="rm-leaf-where" text-anchor="middle">
+						{LEAVES[key].where}
+					</text>
+				</g>
+			))
+		}
+	</svg>
+</AnimationFrame>
+
+<style>
+	.rm-head {
+		fill: var(--e4a-ink);
+		font-size: 17px;
+		font-weight: 700;
+		font-family: var(--sl-font-mono, monospace);
+	}
+	.rm-name {
+		fill: var(--e4a-ink);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.rm-value,
+	.rm-note {
+		fill: var(--e4a-muted);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	.rm-sep {
+		stroke: var(--e4a-line);
+		stroke-dasharray: 3 3;
+	}
+	.rm-lamp--ok {
+		fill: var(--e4a-ok);
+	}
+	.rm-lamp--alarm {
+		fill: var(--e4a-pos);
+	}
+	.rm-lamp--off {
+		fill: var(--e4a-line);
+	}
+	.rm-box {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+		stroke-width: 1.5;
+	}
+	.rm-box--on {
+		stroke: var(--e4a-mark);
+		stroke-width: 3;
+	}
+	.rm-q {
+		fill: var(--e4a-ink);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.rm-edge {
+		stroke: var(--e4a-line);
+		stroke-width: 1.5;
+	}
+	.rm-leaf-box {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+		stroke-dasharray: 4 3;
+	}
+	.rm-leaf-text {
+		fill: var(--e4a-muted);
+		font-size: 12px;
+		font-weight: 700;
+	}
+	.rm-leaf-where {
+		fill: var(--e4a-muted);
+		font-size: 12px;
+	}
+	.rm-leaf--on .rm-leaf-box {
+		fill: var(--e4a-mark);
+		stroke: var(--e4a-mark);
+		stroke-dasharray: none;
+	}
+	.rm-leaf--on .rm-leaf-text,
+	.rm-leaf--on .rm-leaf-where {
+		fill: #fff;
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	type View = { id: string; asked: number; leaf: string; lights: { value: string; alarm: boolean }[] };
+
+	registerAnimation('reading-metrics', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const view: View[] = JSON.parse(svg.dataset.view!);
+		const caseName = svg.querySelector('.rm-case')!;
+		const lights = [...svg.querySelectorAll('.rm-light')];
+		const boxes = [...svg.querySelectorAll('.rm-box')];
+		const leaves = [...svg.querySelectorAll<SVGGElement>('.rm-leaf')];
+
+		// Qué respuesta se mira y hasta dónde ha bajado: 0 = nada, 1 = FC, 2… = preguntas del árbol, la última = hoja.
+		const state = { c: 0, k: 0 };
+		const draw = () => {
+			const cs = view[Math.round(state.c)];
+			const k = Math.round(state.k);
+			caseName.textContent = cs.id;
+			lights.forEach((light, i) => {
+				const lamp = light.querySelector('circle')!;
+				const shown = i === 0 ? k >= 1 : i <= cs.asked && k >= i + 1;
+				lamp.setAttribute('class', `rm-lamp ${shown ? (cs.lights[i].alarm ? 'rm-lamp--alarm' : 'rm-lamp--ok') : 'rm-lamp--off'}`);
+				light.querySelectorAll('text')[1].textContent = shown ? cs.lights[i].value : i > cs.asked && k > cs.asked + 1 ? 'no se mira' : '';
+			});
+			boxes.forEach((box, i) => box.classList.toggle('rm-box--on', i < cs.asked && k >= i + 2));
+			leaves.forEach((leaf) => leaf.classList.toggle('rm-leaf--on', leaf.dataset.leaf === cs.leaf && k >= cs.asked + 2));
+		};
+
+		const tl = gsap.timeline();
+		view.forEach((cs, i) => {
+			const end = cs.asked + 2;
+			tl.addLabel(`paso-${i + 1}`)
+				.to(state, { c: i, k: 0, duration: 0.01, onUpdate: draw })
+				.to({}, { duration: 0.6 })
+				.to(state, { k: end, duration: end * 0.8, ease: `steps(${end})`, onUpdate: draw })
+				.to({}, { duration: 3 });
+		});
+		return tl;
+	});
+</script>

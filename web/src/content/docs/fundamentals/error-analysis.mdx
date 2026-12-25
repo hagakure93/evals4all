@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import ErrorAnalysisAnimation from '../../../components/animations/ErrorAnalysis.astro';
 
 export const R = (props) => <Result metric="error_analysis" digits={0} {...props} />;
 
@@ -18,7 +19,7 @@ Un porcentaje de aciertos dice **cuánto** falla un sistema, pero no **por qué*
 
 Es lo que hace un médico: antes de pedir análisis, escucha los síntomas. Si pidiera todas las pruebas a todos los pacientes, gastaría mucho y seguiría sin diagnóstico.
 
-{/* TODO animación (fase 2): tarjetas de fallos que se van agrupando en montones, cada montón con su nombre. */}
+<ErrorAnalysisAnimation />
 
 ## Cómo se hace
 

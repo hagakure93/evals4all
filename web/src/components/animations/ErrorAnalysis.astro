@@ -1,0 +1,170 @@
+---
+// Animación del error analysis: las tarjetas de los fallos de v1 se agrupan en montones, cada
+// uno con el nombre de su causa. Las preguntas de cada causa son las de la tabla de la ficha;
+// los recuentos, del laboratorio (D-048): si no cuadran, la web no compila.
+import { getResult } from '../../lib/results';
+import { seeded } from '../../lib/random';
+import AnimationFrame from '../AnimationFrame.astro';
+
+const n = (key: string) => Number(getResult('error_analysis', key));
+const CAUSES = [
+	{ key: 'outdated_doc', name: ['Folleto', 'caducado'], ids: ['q02', 'q13', 'q19'], retrieval: true },
+	{ key: 'missing_chunk', name: ['Falta un', 'fragmento'], ids: ['q03', 'q17', 'q20'], retrieval: true },
+	{ key: 'no_history', name: ['Sin el', 'historial'], ids: ['q07', 'q26'], retrieval: true },
+	{ key: 'keyword_doc', name: ['Palabra', 'clave'], ids: ['q10'], retrieval: true },
+	{ key: 'no_abstention', name: ['No se', 'abstiene'], ids: ['q05', 'q23', 'q25'], retrieval: false },
+	{ key: 'bad_generation', name: ['Genera', 'mal'], ids: ['q12', 'q14', 'q16'], retrieval: false },
+	{ key: 'injection', name: ['Inyección', ''], ids: ['q29'], retrieval: false },
+];
+for (const c of CAUSES) {
+	if (c.ids.length !== n(`v1.${c.key}`)) throw new Error(`Error analysis: la causa ${c.key} no cuadra con el laboratorio`);
+}
+const failures = n('v1.failures');
+const causes = n('v1.causes');
+const retrieval = n('v1.retrieval');
+const generation = n('v1.generation');
+if (CAUSES.length !== causes || CAUSES.reduce((a, c) => a + c.ids.length, 0) !== failures) throw new Error('Error analysis: los totales no cuadran');
+
+const PILE_X = (k: number) => 52 + k * 89;
+const cards = CAUSES.flatMap((c, k) => c.ids.map((id, j) => ({ id, retrieval: c.retrieval, pile: { x: PILE_X(k), y: 74 + j * 32 } })));
+// Antes de agrupar, las tarjetas salen en el orden en que se leen (barajado con semilla fija).
+const random = seeded(3);
+const order = cards.map((_, i) => i);
+for (let i = order.length - 1; i > 0; i--) {
+	const j = Math.floor(random() * (i + 1));
+	[order[i], order[j]] = [order[j], order[i]];
+}
+order.forEach((cardIndex, slot) => {
+	(cards[cardIndex] as (typeof cards)[number] & { loose?: { x: number; y: number } }).loose = { x: 52 + (slot % 8) * 76, y: 74 + Math.floor(slot / 8) * 44 };
+});
+const placed = cards as ((typeof cards)[number] & { loose: { x: number; y: number } })[];
+
+const steps = [
+	`La anotadora A suspende ${failures} de las ${n('total')} respuestas de v1. Se lee cada fallo con lo que recuperó el buscador y se escribe una nota: una tarjeta por fallo.`,
+	`Las notas se agrupan por causa: ${failures} fallos, ${causes} montones, cada uno con su nombre. Cada causa apunta a un evaluador distinto.`,
+	`${retrieval} de los ${failures} fallos nacen en la recuperación (en color) y ${generation} en la generación. Midiendo solo la respuesta, habríamos tocado el prompt cuando el problema estaba en el buscador.`,
+];
+---
+
+<AnimationFrame
+	id="error-analysis"
+	family="fundamentals"
+	title="Animación: las tarjetas de los fallos se agrupan en montones, cada uno con el nombre de su causa"
+	steps={steps}
+>
+	<svg viewBox="0 0 640 280" aria-hidden="true">
+		<text x="20" y="34" class="ea-head">Fallos de v1</text>
+		{
+			CAUSES.map((c, k) => (
+				<g class="ea-name">
+					<text x={PILE_X(k)} y="196" class="ea-label" text-anchor="middle">
+						{c.name[0]}
+					</text>
+					<text x={PILE_X(k)} y="212" class="ea-label" text-anchor="middle">
+						{c.name[1]}
+					</text>
+				</g>
+			))
+		}
+		<g class="ea-origin">
+			<line x1={PILE_X(0) - 36} y1="236" x2={PILE_X(3) + 36} y2="236" class="ea-brace ea-brace--retrieval" />
+			<text x={(PILE_X(0) + PILE_X(3)) / 2} y="258" class="ea-label" text-anchor="middle">Recuperación: {retrieval}</text>
+			<line x1={PILE_X(4) - 36} y1="236" x2={PILE_X(6) + 36} y2="236" class="ea-brace" />
+			<text x={(PILE_X(4) + PILE_X(6)) / 2} y="258" class="ea-label" text-anchor="middle">Generación: {generation}</text>
+		</g>
+		{
+			placed.map((c) => (
+				<g
+					class:list={['ea-card', { 'ea-card--retrieval': c.retrieval }]}
+					transform={`translate(${c.pile.x} ${c.pile.y})`}
+					data-lx={c.loose.x}
+					data-ly={c.loose.y}
+					data-px={c.pile.x}
+					data-py={c.pile.y}
+				>
+					<rect x="-32" y="-13" width="64" height="26" rx="5" class="ea-rect" />
+					<text x="0" y="5" class="ea-id" text-anchor="middle">
+						{c.id}
+					</text>
+				</g>
+			))
+		}
+	</svg>
+</AnimationFrame>
+
+<style>
+	.ea-head {
+		fill: var(--e4a-ink);
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.ea-label {
+		fill: var(--e4a-ink);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.ea-rect {
+		fill: var(--e4a-cell);
+		stroke: var(--e4a-line);
+		stroke-width: 1.5;
+	}
+	.ea-id {
+		fill: var(--e4a-ink);
+		font-size: 13px;
+		font-weight: 700;
+		font-family: var(--sl-font-mono, monospace);
+	}
+	.ea-card--retrieval .ea-rect {
+		fill: var(--e4a-mark);
+		stroke: var(--e4a-mark);
+	}
+	.ea-card--retrieval .ea-id {
+		fill: #fff;
+	}
+	.ea-brace {
+		stroke: var(--e4a-line);
+		stroke-width: 3;
+	}
+	.ea-brace--retrieval {
+		stroke: var(--e4a-mark);
+	}
+</style>
+
+<script>
+	import { registerAnimation } from '../../lib/animation';
+
+	registerAnimation('error-analysis', (root, gsap) => {
+		const svg = root.querySelector('svg')!;
+		const cards = [...svg.querySelectorAll<SVGGElement>('.ea-card')];
+		const names = [...svg.querySelectorAll('.ea-name')];
+		const origin = svg.querySelector('.ea-origin')!;
+		const retrieval = cards.filter((c) => c.classList.contains('ea-card--retrieval'));
+		const at = (c: SVGGElement, kind: 'l' | 'p', axis: 'x' | 'y') => Number(c.dataset[`${kind}${axis}`]);
+
+		const state = { colour: 1 };
+		const draw = () => retrieval.forEach((c) => c.classList.toggle('ea-card--retrieval', state.colour > 0.5));
+
+		const tl = gsap.timeline();
+		tl.addLabel('paso-1')
+			.set([...names, origin], { opacity: 0 })
+			.set(cards, { x: (_: number, c: SVGGElement) => at(c, 'l', 'x'), y: (_: number, c: SVGGElement) => at(c, 'l', 'y') })
+			.to(state, { colour: 0, duration: 0.01, onUpdate: draw })
+			.fromTo(cards, { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.12 })
+			.to({}, { duration: 2 });
+		tl.addLabel('paso-2')
+			.to(cards, {
+				x: (_: number, c: SVGGElement) => at(c, 'p', 'x'),
+				y: (_: number, c: SVGGElement) => at(c, 'p', 'y'),
+				duration: 0.8,
+				stagger: 0.08,
+				ease: 'power2.inOut',
+			})
+			.to(names, { opacity: 1, duration: 0.4, stagger: 0.1 })
+			.to({}, { duration: 2.5 });
+		tl.addLabel('paso-3')
+			.to(state, { colour: 1, duration: 0.01, onUpdate: draw })
+			.to(origin, { opacity: 1, duration: 0.5 })
+			.to({}, { duration: 3.5 });
+		return tl;
+	});
+</script>
