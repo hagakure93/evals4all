@@ -6,7 +6,8 @@
 //   <MetricCard id="bleu" />
 //
 // Lleva el color de la familia, las entradas como insignias de texto y, abajo, «Resultado
-// simulado» (si el juez LLM está simulado) y «Abrir en Colab» (D-068).
+// simulado» (si el juez LLM está simulado) y «Abrir en Colab» (D-068). Encima, la ilustración de
+// la ficha, si la tiene (2g).
 import { getEntry } from 'astro:content';
 
 import families from '../data/families.json';
@@ -19,6 +20,7 @@ import {
 	pick as pickText,
 	UNDERLYING,
 } from '../lib/labels';
+import { ILLUSTRATIONS } from '../lib/illustrations';
 import TextBadge from './TextBadge.astro';
 
 interface Props {
@@ -62,6 +64,11 @@ const whatLabel = sheet.kind === 'concept' ? 'Qué es' : 'Qué mide';
 const familyNumber = family.id.slice(0, 2);
 ---
 
+{
+	ILLUSTRATIONS[id] && (
+		<figure class="e4a-ill not-content" style={`--e4a-family: ${family.color}`} set:html={ILLUSTRATIONS[id]} />
+	)
+}
 <section class="e4a-card not-content" aria-label="Tarjeta resumen" style={`--e4a-family: ${family.color}`}>
 	<p class="e4a-card__family">
 		<a href={`/${family.slug}/`}>{familyNumber} · {family.label.es}</a>

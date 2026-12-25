@@ -194,3 +194,20 @@ def test_donation_address_is_valid_and_only_in_one_place():
         if path.is_file() and path.name != "donations.json":
             found = candidate.findall(path.read_text(encoding="utf-8", errors="ignore"))
             assert not found, f"{path.relative_to(ROOT)} tiene una dirección de bitcoin: {found}"
+
+
+def test_illustrations_follow_the_style_guide():
+    """2g, D-013: un SVG por ficha, sin texto incrustado, sin colores ni enlaces externos."""
+    folder = WEB / "src/illustrations"
+    for path in sorted(folder.glob("*.svg")):
+        svg = path.read_text(encoding="utf-8")
+        assert path.stem in all_metric_ids(), f"{path.name}: no hay metrics/{path.stem}.yaml"
+        assert svg.startswith("<svg ") and 'viewBox="0 0 480 300"' in svg, path.name
+        assert 'aria-hidden="true"' in svg, f"{path.name}: tiene que ser decorativa"
+        assert "<text" not in svg, f"{path.name}: sin texto incrustado"
+        assert not re.search(r"(?<!href=\")#[0-9a-fA-F]{3,6}\b|rgb\(|fill=|stroke=|style=", svg), (
+            f"{path.name}: los colores van en componentes.css, no en el SVG"
+        )
+        assert not re.search(r"https?://(?!www\.w3\.org/2000/svg)", svg), path.name
+        for anchor in re.findall(r'id="([^"]+)"', svg):
+            assert anchor.startswith("e4a-ill-"), f"{path.name}: el id «{anchor}» necesita prefijo"
