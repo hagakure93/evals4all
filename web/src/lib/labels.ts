@@ -46,7 +46,6 @@ export const UNDERLYING: Record<string, string> = {
 	accuracy: 'exactitud (accuracy)',
 };
 
-// Textos de las insignias (D-068): son texto, nunca emojis.
 // Tipos de respuesta del dataset (golden.jsonl → answers), para las piezas interactivas.
 export const VARIANTS: Record<string, string> = {
 	good: 'Buena',
@@ -59,6 +58,7 @@ export const VARIANTS: Record<string, string> = {
 	abstention: 'Abstención',
 };
 
+// Textos de las insignias (D-068): son texto, nunca emojis.
 export const BADGES = {
 	simulated: 'Resultado simulado',
 	simulatedTitle:

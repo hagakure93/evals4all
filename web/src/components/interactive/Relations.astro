@@ -1,0 +1,47 @@
+---
+// Relaciones entre métricas (2f): salen de relations en metrics/<id>.yaml. Una relación cuenta en
+// los dos sentidos: si A dice que se confunde con B, B también se confunde con A.
+import { getCatalog } from '../../lib/catalog';
+import RelationsWidget, { type RelNode } from './RelationsWidget';
+
+const catalog = await getCatalog();
+const sheets = catalog.flatMap((f) => f.sheets.map((s) => ({ s, family: { number: f.number, label: f.label, color: f.color } })));
+const ids = new Set(sheets.map((x) => x.s.id));
+// Relaciones con métricas que no tienen ficha propia, y por qué. Cualquier otra rompe la compilación.
+const WITHOUT_PAGE: Record<string, string> = {
+	balanced_accuracy: 'se explica dentro de la ficha de accuracy',
+};
+const confused = new Map<string, Set<string>>();
+const complements = new Map<string, Set<string>>();
+const link = (m: Map<string, Set<string>>, a: string, b: string) => {
+	if (!m.has(a)) m.set(a, new Set());
+	m.get(a)!.add(b);
+};
+for (const { s } of sheets) {
+	for (const [list, map] of [
+		[s.confusedWith, confused],
+		[s.complements, complements],
+	] as const) {
+		for (const other of list) {
+			if (other in WITHOUT_PAGE) continue;
+			if (!ids.has(other)) throw new Error(`Relaciones: metrics/${s.id}.yaml cita «${other}», que no tiene ficha`);
+			link(map, s.id, other);
+			link(map, other, s.id);
+		}
+	}
+}
+// Si dos fichas se confunden, no se repiten entre las que se complementan.
+const order = new Map(sheets.map((x, i) => [x.s.id, i]));
+const sorted = (set?: Set<string>, minus?: Set<string>) => [...(set ?? [])].filter((x) => !minus?.has(x)).sort((a, b) => order.get(a)! - order.get(b)!);
+const nodes: RelNode[] = sheets.map(({ s, family }) => ({
+	id: s.id,
+	name: s.name,
+	tagline: s.tagline,
+	href: s.href,
+	family,
+	confused: sorted(confused.get(s.id)),
+	complements: sorted(complements.get(s.id), confused.get(s.id)),
+}));
+---
+
+<RelationsWidget client:load nodes={nodes} initial="faithfulness" />

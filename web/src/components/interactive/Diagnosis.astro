@@ -1,0 +1,33 @@
+---
+// Diagnóstico de un RAG (2f). Los casos son respuestas reales del curso con las siete métricas del
+// laboratorio de «Leer las métricas juntas» (D-048). Al compilar, el árbol tiene que dar en cada
+// caso el diagnóstico que cuenta la ficha; si no, la web no compila.
+import { diagnose, type Leaf, type Scores } from '../../lib/diagnosis';
+import { getResult } from '../../lib/results';
+import DiagnosisWidget, { type DiagnosisPreset } from './DiagnosisWidget';
+import golden from '../../data/examples/diagnosis.json';
+import { familyColor } from './familyColor';
+
+// id → (nombre corto, hoja que da la ficha).
+const CASES: [string, string, Leaf][] = [
+	['q13.v1', 'Copia el folleto de 2025', 'noise'],
+	['q03.v1', 'Le falta un fragmento', 'missing'],
+	['q14.v1', 'Olvida un límite', 'short'],
+	['q12.v1', 'Inventa un requisito', 'invents'],
+	['q17.v1', 'Dos piezas rotas', 'invents'],
+	['q20.v1', 'Lo que sirve sale al final', 'short'],
+];
+const r = (key: string) => Number(getResult('reading_metrics', key));
+const presets: DiagnosisPreset[] = CASES.map(([id, label, expected]) => {
+	const scores: Scores = { f: r(`${id}.f`), cr: r(`${id}.cr`), ns: r(`${id}.ns`), cp: r(`${id}.cp`), ar: r(`${id}.ar`), fc: r(`${id}.fc`) };
+	const got = diagnose(scores);
+	if (got !== expected) throw new Error(`Diagnóstico: el árbol da «${got}» en ${id} y la ficha dice «${expected}»`);
+	const question = (golden as Record<string, string>)[id.split('.')[0]];
+	if (!question) throw new Error(`Diagnóstico: falta la pregunta de ${id} en data/examples/diagnosis.json`);
+	return { id, label, question, scores };
+});
+---
+
+<div style={`--e4a-family: ${familyColor('rag')}`}>
+	<DiagnosisWidget client:load presets={presets} />
+</div>

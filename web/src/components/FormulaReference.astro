@@ -1,0 +1,73 @@
+---
+// Referencia de fórmulas (D-034): todas las fórmulas de las fichas de métrica, por familias.
+// Sale de metrics/<id>.yaml (campo formula), así que una ficha nueva aparece sola.
+import { getCatalog } from '../lib/catalog';
+import { label, UNDERLYING } from '../lib/labels';
+
+const families = (await getCatalog()).map((family) => ({ ...family, sheets: family.sheets.filter((s) => s.kind === 'metric') })).filter((f) => f.sheets.length);
+for (const f of families) for (const s of f.sheets) if (!s.formula) throw new Error(`Referencia de fórmulas: metrics/${s.id}.yaml no tiene fórmula`);
+
+const num = (v: number) => new Intl.NumberFormat('es').format(v);
+const range = (r?: [number | null, number | null]) => {
+	if (!r) return undefined;
+	const [lo, hi] = r;
+	if (lo === null && hi === null) return 'sin límites';
+	if (hi === null) return `desde ${num(lo!)}`;
+	if (lo === null) return `hasta ${num(hi)}`;
+	return `de ${num(lo)} a ${num(hi)}`;
+};
+// « · » separa fórmulas, pero también es el signo de multiplicar: solo empieza línea nueva el
+// trozo que trae su propio «=» (p. ej. «recall = …»).
+const lines = (formula: string) =>
+	formula.split(' · ').reduce<string[]>((out, part) => {
+		if (out.length && !part.includes('=')) out[out.length - 1] += ` · ${part}`;
+		else out.push(part.trim());
+		return out;
+	}, []);
+---
+
+<nav class="e4a-formulas__index not-content" aria-label="Familias">
+	{
+		families.map((f) => (
+			<a href={`#familia-${f.slug}`} style={`--e4a-family: ${f.color}`}>
+				{f.number} · {f.label}
+			</a>
+		))
+	}
+</nav>
+
+{
+	families.map((f) => (
+		<section class="e4a-formulas__family" style={`--e4a-family: ${f.color}`}>
+			<h2 id={`familia-${f.slug}`}>
+				{f.number} · {f.label}
+			</h2>
+			<dl class="e4a-formulas not-content">
+				{f.sheets.map((s) => (
+					<div class="e4a-formulas__item" id={s.id}>
+						<dt>
+							<a href={s.href}>{s.name}</a>
+						</dt>
+						<dd>
+							<code class="e4a-formulas__formula">
+								{lines(s.formula!).map((l) => (
+									<span>{l}</span>
+								))}
+							</code>
+							<span class="e4a-formulas__meta">
+								{[
+									range(s.range),
+									s.higherIsBetter === undefined ? undefined : s.higherIsBetter ? 'más alto, mejor' : 'más bajo, mejor',
+									s.underlying ? `en el fondo, ${label(UNDERLYING, s.underlying)}` : undefined,
+									s.referenceFree ? 'sin referencia' : undefined,
+								]
+									.filter(Boolean)
+									.join(' · ')}
+							</span>
+						</dd>
+					</div>
+				))}
+			</dl>
+		</section>
+	))
+}

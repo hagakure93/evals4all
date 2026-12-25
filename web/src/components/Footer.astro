@@ -1,7 +1,8 @@
 ---
 // Pie de página: el de Starlight (errata, paginación) y debajo la autoría y las licencias
-// (D-041, D-050). El enlace «Apoyar el proyecto» llega con su página, en la iteración 2f.
+// (D-041, D-050). El enlace «Apoyar el proyecto» solo aparece cuando hay dirección de donaciones.
 import Default from '@astrojs/starlight/components/Footer.astro';
+import donations from '../data/donations.json';
 
 const REPOSITORY = 'https://github.com/hagakure93/evals4all';
 ---
@@ -10,6 +11,12 @@ const REPOSITORY = 'https://github.com/hagakure93/evals4all';
 <div class="e4a-footer print:hidden">
 	<p>
 		<strong>Evals4all</strong> es un proyecto personal y gratuito de <strong>Hagakure</strong>.
+		{donations.bitcoin && (
+			<>
+				{' · '}
+				<a href="/support/">Apoyar el proyecto</a>
+			</>
+		)}
 	</p>
 	<p>
 		Código bajo <a href={`${REPOSITORY}/blob/main/LICENSE`} rel="noopener">PolyForm Noncommercial 1.0.0</a>{' · '}Textos, datos, ilustraciones y Hyōka bajo <a href={`${REPOSITORY}/blob/main/LICENSE-CONTENT`} rel="noopener">CC BY-NC-SA 4.0</a>
