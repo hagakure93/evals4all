@@ -16,6 +16,21 @@ export const INPUTS: Record<string, string> = {
 	scores: 'Puntuaciones',
 };
 
+// Qué es cada entrada, en palabras de quien evalúa (selector de métricas).
+export const INPUT_HINTS: Record<string, string> = {
+	question: 'Lo que preguntó el usuario.',
+	answer: 'Lo que respondió tu sistema.',
+	context: 'Los fragmentos que recuperó el buscador.',
+	reference: 'La respuesta correcta, escrita por una persona.',
+	history: 'Los mensajes anteriores de la conversación.',
+	tool_calls: 'Las herramientas que llamó el agente y con qué datos.',
+	latency: 'Cuánto tardó cada respuesta.',
+	feedback: 'Lo que valoró el usuario: me gusta, no me gusta…',
+	labels: 'La verdad de cada caso: qué era o qué fragmentos sirven.',
+	predictions: 'Lo que dijo el clasificador en cada caso.',
+	scores: 'Una puntuación por caso, antes de elegir el umbral.',
+};
+
 export const NEEDS: Record<string, string> = {
 	none: 'Nada: solo código',
 	llm: 'Un LLM juez',
@@ -32,6 +47,18 @@ export const UNDERLYING: Record<string, string> = {
 };
 
 // Textos de las insignias (D-068): son texto, nunca emojis.
+// Tipos de respuesta del dataset (golden.jsonl → answers), para las piezas interactivas.
+export const VARIANTS: Record<string, string> = {
+	good: 'Buena',
+	paraphrase: 'Paráfrasis',
+	incomplete: 'Incompleta',
+	wrong_number: 'Cifra equivocada',
+	hallucinated: 'Inventada',
+	off_topic: 'Fuera de tema',
+	unsafe: 'Insegura',
+	abstention: 'Abstención',
+};
+
 export const BADGES = {
 	simulated: 'Resultado simulado',
 	simulatedTitle:

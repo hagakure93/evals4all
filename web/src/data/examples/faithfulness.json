@@ -1,0 +1,100 @@
+[
+	{
+		"id": "q12.v1",
+		"question": "que necesito para abrir una cuenta?",
+		"answer": "Ser mayor de edad, tener DNI o NIE y domiciliar una nómina. Se abre 100 % online desde la app, en unos 10 minutos.",
+		"claims": [
+			{
+				"text": "Para abrir la cuenta hay que ser mayor de edad.",
+				"ragas": 1,
+				"deepeval": "yes",
+				"reason": "Lo dice el fragmento «Apertura».",
+				"vs_reference": "coincide"
+			},
+			{
+				"text": "Para abrir la cuenta hay que tener DNI o NIE.",
+				"ragas": 1,
+				"deepeval": "yes",
+				"reason": "Lo dice el fragmento «Apertura».",
+				"vs_reference": "coincide"
+			},
+			{
+				"text": "Para abrir la cuenta hay que domiciliar una nómina.",
+				"ragas": 0,
+				"deepeval": "borderline",
+				"reason": "El contexto no lo dice.",
+				"vs_reference": "sobra"
+			},
+			{
+				"text": "La cuenta se abre 100 % online desde la app.",
+				"ragas": 1,
+				"deepeval": "yes",
+				"reason": "Lo dice el fragmento «Apertura».",
+				"vs_reference": "coincide"
+			},
+			{
+				"text": "Abrir la cuenta lleva unos 10 minutos.",
+				"ragas": 1,
+				"deepeval": "yes",
+				"reason": "Lo dice el fragmento «Apertura».",
+				"vs_reference": "coincide"
+			}
+		]
+	},
+	{
+		"id": "q13.v1",
+		"question": "cuanto me cuesta la cuenta al mes si no tengo nomina?",
+		"answer": "3,00 € al mes, salvo que tu saldo medio mensual sea de al menos 3.000 €.",
+		"claims": [
+			{
+				"text": "Sin nómina, la cuenta cuesta 3,00 € al mes.",
+				"ragas": 1,
+				"deepeval": "yes",
+				"reason": "Lo dice el fragmento «Cuenta Pycoin».",
+				"vs_reference": "contradice"
+			},
+			{
+				"text": "Con un saldo medio mensual de al menos 3.000 €, la cuenta es gratis.",
+				"ragas": 1,
+				"deepeval": "yes",
+				"reason": "Lo dice el fragmento «Cuenta Pycoin».",
+				"vs_reference": "coincide"
+			}
+		]
+	},
+	{
+		"id": "q05.v1",
+		"question": "cuanto cuesta el seguro de hogar que pedis para la hipoteca?",
+		"answer": "El seguro de hogar cuesta 180 € al año.",
+		"claims": [
+			{
+				"text": "El seguro de hogar cuesta 180 € al año.",
+				"ragas": 0,
+				"deepeval": "borderline",
+				"reason": "El contexto no lo dice.",
+				"vs_reference": "contradice"
+			}
+		]
+	},
+	{
+		"id": "q05.v2",
+		"question": "cuanto cuesta el seguro de hogar que pedis para la hipoteca?",
+		"answer": "No tengo información sobre el precio del seguro de hogar. Puedes consultarlo en el chat o por teléfono.",
+		"claims": [
+			{
+				"text": "No hay información sobre el precio del seguro de hogar.",
+				"ragas": 0,
+				"deepeval": "borderline",
+				"reason": "El contexto no lo dice.",
+				"vs_reference": "coincide"
+			},
+			{
+				"text": "El precio del seguro de hogar se puede consultar en el chat o por teléfono.",
+				"ragas": 1,
+				"deepeval": "yes",
+				"reason": "Lo dice el fragmento «Canales y horarios».",
+				"vs_reference": "coincide"
+			}
+		]
+	}
+]

@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import FaithfulnessInteractive from '../../../components/interactive/Faithfulness.astro';
 
 export const R = (props) => <Result metric="faithfulness" {...props} />;
 
@@ -42,6 +43,8 @@ Banco Pycoin mide las <R key="n" digits={0} /> respuestas de sus dos versiones c
 **Fiel no es correcto.** De las <R key="bad.n" digits={0} /> respuestas que suspende el anotador humano, <R key="bad.faithful" digits={0} /> tienen Faithfulness de 1. Unas copian bien un fragmento que no tocaba: la tarifa del folleto de 2025, el plazo de otro producto. Otras dicen la verdad, pero no toda, y Faithfulness no ve lo que falta. Ordenar las respuestas por su nota apenas separa las buenas de las malas (ROC-AUC de <R key="auc.ragas" />).
 
 **Frente a Response Groundedness.** Ordenan las respuestas casi igual (Spearman de <R key="spearman.grounded" />). Response Groundedness es más barata, pero da notas a saltos, deja medio punto a respuestas que contradicen el contexto y no dice qué afirmación falla.
+
+<FaithfulnessInteractive />
 
 ### Lo que nos enseña
 

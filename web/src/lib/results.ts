@@ -47,3 +47,14 @@ export function formatResult(
 		maximumFractionDigits: digits,
 	}).format(value);
 }
+
+/**
+ * Para las piezas interactivas: la cifra que calcula la web tiene que ser la del laboratorio
+ * (redondeada a 4 decimales, como se guardan). Si no, la web no compila.
+ */
+export function expectResult(metric: string, key: string, value: number, what: string): void {
+	const lab = Number(getResult(metric, key));
+	if (Math.abs(lab - value) > 0.00051) {
+		throw new Error(`${what}: la web calcula ${value} y el laboratorio de «${metric}» da ${lab} (${key})`);
+	}
+}

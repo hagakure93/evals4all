@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import RankingInteractive from '../../../components/interactive/Ranking.astro';
 
 export const R = (props) => <Result metric="precision_recall_at_k" {...props} />;
 
@@ -76,6 +77,8 @@ Con k = 5, la Hit Rate es 1 en las dos versiones y no distingue nada. Con k = 1 
 **La precision tiene techo.** A «que necesito para abrir una cuenta?» solo le sirve <R key="q12.relevant" digits={0} /> fragmento, así que su Precision@5 no puede pasar de <R key="q12.v2.p5" />, aunque el buscador sea perfecto. v2 encuentra todos los relevantes de todas las preguntas, y su Precision@5 media es <R key="mean.v2.p5" />: justo el máximo posible en este dataset (<R key="p5.ceiling" />).
 
 **El orden no cuenta.** En q19, v1 pone el folleto de tarifas de **2025** en la posición 2 y la tarifa buena, la de 2026, en la 5. v2 pone la buena en la 2. Las dos tienen Recall@5 = <R key="q19.v1.r5" />, pero el LLM de v1 lee antes la tarifa antigua y responde con la cifra de 2025.
+
+<RankingInteractive focus="precision" />
 
 ### Lo que nos enseña
 

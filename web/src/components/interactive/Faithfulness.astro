@@ -1,0 +1,33 @@
+---
+// Explorador de Faithfulness (2e). Las afirmaciones y los veredictos son los del juez simulado del
+// curso (scripts/build_web_examples.py); al compilar, las notas de q12.v1 tienen que ser las del
+// laboratorio (D-048).
+import examples from '../../data/examples/faithfulness.json';
+import { familyColor } from './familyColor';
+import { expectResult } from '../../lib/results';
+import FaithfulnessWidget, { type FaithfulnessExample } from './FaithfulnessWidget';
+
+const LABELS: Record<string, string> = {
+	'q12.v1': 'Inventa un requisito',
+	'q13.v1': 'Copia el folleto de 2025',
+	'q05.v1': 'Inventa un precio',
+	'q05.v2': 'Se abstiene',
+};
+const list = examples.map((e) => {
+	if (!LABELS[e.id]) throw new Error(`Faithfulness: falta el nombre del ejemplo ${e.id}`);
+	return { ...e, label: LABELS[e.id] };
+}) as FaithfulnessExample[];
+
+for (const e of examples) {
+	const ragas = e.claims.filter((c) => c.ragas === 1).length;
+	const yes = e.claims.filter((c) => c.deepeval === 'yes').length;
+	if (ragas !== yes) throw new Error(`Faithfulness: en ${e.id}, el veredicto de Ragas y el de DeepEval no cuadran`);
+}
+const q12 = examples.find((e) => e.id === 'q12.v1')!;
+expectResult('faithfulness', 'q12.v1.ragas', q12.claims.filter((c) => c.deepeval === 'yes').length / q12.claims.length, 'Explorador de Faithfulness');
+expectResult('faithfulness', 'q12.v1.deepeval', q12.claims.filter((c) => c.deepeval !== 'no').length / q12.claims.length, 'Explorador de Faithfulness');
+---
+
+<div style={`--e4a-family: ${familyColor('rag')}`}>
+	<FaithfulnessWidget client:visible examples={list} />
+</div>

@@ -1,0 +1,37 @@
+---
+// Ranking interactivo (2e) para las fichas de recuperación. Las preguntas y los rankings salen de
+// data/golden.jsonl (scripts/build_web_examples.py) y, al compilar, las cifras que publican las
+// fichas tienen que salir igual con el código del ranking (D-048).
+import cases from '../../data/examples/retrieval.json';
+import { ndcg, scores } from '../../lib/metrics/retrieval';
+import { familyColor } from './familyColor';
+import { expectResult } from '../../lib/results';
+import RankingWidget, { type RankingCase } from './RankingWidget';
+
+interface Props {
+	focus: 'precision' | 'mrr' | 'map' | 'ndcg';
+}
+const { focus } = Astro.props;
+const list = cases as RankingCase[];
+const initial = { precision: 'q03', mrr: 'q10', map: 'q19', ndcg: 'q11' }[focus];
+
+const get = (id: string, v: string) => {
+	const c = list.find((x) => x.id === id)!;
+	return [c.rankings[v], c.grades] as const;
+};
+const what = 'Ranking interactivo';
+expectResult('precision_recall_at_k', 'q03.v1.p5', scores(...get('q03', 'v1'), 5).precision, what);
+expectResult('precision_recall_at_k', 'q03.v1.r5', scores(...get('q03', 'v1'), 5).recall, what);
+expectResult('precision_recall_at_k', 'q03.v2.r5', scores(...get('q03', 'v2'), 5).recall, what);
+expectResult('mrr', 'q10.v1.rr', scores(...get('q10', 'v1'), 5).rr, what);
+expectResult('mrr', 'q28.v2.rr3', scores(...get('q28', 'v2'), 5, 3).rr, what);
+expectResult('map', 'q19.v1.ap', scores(...get('q19', 'v1'), 5).ap, what);
+expectResult('map', 'q03.v1.ap', scores(...get('q03', 'v1'), 5).ap, what);
+expectResult('ndcg', 'q11.v1.ndcg', scores(...get('q11', 'v1'), 5).ndcg, what);
+expectResult('ndcg', 'q28.v2.ndcg_linear', ndcg(...get('q28', 'v2'), 5), what);
+expectResult('ndcg', 'q28.v2.ndcg_exponential', ndcg(...get('q28', 'v2'), 5, 'exponential'), what);
+---
+
+<div style={`--e4a-family: ${familyColor('retrieval')}`}>
+	<RankingWidget client:visible cases={list} focus={focus} initial={initial} />
+</div>

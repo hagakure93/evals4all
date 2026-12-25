@@ -1,0 +1,47 @@
+---
+// Simulador de intervalos y tamaño de muestra (2e) para la familia 12. Al compilar, las fórmulas
+// del simulador tienen que dar las cifras de los laboratorios (D-048).
+import { coverage, exact, sampleSize, wald, wilson } from '../../lib/metrics/intervals';
+import { familyColor } from './familyColor';
+import { expectResult, getResult } from '../../lib/results';
+import IntervalsWidget, { type IntervalPreset } from './IntervalsWidget';
+
+interface Props {
+	mode: 'intervals' | 'size';
+}
+const { mode } = Astro.props;
+
+const ci = (key: string) => Number(getResult('confidence_intervals', key));
+const n = ci('n');
+const presets: IntervalPreset[] = [
+	{ label: 'v1', k: ci('v1.passed'), n },
+	{ label: 'v2', k: ci('v2.passed'), n },
+	{ label: '6 de 6', k: 6, n: 6 },
+];
+
+const what = 'Simulador de intervalos';
+for (const v of ['v1', 'v2']) {
+	const k = ci(`${v}.passed`);
+	for (const [name, f] of [['wald', wald], ['wilson', wilson], ['exact', exact]] as const) {
+		expectResult('confidence_intervals', `${v}.${name}.low`, f(k, n).low, what);
+		expectResult('confidence_intervals', `${v}.${name}.high`, f(k, n).high, what);
+	}
+}
+expectResult('confidence_intervals', 'six.wilson.low', wilson(6, 6).low, what);
+expectResult('confidence_intervals', 'six.exact.low', exact(6, 6).low, what);
+expectResult('confidence_intervals', 'six.wald.low', wald(6, 6).low, what);
+for (const m of ['wald', 'wilson', 'exact'] as const)
+	for (const t of [50, 90, 97]) expectResult('confidence_intervals', `coverage.${m}.${t}`, coverage(m, n, t / 100), what);
+const ss = (key: string) => Number(getResult('sample_size', key));
+// La tasa de v2 sin redondear (25 de 30): la guardada en el JSON lleva 4 decimales.
+const v2rate = ci('v2.passed') / n;
+expectResult('sample_size', 'v2.rate', v2rate, what);
+for (const m of [1, 2, 5, 10]) {
+	if (sampleSize(m / 100) !== ss(`margin.${m}.worst`)) throw new Error(`${what}: margen ${m} % (peor caso) no cuadra`);
+	if (sampleSize(m / 100, v2rate) !== ss(`margin.${m}.v2`)) throw new Error(`${what}: margen ${m} % (tasa de v2) no cuadra`);
+}
+---
+
+<div style={`--e4a-family: ${familyColor('statistics')}`}>
+	<IntervalsWidget client:visible mode={mode} presets={presets} baseN={n} />
+</div>

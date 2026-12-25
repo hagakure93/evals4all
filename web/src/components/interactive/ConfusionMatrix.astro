@@ -1,0 +1,32 @@
+---
+// Matriz de confusión interactiva (2e). Arranca con v1 del ejemplo de la ficha; los ejemplos
+// «v1» y «v2» y la versión que nunca se abstiene dan las cifras de sus laboratorios (D-048).
+import { familyColor } from './familyColor';
+import { expectResult, getResult } from '../../lib/results';
+import ConfusionMatrixWidget, { type Cells, type Preset } from './ConfusionMatrixWidget';
+
+const n = (key: string) => Number(getResult('confusion_matrix', key));
+const version = (v: string): Cells => ({ tp: n(`${v}.tp`), fn: n(`${v}.fn`), fp: n(`${v}.fp`), tn: n(`${v}.tn`) });
+const positives = n('positives');
+const negatives = n('total') - positives;
+const presets: Preset[] = [
+	{ label: 'v1', cells: version('v1') },
+	{ label: 'v2', cells: version('v2') },
+	{ label: 'Nunca se abstiene', cells: { tp: 0, fn: positives, fp: 0, tn: negatives } },
+	{ label: 'Siempre se abstiene', cells: { tp: positives, fn: 0, fp: negatives, tn: 0 } },
+];
+
+for (const v of ['v1', 'v2']) {
+	const { tp, fn, fp, tn } = version(v);
+	expectResult('precision_recall_f1', `${v}.precision`, tp / (tp + fp), 'Matriz interactiva');
+	expectResult('precision_recall_f1', `${v}.recall`, tp / (tp + fn), 'Matriz interactiva');
+	expectResult('precision_recall_f1', `${v}.f1`, (2 * tp) / (2 * tp + fp + fn), 'Matriz interactiva');
+	expectResult('accuracy', `${v}.accuracy`, (tp + tn) / (tp + fn + fp + tn), 'Matriz interactiva');
+	expectResult('accuracy', `${v}.balanced`, (tp / (tp + fn) + tn / (tn + fp)) / 2, 'Matriz interactiva');
+}
+expectResult('accuracy', 'never.accuracy', negatives / (positives + negatives), 'Matriz interactiva');
+---
+
+<div style={`--e4a-family: ${familyColor('classification')}`}>
+	<ConfusionMatrixWidget client:visible presets={presets} />
+</div>

@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import RankingInteractive from '../../../components/interactive/Ranking.astro';
 
 export const R = (props) => <Result metric="ndcg" {...props} />;
 
@@ -66,6 +67,8 @@ Para el MAP, las dos son perfectas: los dos relevantes están arriba. El nDCG ve
 |---|---|---|---|
 | v1 | <R key="mean.v1.map" /> | <R key="mean.v1.ndcg" /> | <R key="mean.v1.ndcg_exp" /> |
 | v2 | <R key="mean.v2.map" /> | <R key="mean.v2.ndcg" /> | <R key="mean.v2.ndcg_exp" /> |
+
+<RankingInteractive focus="ndcg" />
 
 ### Lo que nos enseña
 
