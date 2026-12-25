@@ -32,6 +32,10 @@ const metrics = defineCollection({
 		misses: text.optional(),
 		notebook: z.string().optional(),
 		simulated: z.boolean().optional(), // el juez LLM del laboratorio está simulado
+		tools: z.array(z.string()).optional(),
+		relations: z
+			.object({ confused_with: z.array(z.string()).optional(), complements: z.array(z.string()).optional() })
+			.optional(),
 	}),
 });
 

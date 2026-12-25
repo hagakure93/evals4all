@@ -35,6 +35,9 @@ RETRIEVAL = ["q03", "q19", "q10", "q11", "q28", "q01"]
 # y se abstiene (bien) del mismo precio.
 FAITHFULNESS = ["q12.v1", "q13.v1", "q05.v1", "q05.v2"]
 
+# Diagnóstico de un RAG: las preguntas de los casos (las métricas salen del laboratorio).
+DIAGNOSIS = ["q13", "q03", "q14", "q12", "q17", "q20"]
+
 
 def _doc_titles() -> dict[str, str]:
     titles = {}
@@ -118,6 +121,7 @@ def build() -> dict[str, str]:
         "lexical.json": lexical(),
         "retrieval.json": retrieval(),
         "faithfulness.json": faithfulness(),
+        "diagnosis.json": {qid: data.question(qid).question for qid in DIAGNOSIS},
     }
     return {
         name: json.dumps(value, ensure_ascii=False, indent="\t") + "\n"

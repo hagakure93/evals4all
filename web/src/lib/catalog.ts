@@ -20,6 +20,14 @@ export interface CatalogSheet {
 	misses?: string;
 	simulated: boolean;
 	notebook?: string;
+	formula?: string;
+	underlying?: string | null;
+	range?: [number | null, number | null];
+	higherIsBetter?: boolean;
+	referenceFree?: boolean;
+	tools: string[];
+	confusedWith: string[];
+	complements: string[];
 }
 
 export interface CatalogFamily {
@@ -66,6 +74,14 @@ export async function getCatalog(lang = 'es'): Promise<CatalogFamily[]> {
 					misses: pick(sheet.misses, lang),
 					simulated: sheet.simulated ?? false,
 					notebook: sheet.notebook,
+					formula: pick(sheet.formula, lang),
+					underlying: sheet.underlying,
+					range: sheet.range,
+					higherIsBetter: sheet.higher_is_better,
+					referenceFree: sheet.reference_free,
+					tools: sheet.tools ?? [],
+					confusedWith: sheet.relations?.confused_with ?? [],
+					complements: sheet.relations?.complements ?? [],
 				};
 			})
 			.sort((a, b) => a.order - b.order);

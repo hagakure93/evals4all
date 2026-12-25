@@ -1,0 +1,76 @@
+---
+// Donaciones en bitcoin (D-050). La dirección vive solo en data/donations.json y es pública:
+// nunca se guarda aquí una semilla ni una clave privada. Si la dirección tiene una errata, la web
+// no compila; mientras no haya dirección, la página dice que las donaciones aún no están abiertas.
+import donations from '../data/donations.json';
+import { bitcoinAddressError, qrSvg } from '../lib/bitcoin';
+
+const address: string | null = donations.bitcoin;
+const verify: string | null = donations.verify;
+if (address !== null) {
+	const error = bitcoinAddressError(address);
+	if (error) throw new Error(`donations.json: la dirección de bitcoin no vale (${error})`);
+}
+if (verify !== null && !verify.startsWith('https://')) {
+	throw new Error('donations.json: el enlace para comprobar la dirección tiene que ser https');
+}
+const qr = address ? qrSvg(address) : null;
+---
+
+{
+	address && qr ? (
+		<div class="e4a-support">
+			<svg
+				class="e4a-support__qr"
+				viewBox={`0 0 ${qr.size} ${qr.size}`}
+				role="img"
+				aria-label="Código QR de la dirección de bitcoin"
+				shape-rendering="crispEdges"
+			>
+				<rect width={qr.size} height={qr.size} fill="#fff" />
+				<path d={qr.path} fill="#000" />
+			</svg>
+			<div class="e4a-support__body">
+				<p class="e4a-support__label">Dirección de bitcoin</p>
+				<code class="e4a-support__address" id="e4a-btc-address">{address}</code>
+				<div class="e4a-support__actions not-content">
+					<button type="button" class="e4a-play__btn" data-copy={address}>
+						Copiar la dirección
+					</button>
+					<a class="e4a-play__btn" href={`bitcoin:${address}`}>
+						Abrir en tu cartera
+					</a>
+					<span class="e4a-support__copied" role="status" aria-live="polite" />
+				</div>
+				{verify && (
+					<p class="e4a-support__verify">
+						Antes de enviar, comprueba que coincide con la que publico en{' '}
+						<a href={verify} rel="noopener">
+							mi perfil
+						</a>
+						.
+					</p>
+				)}
+			</div>
+		</div>
+	) : (
+		<p class="e4a-support e4a-support--closed">
+			Las donaciones todavía no están abiertas. Cuando lo estén, aquí aparecerá la dirección de
+			bitcoin, con su código QR.
+		</p>
+	)
+}
+
+<script>
+	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+		button.addEventListener('click', async () => {
+			const status = button.parentElement?.querySelector('.e4a-support__copied');
+			try {
+				await navigator.clipboard.writeText(button.dataset.copy ?? '');
+				if (status) status.textContent = 'Copiada.';
+			} catch {
+				if (status) status.textContent = 'No se pudo copiar: selecciona la dirección a mano.';
+			}
+		});
+	}
+</script>

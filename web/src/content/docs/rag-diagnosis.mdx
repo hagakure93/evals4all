@@ -1,0 +1,15 @@
+---
+title: Diagnóstico de un RAG
+description: A partir de las métricas de una respuesta, en qué pieza nace el fallo y qué probar.
+tableOfContents: false
+---
+
+import Diagnosis from '../../components/interactive/Diagnosis.astro';
+
+Una respuesta sale mal. ¿Es culpa del **buscador**, que no trajo lo necesario o trajo algo que confunde, o del **LLM**, que tenía todo delante y se inventó algo o se quedó corto? Una sola métrica no lo dice; varias juntas, sí.
+
+Esta página recorre el árbol de la ficha [Leer las métricas juntas](/rag/reading-metrics/): primero, una métrica frente a la referencia dice **si** la respuesta está mal; después, cuatro preguntas en orden dicen **dónde**.
+
+<Diagnosis />
+
+Úsalo como pista, no como sentencia. El árbol se para en la primera alarma, así que un fallo con dos piezas rotas solo muestra una; tampoco mira el orden de los fragmentos. Antes de arreglar nada, lee el caso a mano, como en el [análisis de errores](/fundamentals/error-analysis/).

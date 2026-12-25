@@ -1,0 +1,18 @@
+---
+title: Mapa de herramientas
+description: Frameworks de evaluación y plataformas de observabilidad, gratuitas y de pago, y qué hace cada una.
+---
+
+import ToolsMap from '../../components/ToolsMap.astro';
+
+Para evaluar no necesitas ninguna herramienta: cada laboratorio del curso calcula sus métricas desde cero, en unas pocas líneas de Python. Las herramientas ahorran trabajo cuando el proyecto crece: métricas ya escritas, trazas de lo que hace tu sistema, conjuntos de datos y experimentos guardados.
+
+Hay tres tipos:
+
+- **Frameworks de evaluación.** Librerías con métricas listas para usar, como Ragas o DeepEval. Las usan las fichas para comparar con el cálculo propio.
+- **Plataformas de observabilidad.** Guardan las trazas de cada petición y te dejan evaluarlas desde una interfaz. Unas se instalan gratis en tu servidor; otras son de pago, casi todas con un plan gratuito.
+- **Servicios de las grandes nubes.** El servicio de evaluación de la nube donde ya vive tu aplicación.
+
+Una herramienta no sustituye a entender la métrica: dos herramientas con el mismo nombre de métrica pueden medir cosas distintas, como pasa con Faithfulness en Ragas y en DeepEval.
+
+<ToolsMap />
