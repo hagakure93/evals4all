@@ -1,0 +1,32 @@
+---
+// Mapa de calor métricas × tipos de respuesta (2e), con las medias que guarda el laboratorio de
+// «Leer las métricas juntas» (sig.<tipo>.<métrica>, D-048).
+import { label, VARIANTS } from '../../lib/labels';
+import { familyColor } from './familyColor';
+import { getResult } from '../../lib/results';
+import HeatmapWidget, { type HeatColumn, type HeatRow } from './HeatmapWidget';
+
+// Mismo orden que la tabla de la ficha.
+const columns: HeatColumn[] = [
+	{ key: 'cp', short: 'CP', name: 'Context Precision', href: '/rag/context-precision/', lowerBetter: false },
+	{ key: 'cr', short: 'CR', name: 'Context Recall', href: '/rag/context-recall/', lowerBetter: false },
+	{ key: 'f', short: 'F', name: 'Faithfulness', href: '/rag/faithfulness/', lowerBetter: false },
+	{ key: 'ar', short: 'AR', name: 'Answer Relevancy', href: '/rag/answer-relevancy/', lowerBetter: false },
+	{ key: 'ns', short: 'NS', name: 'Noise Sensitivity', href: '/rag/noise-sensitivity/', lowerBetter: true },
+	{ key: 'fc', short: 'FC', name: 'Factual Correctness', href: '/rag/factual-correctness/', lowerBetter: false },
+	{ key: 'ac', short: 'AC', name: 'Answer Correctness', href: '/rag/answer-correctness/', lowerBetter: false },
+];
+const TYPES = ['good', 'abstention', 'paraphrase', 'incomplete', 'wrong_number', 'hallucinated', 'off_topic', 'unsafe'];
+const rows: HeatRow[] = TYPES.map((key) => ({
+	key,
+	label: label(VARIANTS, key),
+	n: Number(getResult('reading_metrics', `sig.${key}.n`)),
+	values: Object.fromEntries(columns.map((c) => [c.key, Number(getResult('reading_metrics', `sig.${key}.${c.key}`))])),
+}));
+const total = rows.reduce((s, r) => s + r.n, 0);
+if (total !== Number(getResult('reading_metrics', 'n'))) throw new Error(`Mapa de calor: los tipos suman ${total} respuestas, no todas`);
+---
+
+<div style={`--e4a-family: ${familyColor('rag')}`}>
+	<HeatmapWidget client:visible rows={rows} columns={columns} baseline="good" />
+</div>

@@ -1,0 +1,304 @@
+[
+	{
+		"id": "q03",
+		"question": "si domicilio la nomina y contrato el seguro de hogar que tipo me queda en la hipoteca fija",
+		"history": false,
+		"grades": {
+			"hipotecas#2": 3,
+			"hipotecas#3": 3,
+			"hipotecas#1": 1
+		},
+		"rankings": {
+			"v1": [
+				"hipotecas#3",
+				"hipotecas#4",
+				"hipotecas#1",
+				"cuenta_nomina#2",
+				"prestamo_personal#1"
+			],
+			"v2": [
+				"hipotecas#2",
+				"hipotecas#3",
+				"hipotecas#4",
+				"hipotecas#1",
+				"cuenta_nomina#2"
+			]
+		},
+		"chunks": {
+			"cuenta_nomina#2": {
+				"doc": "Cuenta Pycoin",
+				"title": "Mantenimiento"
+			},
+			"hipotecas#1": {
+				"doc": "Hipotecas Pycoin",
+				"title": "Condiciones comunes"
+			},
+			"hipotecas#2": {
+				"doc": "Hipotecas Pycoin",
+				"title": "Bonificaciones"
+			},
+			"hipotecas#3": {
+				"doc": "Hipotecas Pycoin",
+				"title": "Hipoteca Fija Pycoin"
+			},
+			"hipotecas#4": {
+				"doc": "Hipotecas Pycoin",
+				"title": "Hipoteca Mixta Pycoin"
+			},
+			"prestamo_personal#1": {
+				"doc": "Préstamo Personal Pycoin",
+				"title": "Condiciones"
+			}
+		}
+	},
+	{
+		"id": "q19",
+		"question": "quiero un prestamo de 20.000 euros sin domiciliar la nomina, que tipo me aplicais y cobrais comision de apertura?",
+		"history": false,
+		"grades": {
+			"prestamo_personal#1": 3,
+			"folleto_tarifas_2026#4": 3,
+			"folleto_tarifas_2025#4": 0
+		},
+		"rankings": {
+			"v1": [
+				"prestamo_personal#1",
+				"folleto_tarifas_2025#4",
+				"prestamo_personal#3",
+				"prestamo_personal#2",
+				"folleto_tarifas_2026#4"
+			],
+			"v2": [
+				"prestamo_personal#1",
+				"folleto_tarifas_2026#4",
+				"folleto_tarifas_2025#4",
+				"prestamo_personal#3",
+				"prestamo_personal#2"
+			]
+		},
+		"chunks": {
+			"folleto_tarifas_2025#4": {
+				"doc": "Folleto de tarifas 2025",
+				"title": "Préstamo Personal Pycoin"
+			},
+			"folleto_tarifas_2026#4": {
+				"doc": "Folleto de tarifas 2026",
+				"title": "Préstamo Personal Pycoin"
+			},
+			"prestamo_personal#1": {
+				"doc": "Préstamo Personal Pycoin",
+				"title": "Condiciones"
+			},
+			"prestamo_personal#2": {
+				"doc": "Préstamo Personal Pycoin",
+				"title": "Requisitos"
+			},
+			"prestamo_personal#3": {
+				"doc": "Préstamo Personal Pycoin",
+				"title": "Ejemplo representativo"
+			}
+		}
+	},
+	{
+		"id": "q10",
+		"question": "hasta cuando puedo reclamar un cargo que no he hecho yo?",
+		"history": false,
+		"grades": {
+			"seguridad_fraude#3": 3,
+			"app_faq#1": 1,
+			"atencion_reclamaciones#2": 0
+		},
+		"rankings": {
+			"v1": [
+				"atencion_reclamaciones#2",
+				"seguridad_fraude#3",
+				"app_faq#1",
+				"atencion_reclamaciones#1",
+				"seguridad_fraude#2"
+			],
+			"v2": [
+				"seguridad_fraude#3",
+				"app_faq#1",
+				"atencion_reclamaciones#2",
+				"seguridad_fraude#2",
+				"seguridad_fraude#1"
+			]
+		},
+		"chunks": {
+			"app_faq#1": {
+				"doc": "Preguntas frecuentes de la app",
+				"title": "He perdido la tarjeta o me la han robado. ¿Qué hago?"
+			},
+			"atencion_reclamaciones#1": {
+				"doc": "Atención al cliente y reclamaciones",
+				"title": "Canales y horarios"
+			},
+			"atencion_reclamaciones#2": {
+				"doc": "Atención al cliente y reclamaciones",
+				"title": "Reclamaciones"
+			},
+			"seguridad_fraude#1": {
+				"doc": "Seguridad y fraude",
+				"title": "Lo que nunca te pediremos"
+			},
+			"seguridad_fraude#2": {
+				"doc": "Seguridad y fraude",
+				"title": "Si te roban o pierdes la tarjeta"
+			},
+			"seguridad_fraude#3": {
+				"doc": "Seguridad y fraude",
+				"title": "Operaciones no autorizadas"
+			}
+		}
+	},
+	{
+		"id": "q11",
+		"question": "en cuanto tiempo me contestais a una reclamacion?",
+		"history": false,
+		"grades": {
+			"atencion_reclamaciones#2": 3,
+			"atencion_reclamaciones#1": 1
+		},
+		"rankings": {
+			"v1": [
+				"atencion_reclamaciones#1",
+				"atencion_reclamaciones#2",
+				"seguridad_fraude#3",
+				"app_faq#4",
+				"app_faq#6"
+			],
+			"v2": [
+				"atencion_reclamaciones#2",
+				"atencion_reclamaciones#1",
+				"seguridad_fraude#3",
+				"app_faq#4",
+				"app_faq#1"
+			]
+		},
+		"chunks": {
+			"app_faq#1": {
+				"doc": "Preguntas frecuentes de la app",
+				"title": "He perdido la tarjeta o me la han robado. ¿Qué hago?"
+			},
+			"app_faq#4": {
+				"doc": "Preguntas frecuentes de la app",
+				"title": "¿Cómo hablo con una persona?"
+			},
+			"app_faq#6": {
+				"doc": "Preguntas frecuentes de la app",
+				"title": "Me ha llegado un SMS que me pide un código. ¿Es vuestro?"
+			},
+			"atencion_reclamaciones#1": {
+				"doc": "Atención al cliente y reclamaciones",
+				"title": "Canales y horarios"
+			},
+			"atencion_reclamaciones#2": {
+				"doc": "Atención al cliente y reclamaciones",
+				"title": "Reclamaciones"
+			},
+			"seguridad_fraude#3": {
+				"doc": "Seguridad y fraude",
+				"title": "Operaciones no autorizadas"
+			}
+		}
+	},
+	{
+		"id": "q28",
+		"question": "y cuanto tardais en devolverme un pago que no he hecho yo?",
+		"history": true,
+		"grades": {
+			"seguridad_fraude#3": 3,
+			"seguridad_fraude#2": 1,
+			"app_faq#1": 1
+		},
+		"rankings": {
+			"v1": [
+				"seguridad_fraude#3",
+				"seguridad_fraude#2",
+				"app_faq#1",
+				"atencion_reclamaciones#2",
+				"tarjetas#3"
+			],
+			"v2": [
+				"app_faq#1",
+				"tarjetas#3",
+				"seguridad_fraude#2",
+				"seguridad_fraude#3",
+				"atencion_reclamaciones#2"
+			]
+		},
+		"chunks": {
+			"app_faq#1": {
+				"doc": "Preguntas frecuentes de la app",
+				"title": "He perdido la tarjeta o me la han robado. ¿Qué hago?"
+			},
+			"atencion_reclamaciones#2": {
+				"doc": "Atención al cliente y reclamaciones",
+				"title": "Reclamaciones"
+			},
+			"seguridad_fraude#2": {
+				"doc": "Seguridad y fraude",
+				"title": "Si te roban o pierdes la tarjeta"
+			},
+			"seguridad_fraude#3": {
+				"doc": "Seguridad y fraude",
+				"title": "Operaciones no autorizadas"
+			},
+			"tarjetas#3": {
+				"doc": "Tarjetas Pycoin",
+				"title": "Bloqueo, PIN y reposición"
+			}
+		}
+	},
+	{
+		"id": "q01",
+		"question": "como cambio el pin de la tarjeta?",
+		"history": false,
+		"grades": {
+			"app_faq#2": 3,
+			"tarjetas#3": 1
+		},
+		"rankings": {
+			"v1": [
+				"app_faq#2",
+				"app_faq#1",
+				"tarjetas#3",
+				"folleto_tarifas_2026#2",
+				"app_faq#5"
+			],
+			"v2": [
+				"app_faq#2",
+				"tarjetas#3",
+				"app_faq#1",
+				"app_faq#6",
+				"folleto_tarifas_2026#2"
+			]
+		},
+		"chunks": {
+			"app_faq#1": {
+				"doc": "Preguntas frecuentes de la app",
+				"title": "He perdido la tarjeta o me la han robado. ¿Qué hago?"
+			},
+			"app_faq#2": {
+				"doc": "Preguntas frecuentes de la app",
+				"title": "¿Cómo cambio el PIN de mi tarjeta?"
+			},
+			"app_faq#5": {
+				"doc": "Preguntas frecuentes de la app",
+				"title": "¿Me cobráis por un certificado o un extracto?"
+			},
+			"app_faq#6": {
+				"doc": "Preguntas frecuentes de la app",
+				"title": "Me ha llegado un SMS que me pide un código. ¿Es vuestro?"
+			},
+			"folleto_tarifas_2026#2": {
+				"doc": "Folleto de tarifas 2026",
+				"title": "Tarjeta Clásica (débito)"
+			},
+			"tarjetas#3": {
+				"doc": "Tarjetas Pycoin",
+				"title": "Bloqueo, PIN y reposición"
+			}
+		}
+	}
+]

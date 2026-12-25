@@ -8,6 +8,7 @@ sidebar:
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
 import ngramGif from '../../../../../assets/gifs/bleu_ngramas.gif';
+import LexicalInteractive from '../../../components/interactive/Lexical.astro';
 
 <MetricCard id="bleu" />
 
@@ -96,6 +97,8 @@ Una respuesta correcta saca casi un cero porque usa otras palabras.
 <img src={ngramGif.src} width={ngramGif.width} height={ngramGif.height} alt="Animación: una ventana de dos palabras recorre la respuesta fuera de tema; solo «en tarjetas» está en la referencia." />
 
 **Una cifra equivocada.** En otra pregunta, sobre la comisión mensual de la cuenta, la referencia dice «4,00 € al mes» y una respuesta copia la tarifa antigua, «3,00 € al mes», con el resto de la frase casi igual. Es falsa y saca un BLEU de **<Result metric="bleu" key="q13.wrong_number" />**. Para BLEU, «3,00» y «4,00» son solo dos tokens distintos.
+
+<LexicalInteractive focus="bleu" />
 
 ### Lo que nos enseña
 

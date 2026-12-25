@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import LexicalInteractive from '../../../components/interactive/Lexical.astro';
 
 export const R = (props) => <Result metric="exact_match" {...props} />;
 
@@ -58,6 +59,8 @@ Decisiones que cambian el número:
 **Cuándo falla de verdad.** A «que necesito para abrir una cuenta?», una respuesta que copia la referencia y **añade un requisito falso** («domiciliar una nómina») saca F1 <R key="q12.hallucinated.f1" />. La paráfrasis correcta, <R key="q12.paraphrase.f1" />. Y a «cuanto me cuesta la cuenta al mes si no tengo nomina?», la respuesta que cambia 4,00 € por 3,00 € saca <R key="q13.wrong_number.f1" />. Los errores típicos de un LLM (una cifra cambiada, una frase inventada) se parecen mucho a la referencia.
 
 **Dónde sí sirve.** En las <R key="figure.questions" digits={0} /> preguntas numéricas, en lugar de comparar toda la respuesta, extraemos la **primera cifra** y aplicamos Exact Match solo a ella. v1 acierta la cifra en <R key="figure.v1.em" digits={0} /> y v2 en <R key="figure.v2.em" digits={0} />: atrapa las cifras equivocadas con una regla trivial y gratis. No ve lo que falta: en una pregunta sobre intereses, las dos dan el 2,00 % correcto, pero olvidan que solo se aplica a los primeros 10.000 €.
+
+<LexicalInteractive focus="exact" />
 
 ### Lo que nos enseña
 

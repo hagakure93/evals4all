@@ -1,0 +1,46 @@
+---
+// Calculadora léxica en vivo (2e) para las fichas de BLEU, ROUGE y Exact Match. Los casos salen
+// de data/golden.jsonl (scripts/build_web_examples.py) y, al compilar, sus cifras tienen que ser
+// las de los laboratorios (D-048).
+import examples from '../../data/examples/lexical.json';
+import { label, VARIANTS } from '../../lib/labels';
+import { bleu, exactMatch, rougeL, rougeN, tokenF1 } from '../../lib/metrics/lexical';
+import { familyColor } from './familyColor';
+import { expectResult } from '../../lib/results';
+import LexicalWidget, { type LexicalExample } from './LexicalWidget';
+
+interface Props {
+	focus: 'bleu' | 'rouge' | 'exact';
+}
+const { focus } = Astro.props;
+
+const list: LexicalExample[] = examples.map((ex) => ({
+	id: ex.id,
+	question: ex.question,
+	reference: ex.reference,
+	answers: Object.entries(ex.answers).map(([key, text]) => ({ key, label: label(VARIANTS, key), text: text as string })),
+}));
+
+// Las cifras que publican las fichas, recalculadas con el código de la calculadora.
+const ex = (id: string, variant: string) => {
+	const e = examples.find((x) => x.id === id)!;
+	return [(e.answers as Record<string, string>)[variant], e.reference] as const;
+};
+const what = 'Calculadora léxica';
+for (const v of ['good', 'paraphrase', 'incomplete', 'off_topic']) expectResult('bleu', `q01.${v}`, bleu(...ex('q01', v)).score, what);
+expectResult('bleu', 'q13.wrong_number', bleu(...ex('q13', 'wrong_number')).score, what);
+for (const v of ['good', 'paraphrase', 'incomplete', 'off_topic', 'hallucinated']) {
+	expectResult('exact_match', `q01.${v}.f1`, tokenF1(...ex('q01', v)).f1, what);
+	expectResult('exact_match', `q01.${v}.em`, exactMatch(...ex('q01', v)), what);
+}
+expectResult('exact_match', 'q13.wrong_number.f1', tokenF1(...ex('q13', 'wrong_number')).f1, what);
+for (const v of ['paraphrase', 'hallucinated']) {
+	expectResult('exact_match', `q12.${v}.f1`, tokenF1(...ex('q12', v)).f1, what);
+	expectResult('rouge', `q12.${v}.r1.f1`, rougeN(...ex('q12', v)).f1, what);
+	expectResult('rouge', `q12.${v}.rl.f1`, rougeL(...ex('q12', v)).f1, what);
+}
+---
+
+<div style={`--e4a-family: ${familyColor('lexical')}`}>
+	<LexicalWidget client:visible examples={list} focus={focus} />
+</div>

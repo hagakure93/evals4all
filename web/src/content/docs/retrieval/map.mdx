@@ -7,6 +7,7 @@ sidebar:
 
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
+import RankingInteractive from '../../../components/interactive/Ranking.astro';
 
 export const R = (props) => <Result metric="map" {...props} />;
 
@@ -61,6 +62,8 @@ El MRR da lo mismo a las dos. El MAP ve que v1 hace leer al LLM la tarifa antigu
 v2 es perfecta según el MRR, pero el MAP encuentra tres preguntas en las que algún relevante llega detrás de fragmentos que no lo son.
 
 **Su límite.** En q01 (cambiar el PIN), el fragmento con la respuesta está el primero. Lo que baja la AP de v1 a <R key="q01.v1.ap" /> es un fragmento de **apoyo** (nota 1) en la posición 3. Para el LLM, la pregunta está resuelta.
+
+<RankingInteractive focus="map" />
 
 ### Lo que nos enseña
 

@@ -8,6 +8,7 @@ sidebar:
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
 import SampleSizeAnimation from '../../../components/animations/SampleSize.astro';
+import IntervalsInteractive from '../../../components/interactive/Intervals.astro';
 
 export const R = (props) => <Result metric="sample_size" {...props} />;
 
@@ -73,6 +74,8 @@ Para pasar de ±10 a ±5 puntos hacen falta cuatro veces más preguntas.
 Partiendo de un 80 %, con 30 preguntas por grupo **ni subir hasta el 100 %** se detectaría con un 80 % de potencia. Con 300 se ven mejoras de <R key="mde.80.300" percent digits={0} />; con 3.000, de <R key="mde.80.3000" percent digits={0} />.
 
 **Con poca potencia, el orden engaña.** Simulando muchas evaluaciones de 30 preguntas de una versión con un 80 % y otra con un 85 %: la mejor gana en el <R key="sim.better_wins" percent digits={0} /> de los casos, empatan en el <R key="sim.tie" percent digits={0} /> y la peor gana en el <R key="sim.worse_wins" percent digits={0} />. El test solo ve la diferencia en el <R key="sim.detected" percent digits={0} />.
+
+<IntervalsInteractive mode="size" />
 
 ### Lo que nos enseña
 

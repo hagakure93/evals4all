@@ -8,6 +8,7 @@ sidebar:
 import MetricCard from '../../../components/MetricCard.astro';
 import Result from '../../../components/Result.astro';
 import RougeRecallAnimation from '../../../components/animations/RougeRecall.astro';
+import LexicalInteractive from '../../../components/interactive/Lexical.astro';
 
 export const R = (props) => <Result metric="rouge" {...props} />;
 
@@ -53,6 +54,8 @@ Decisiones que cambian el número:
 **Paso a paso.** La respuesta incompleta no dice nada falso: todo lo que dice está en la referencia (precision <R key="q20.incomplete.r1.precision" />). Pero solo recoge un tercio de ella (recall <R key="q20.incomplete.r1.recall" />). Ese es el lado que mira ROUGE: lo que **falta**. BLEU también la castiga, pero por su penalización por brevedad, no por una cifra que diga «falta esto».
 
 **Cuándo falla.** A «que necesito para abrir una cuenta?», una respuesta que copia la referencia y **añade** un requisito falso («domiciliar una nómina») contiene toda la referencia: recall <R key="q12.hallucinated.r1.recall" /> y F1 <R key="q12.hallucinated.r1.f1" />. La paráfrasis correcta saca <R key="q12.paraphrase.r1.f1" />, y en ROUGE-L baja a <R key="q12.paraphrase.rl.f1" /> porque dice lo mismo en otro orden. ROUGE no está pensado para ver lo que sobra, y lo que sobra puede ser una mentira.
+
+<LexicalInteractive focus="rouge" />
 
 ### Lo que nos enseña
 
