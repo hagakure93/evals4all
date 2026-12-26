@@ -1,0 +1,7 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="120" cy="266" rx="90" ry="9" class="s"/><ellipse cx="350" cy="266" rx="100" ry="9" class="s"/>
+  <rect x="40" y="60" width="150" height="40" rx="6" class="p"/><rect x="52" y="73" width="110" height="8" rx="4" class="g"/><rect x="40" y="116" width="150" height="40" rx="6" class="p"/><rect x="52" y="129" width="110" height="8" rx="4" class="g"/><rect x="40" y="172" width="150" height="40" rx="6" class="p"/><rect x="52" y="185" width="110" height="8" rx="4" class="g"/>
+  <path d="M290 40h130l20 20v180H290z" class="p"/><path d="M420 40v20h20" class="l"/><path d="M302 40v26l8-6 8 6v-26" class="af"/>
+  <rect x="308" y="84" width="90" height="8" rx="4.0" class="a"/><g transform="translate(420 88)"><circle r="9" class="af"/><path d="M-4 0l3 3 5-6" class="w"/></g><rect x="308" y="124" width="76" height="8" rx="4.0" class="a"/><g transform="translate(420 128)"><circle r="9" class="af"/><path d="M-4 0l3 3 5-6" class="w"/></g><rect x="308" y="164" width="96" height="8" rx="4.0" class="x"/><g transform="translate(420 168)"><circle r="9" class="p"/><path d="M-3.5 -3.5l7 7m0-7l-7 7" class="l"/></g><rect x="308" y="204" width="70" height="8" rx="4.0" class="a"/><g transform="translate(420 208)"><circle r="9" class="af"/><path d="M-4 0l3 3 5-6" class="w"/></g>
+  <path d="M164 80C230 80 250 88 304 88M164 136C230 136 250 128 304 128M164 192C230 192 250 208 304 208" class="d"/>
+</svg>

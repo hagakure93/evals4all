@@ -1,0 +1,13 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="200" cy="266" rx="170" ry="10" class="s"/>
+  <path d="M200 40l150 220H50z" class="p"/>
+  <path d="M155 106h90M110 172h180" class="l"/>
+  <circle cx="200" cy="82" r="15" class="p"/><g transform="translate(200 82)"><circle cx="-5" cy="-2" r="2" class="i"/><circle cx="5" cy="-2" r="2" class="i"/><path d="M-5 4q5 5 10 0" class="l"/></g>
+  <circle cx="170" cy="140" r="11" class="t"/><circle cx="200" cy="140" r="11" class="t"/><circle cx="230" cy="140" r="11" class="t"/>
+  <g class="a">
+    <rect x="105" y="190" width="22" height="22" rx="4"/><rect x="133" y="190" width="22" height="22" rx="4"/><rect x="161" y="190" width="22" height="22" rx="4"/><rect x="189" y="190" width="22" height="22" rx="4"/><rect x="217" y="190" width="22" height="22" rx="4"/><rect x="245" y="190" width="22" height="22" rx="4"/><rect x="273" y="190" width="22" height="22" rx="4"/>
+<rect x="91" y="222" width="22" height="22" rx="4"/><rect x="119" y="222" width="22" height="22" rx="4"/><rect x="147" y="222" width="22" height="22" rx="4"/><rect x="175" y="222" width="22" height="22" rx="4"/><rect x="203" y="222" width="22" height="22" rx="4"/><rect x="231" y="222" width="22" height="22" rx="4"/><rect x="259" y="222" width="22" height="22" rx="4"/><rect x="287" y="222" width="22" height="22" rx="4"/>
+  </g>
+  <circle cx="408" cy="150" r="44" class="d"/>
+  <path d="M399 97l10 9-10 9M444 141l8 10 8-10M417 185l-10 9 10 9" class="l"/>
+</svg>

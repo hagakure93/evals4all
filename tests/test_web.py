@@ -205,9 +205,26 @@ def test_illustrations_follow_the_style_guide():
         assert svg.startswith("<svg ") and 'viewBox="0 0 480 300"' in svg, path.name
         assert 'aria-hidden="true"' in svg, f"{path.name}: tiene que ser decorativa"
         assert "<text" not in svg, f"{path.name}: sin texto incrustado"
-        assert not re.search(r"(?<!href=\")#[0-9a-fA-F]{3,6}\b|rgb\(|fill=|stroke=|style=", svg), (
+        assert "<use" not in svg, f"{path.name}: sin <use>, el CSS no llega a su contenido"
+        own_color = r"(?<!href=\")(?<!url\()#[0-9a-fA-F]{3,6}\b|rgb\(|fill=|stroke=|style="
+        assert not re.search(own_color, svg), (
             f"{path.name}: los colores van en componentes.css, no en el SVG"
         )
         assert not re.search(r"https?://(?!www\.w3\.org/2000/svg)", svg), path.name
         for anchor in re.findall(r'id="([^"]+)"', svg):
             assert anchor.startswith("e4a-ill-"), f"{path.name}: el id «{anchor}» necesita prefijo"
+
+
+def test_goatcounter_is_the_only_external_script_and_is_pinned():
+    """D-023: GoatCounter con versión fija y huella de integridad; ningún otro script externo."""
+    config = (WEB / "astro.config.mjs").read_text(encoding="utf-8")
+    scripts = re.findall(r"src: '(https?://[^']+)'", config)
+    assert scripts == ["https://gc.zgo.at/count.v5.js"]
+    assert "integrity: 'sha384-" in config and "crossorigin: 'anonymous'" in config
+    assert "'data-goatcounter': 'https://evals4all.goatcounter.com/count'" in config
+
+
+def test_every_metric_sheet_has_an_illustration():
+    """2g: cada ficha del núcleo lleva su ilustración encima de la tarjeta resumen."""
+    drawn = {path.stem for path in (WEB / "src/illustrations").glob("*.svg")}
+    assert drawn == set(all_metric_ids())

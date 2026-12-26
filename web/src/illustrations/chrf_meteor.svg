@@ -1,0 +1,6 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="250" cy="250" rx="200" ry="9" class="s"/>
+  <rect x="70" y="96" width="36" height="40" rx="6" class="a"/><rect x="114" y="96" width="36" height="40" rx="6" class="a"/><rect x="158" y="96" width="36" height="40" rx="6" class="a"/><rect x="202" y="96" width="36" height="40" rx="6" class="a"/><rect x="246" y="96" width="36" height="40" rx="6" class="a"/><rect x="290" y="96" width="36" height="40" rx="6" class="a"/><rect x="334" y="96" width="36" height="40" rx="6" class="a"/><rect x="70" y="176" width="36" height="40" rx="6" class="a"/><rect x="114" y="176" width="36" height="40" rx="6" class="a"/><rect x="158" y="176" width="36" height="40" rx="6" class="a"/><rect x="202" y="176" width="36" height="40" rx="6" class="a"/><rect x="246" y="176" width="36" height="40" rx="6" class="a"/><rect x="290" y="176" width="36" height="40" rx="6" class="a"/><rect x="334" y="176" width="36" height="40" rx="6" class="a"/><path d="M88 140v32" class="d"/><path d="M132 140v32" class="d"/><path d="M176 140v32" class="d"/><path d="M220 140v32" class="d"/><path d="M264 140v32" class="d"/><path d="M308 140v32" class="d"/><path d="M352 140v32" class="d"/>
+  <path d="M212 88l14-10" class="al"/>
+  <rect x="378" y="176" width="36" height="40" rx="6" class="x"/>
+</svg>

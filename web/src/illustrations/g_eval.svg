@@ -1,0 +1,12 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="240" cy="266" rx="210" ry="9" class="s"/>
+  <rect x="40" y="56" width="170" height="40" rx="8" class="af"/><rect x="56" y="72" width="110" height="8" rx="4" class="wf"/>
+  <path d="M70 100v120" class="l"/>
+  <circle cx="70" cy="130" r="8" class="p"/><rect x="88" y="126" width="110" height="8" rx="4" class="g"/>
+  <circle cx="70" cy="166" r="8" class="p"/><rect x="88" y="162" width="90" height="8" rx="4" class="g"/>
+  <circle cx="70" cy="202" r="8" class="p"/><rect x="88" y="198" width="100" height="8" rx="4" class="g"/>
+  <path d="M220 160h40m-10-9l10 9-10 9" class="l"/>
+  <path d="M280 230h180" class="l"/>
+  <rect x="290" y="220" width="26" height="10" rx="4" class="a"/><rect x="324" y="206" width="26" height="24" rx="4" class="a"/><rect x="358" y="170" width="26" height="60" rx="4" class="a"/><rect x="392" y="120" width="26" height="110" rx="4" class="af"/><rect x="426" y="190" width="26" height="40" rx="4" class="a"/>
+  <path d="M386 90v150" class="x"/>
+</svg>

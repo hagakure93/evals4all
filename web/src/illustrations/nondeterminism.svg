@@ -1,0 +1,9 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="240" cy="266" rx="200" ry="9" class="s"/>
+  <path d="M40 110h100a10 10 0 0 1 10 10v36a10 10 0 0 1-10 10H70l-14 14 2-14H40a10 10 0 0 1-10-10v-36a10 10 0 0 1 10-10z" class="p"/><rect x="46" y="130" width="80" height="8" rx="4.0" class="af"/>
+  <path d="M156 138C200 138 200 72 236 72M156 138h80M156 138C200 138 200 204 236 204" class="l"/>
+  <path d="M254 46h110a10 10 0 0 1 10 10v32a10 10 0 0 1-10 10H348l2 14-14-14H254a10 10 0 0 1-10-10v-32a10 10 0 0 1 10-10z" class="p"/><rect x="258" y="64" width="100" height="8" rx="4.0" class="a"/>
+  <path d="M254 112h110a10 10 0 0 1 10 10v32a10 10 0 0 1-10 10H348l2 14-14-14H254a10 10 0 0 1-10-10v-32a10 10 0 0 1 10-10z" class="p"/><rect x="258" y="130" width="76" height="8" rx="4.0" class="a"/>
+  <path d="M254 178h110a10 10 0 0 1 10 10v32a10 10 0 0 1-10 10H348l2 14-14-14H254a10 10 0 0 1-10-10v-32a10 10 0 0 1 10-10z" class="p"/><rect x="258" y="196" width="90" height="8" rx="4.0" class="a"/>
+  <path d="M410 60v170" class="l"/><circle cx="410" cy="78" r="8" class="af"/><circle cx="410" cy="138" r="8" class="af"/><circle cx="410" cy="200" r="8" class="af"/>
+</svg>

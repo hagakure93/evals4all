@@ -1,0 +1,17 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="130" cy="266" rx="100" ry="10" class="s"/><ellipse cx="350" cy="266" rx="110" ry="10" class="s"/>
+  <rect x="40" y="168" width="70" height="46" rx="6" class="p" transform="rotate(-12 75 191)"/>
+  <rect x="96" y="186" width="70" height="46" rx="6" class="p" transform="rotate(8 131 209)"/>
+  <rect x="60" y="210" width="70" height="46" rx="6" class="p" transform="rotate(-4 95 233)"/>
+  <rect x="150" y="202" width="70" height="46" rx="6" class="p" transform="rotate(14 185 225)"/>
+  <circle cx="118" cy="110" r="42" class="p"/><circle cx="118" cy="110" r="30" class="t"/>
+  <path d="M148 140l34 34" class="lt"/>
+  <rect x="100" y="100" width="36" height="7" rx="3.5" class="a"/><rect x="100" y="114" width="24" height="7" rx="3.5" class="g"/>
+  <path d="M232 214h28m-9-8l9 8-9 8" class="l"/>
+  <g transform="translate(280 0)">
+    <rect x="0" y="210" width="50" height="46" rx="6" class="p"/><rect x="0" y="196" width="50" height="46" rx="6" class="p"/><rect x="0" y="182" width="50" height="46" rx="6" class="p"/><rect x="0" y="168" width="50" height="46" rx="6" class="p"/>
+    <rect x="62" y="210" width="50" height="46" rx="6" class="p"/><rect x="62" y="196" width="50" height="46" rx="6" class="p"/>
+    <rect x="124" y="210" width="50" height="46" rx="6" class="p"/>
+    <rect x="8" y="140" width="34" height="18" rx="9" class="af"/><rect x="70" y="168" width="34" height="18" rx="9" class="af"/><rect x="132" y="182" width="34" height="18" rx="9" class="af"/>
+  </g>
+</svg>

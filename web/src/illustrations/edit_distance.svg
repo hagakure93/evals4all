@@ -1,0 +1,10 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="240" cy="256" rx="200" ry="9" class="s"/>
+  <rect x="50" y="80" width="70" height="34" rx="6" class="g"/><rect x="134" y="80" width="70" height="34" rx="6" class="a"/><rect x="218" y="80" width="70" height="34" rx="6" class="g"/><rect x="302" y="80" width="70" height="34" rx="6" class="a"/>
+  <rect x="50" y="186" width="70" height="34" rx="6" class="g"/><rect x="134" y="186" width="70" height="34" rx="6" class="af"/><rect x="218" y="186" width="70" height="34" rx="6" class="g"/><rect x="386" y="186" width="70" height="34" rx="6" class="af"/>
+  <path d="M85 120v58M253 120v58" class="d"/>
+  <path d="M160 124c-10 20-10 34 0 54m-8-10l8 10 6-12M178 178c10-20 10-34 0-54m8 10l-8-10-6 12" class="l"/>
+  <rect x="302" y="80" width="70" height="34" rx="6" class="x"/>
+  <g transform="translate(337 150)"><circle r="14" class="p"/><path d="M-5 -5l10 10m0-10l-10 10" class="l"/></g>
+  <g transform="translate(421 150)"><circle r="14" class="af"/><path d="M0 -6v12M-6 0h12" class="w"/></g>
+</svg>
