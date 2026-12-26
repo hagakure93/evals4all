@@ -1,0 +1,11 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="150" cy="250" rx="130" ry="9" class="s"/><ellipse cx="370" cy="250" rx="90" ry="9" class="s"/>
+  <path d="M32 220h250" class="l"/>
+  <circle cx="40" cy="196" r="7" class="p"/><circle cx="56" cy="196" r="7" class="p"/><circle cx="72" cy="196" r="7" class="p"/><circle cx="88" cy="196" r="7" class="af"/><circle cx="104" cy="196" r="7" class="p"/><circle cx="120" cy="196" r="7" class="p"/><circle cx="136" cy="196" r="7" class="af"/><circle cx="152" cy="196" r="7" class="p"/><circle cx="168" cy="196" r="7" class="af"/><circle cx="184" cy="196" r="7" class="af"/><circle cx="200" cy="196" r="7" class="p"/><circle cx="216" cy="196" r="7" class="af"/><circle cx="232" cy="196" r="7" class="af"/><circle cx="248" cy="196" r="7" class="af"/><circle cx="264" cy="196" r="7" class="af"/>
+  <path d="M152 140v96" class="l"/><rect x="140" y="128" width="24" height="18" rx="6" class="af"/>
+  <path d="M120 120h-20m10-8l-10 8 10 8M184 120h20m-10-8l10 8-10 8" class="l"/>
+  <path d="M300 230V70M300 230h150" class="l"/>
+  <path d="M300 230C310 140 350 96 450 80V230z" class="t"/>
+  <path d="M300 230C310 140 350 96 450 80" class="al"/>
+  <path d="M300 230L450 80" class="x"/>
+</svg>

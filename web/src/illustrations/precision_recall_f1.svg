@@ -1,0 +1,11 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M0 230c60-12 120 12 180 0s120-12 180 0 90 10 120 4V300H0z" class="t"/>
+  <path d="M0 230c60-12 120 12 180 0s120-12 180 0 90 10 120 4" class="l"/>
+  <defs><clipPath id="e4a-ill-precision_recall_f1-net"><path d="M220 80c-60 20-90 90-60 140 30 36 120 36 150 0 30-50 0-120-90-140z"/></clipPath></defs>
+  <path d="M120 40l100 40" class="lt"/>
+  <path d="M220 80c-60 20-90 90-60 140 30 36 120 36 150 0 30-50 0-120-90-140z" class="p"/>
+  <path d="M150 120h180M150 150h180M150 180h180M150 208h180M220 70v170M260 70v170M300 70v170" class="x" clip-path="url(#e4a-ill-precision_recall_f1-net)"/>
+  <g transform="translate(206 134) scale(1 1)"><path d="M-16 0c8-12 24-12 30 0-6 12-22 12-30 0zM14 0l10-8v16z" class="af"/><circle cx="-8" cy="-2" r="2" class="i"/></g><g transform="translate(262 168) scale(-1 1)"><path d="M-16 0c8-12 24-12 30 0-6 12-22 12-30 0zM14 0l10-8v16z" class="af"/><circle cx="-8" cy="-2" r="2" class="i"/></g><g transform="translate(222 196) scale(1 1)"><path d="M-16 0c8-12 24-12 30 0-6 12-22 12-30 0zM14 0l10-8v16z" class="af"/><circle cx="-8" cy="-2" r="2" class="i"/></g>
+  <g transform="rotate(-14 294 150)"><rect x="284" y="136" width="22" height="30" rx="2" class="p"/><ellipse cx="295" cy="136" rx="11" ry="4" class="p"/><path d="M284 148h22" class="l"/></g>
+  <g transform="translate(76 262) scale(1 1)"><path d="M-16 0c8-12 24-12 30 0-6 12-22 12-30 0zM14 0l10-8v16z" class="af"/><circle cx="-8" cy="-2" r="2" class="i"/></g><g transform="translate(410 270) scale(-1 1)"><path d="M-16 0c8-12 24-12 30 0-6 12-22 12-30 0zM14 0l10-8v16z" class="af"/><circle cx="-8" cy="-2" r="2" class="i"/></g>
+</svg>

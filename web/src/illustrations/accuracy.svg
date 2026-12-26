@@ -1,0 +1,10 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs><g id="e4a-ill-accuracy-ok"><circle cx="-5" cy="-2" r="2.2" class="i"/><circle cx="5" cy="-2" r="2.2" class="i"/><path d="M-5 4q5 5 10 0" class="l"/></g><g id="e4a-ill-accuracy-oops"><circle cx="-5" cy="-3" r="2.2" class="i"/><circle cx="5" cy="-3" r="2.2" class="i"/><circle cx="0" cy="6" r="3" class="l"/></g></defs>
+  <ellipse cx="130" cy="246" rx="100" ry="10" class="s"/><ellipse cx="330" cy="246" rx="120" ry="10" class="s"/>
+  <path d="M50 200a80 80 0 0 1 160 0" class="p"/>
+  <path d="M62 200a68 68 0 0 1 136 0" class="gs"/>
+  <path d="M62 200a68 68 0 0 1 126-36" class="as"/>
+  <path d="M130 200l46-40" class="lt"/><circle cx="130" cy="200" r="10" class="af"/>
+  <rect x="44" y="200" width="172" height="34" rx="6" class="p"/>
+  <circle cx="250" cy="120" r="15" class="p"/><use href="#e4a-ill-accuracy-ok" x="250" y="120"/><circle cx="290" cy="120" r="15" class="p"/><use href="#e4a-ill-accuracy-ok" x="290" y="120"/><circle cx="330" cy="120" r="15" class="p"/><use href="#e4a-ill-accuracy-ok" x="330" y="120"/><circle cx="370" cy="120" r="15" class="p"/><use href="#e4a-ill-accuracy-ok" x="370" y="120"/><circle cx="410" cy="120" r="15" class="p"/><use href="#e4a-ill-accuracy-ok" x="410" y="120"/><circle cx="250" cy="162" r="15" class="p"/><use href="#e4a-ill-accuracy-ok" x="250" y="162"/><circle cx="290" cy="162" r="15" class="p"/><use href="#e4a-ill-accuracy-ok" x="290" y="162"/><circle cx="330" cy="162" r="15" class="af"/><use href="#e4a-ill-accuracy-oops" x="330" y="162"/><circle cx="370" cy="162" r="15" class="p"/><use href="#e4a-ill-accuracy-ok" x="370" y="162"/><circle cx="410" cy="162" r="15" class="p"/><use href="#e4a-ill-accuracy-ok" x="410" y="162"/>
+</svg>
