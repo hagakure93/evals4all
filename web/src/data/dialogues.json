@@ -1,6 +1,6 @@
 {
   "home": {
-    "es": "¡Hola! Me llamo Hyōka, que en japonés significa «evaluación». Voy a enseñarte el arte de los AI evals: cómo saber si tu LLM funciona de verdad o solo lo parece."
+    "es": "¡Hola! Me llamo Hyōka, que en japonés significa «evaluación». Aquí aprenderás a evaluar tu modelo o tu agente paso a paso, con ejemplos que puedes ejecutar tú mismo."
   },
   "homeEnd": {
     "es": "Si es tu primera vez, empieza por los Fundamentos y sigue la ruta. Si ya sabes lo que buscas, entra directamente en su ficha. ¡Nos vemos en el dojo!"
