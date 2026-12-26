@@ -1,8 +1,7 @@
 <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <defs><g id="e4a-ill-benchmarks-face"><circle cx="-6" cy="-3" r="2.4" class="i"/><circle cx="6" cy="-3" r="2.4" class="i"/><path d="M-6 5q6 6 12 0" class="l"/></g></defs>
   <ellipse cx="140" cy="266" rx="115" ry="10" class="s"/><ellipse cx="370" cy="266" rx="80" ry="10" class="s"/>
   <rect x="40" y="196" width="66" height="64" class="p"/><rect x="106" y="160" width="68" height="100" class="p"/><rect x="174" y="214" width="66" height="46" class="p"/>
-  <circle cx="140" cy="118" r="24" class="p"/><use href="#e4a-ill-benchmarks-face" x="140" y="118"/>
+  <circle cx="140" cy="118" r="24" class="p"/><g transform="translate(140 118)"><circle cx="-6" cy="-3" r="2.4" class="i"/><circle cx="6" cy="-3" r="2.4" class="i"/><path d="M-6 5q6 6 12 0" class="l"/></g>
   <circle cx="140" cy="184" r="13" class="af"/><path d="M134 184l4 4 8-8" class="w"/>
   <rect x="312" y="120" width="116" height="140" rx="10" class="p"/>
   <rect x="312" y="120" width="116" height="24" rx="10" class="t"/><path d="M312 144h116" class="l"/>

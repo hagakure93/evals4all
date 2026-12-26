@@ -1,0 +1,11 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="220" cy="270" rx="180" ry="9" class="s"/>
+  <rect x="130" y="40" width="180" height="222" rx="10" class="p"/>
+  <rect x="148" y="62" width="110" height="12" rx="6" class="af"/>
+  <rect x="148" y="90" width="140" height="8" rx="4" class="g"/><rect x="148" y="106" width="120" height="8" rx="4" class="g"/>
+  <rect x="148" y="130" width="144" height="34" rx="6" class="t"/><rect x="160" y="143" width="90" height="8" rx="4" class="a"/>
+  <rect x="148" y="180" width="130" height="8" rx="4" class="g"/>
+  <g transform="translate(166 226)"><circle r="12" class="af"/><path d="M-4 0l3 3 5-6" class="w"/></g><g transform="translate(200 226)"><circle r="12" class="p"/><path d="M-3.5 -3.5l7 7m0-7l-7 7" class="l"/></g>
+  <g transform="rotate(35 350 140)"><rect x="338" y="60" width="24" height="130" rx="4" class="p"/><path d="M338 190l12 26 12-26z" class="p"/><rect x="338" y="60" width="24" height="20" rx="4" class="af"/></g>
+  <g transform="translate(70 120)"><circle r="26" class="af"/><circle cx="-8" cy="-4" r="2.6" class="wf"/><circle cx="8" cy="-4" r="2.6" class="wf"/><path d="M-7 7q7 6 14 0" class="w"/><g transform="translate(30 14) rotate(-35)"><rect x="-4" y="-2" width="8" height="30" rx="3" class="p"/><rect x="-14" y="-14" width="28" height="14" rx="4" class="p"/></g></g>
+</svg>
