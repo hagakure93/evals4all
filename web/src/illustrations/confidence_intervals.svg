@@ -1,0 +1,8 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="240" cy="266" rx="190" ry="9" class="s"/>
+  <path d="M60 230C150 230 170 70 240 70S330 230 420 230" class="t"/>
+  <path d="M60 230C150 230 170 70 240 70S330 230 420 230" class="l"/>
+  <path d="M40 230h400" class="l"/>
+  <path d="M176 150h128" class="al"/><path d="M176 136v28M304 136v28" class="al"/>
+  <circle cx="240" cy="150" r="12" class="af"/>
+</svg>
