@@ -35,6 +35,19 @@ export default defineConfig({
 			head: [
 				{ tag: 'link', attrs: { rel: 'icon', href: '/hyoka/favicon-16.png', sizes: '16x16' } },
 				{ tag: 'link', attrs: { rel: 'icon', href: '/hyoka/favicon-48.png', sizes: '48x48' } },
+				// Visitas con GoatCounter (D-023): sin cookies y sin datos personales. Versión fija del
+				// script con su huella de integridad: si alguien lo cambia, el navegador no lo ejecuta.
+				// No cuenta en localhost. Es el único servicio externo que carga la web.
+				{
+					tag: 'script',
+					attrs: {
+						'data-goatcounter': 'https://evals4all.goatcounter.com/count',
+						async: true,
+						src: 'https://gc.zgo.at/count.v5.js',
+						crossorigin: 'anonymous',
+						integrity: 'sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ',
+					},
+				},
 			],
 			description:
 				'Aprende a evaluar LLM, RAG y agentes, métrica a métrica, con teoría y laboratorios.',

@@ -211,3 +211,12 @@ def test_illustrations_follow_the_style_guide():
         assert not re.search(r"https?://(?!www\.w3\.org/2000/svg)", svg), path.name
         for anchor in re.findall(r'id="([^"]+)"', svg):
             assert anchor.startswith("e4a-ill-"), f"{path.name}: el id «{anchor}» necesita prefijo"
+
+
+def test_goatcounter_is_the_only_external_script_and_is_pinned():
+    """D-023: GoatCounter con versión fija y huella de integridad; ningún otro script externo."""
+    config = (WEB / "astro.config.mjs").read_text(encoding="utf-8")
+    scripts = re.findall(r"src: '(https?://[^']+)'", config)
+    assert scripts == ["https://gc.zgo.at/count.v5.js"]
+    assert "integrity: 'sha384-" in config and "crossorigin: 'anonymous'" in config
+    assert "'data-goatcounter': 'https://evals4all.goatcounter.com/count'" in config
