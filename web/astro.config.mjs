@@ -2,7 +2,7 @@
 //
 // - Español en la raíz; inglés y chino con prefijo, aún sin contenido (D-045).
 // - Rutas con identificadores en inglés: /lexical/bleu (D-045).
-// - Se servirá en la raíz de evals4all.com (base '/'), sin desplegar hasta el lanzamiento (D-049).
+// - Se sirve en la raíz de evals4all.com (base '/'), desplegada desde main (D-049).
 // - Al pie de cada página, «¿Has visto un error?» abre la plantilla de erratas (D-042).
 // - Preact solo para las piezas interactivas (D-016); el resto de la web no carga JavaScript de Preact.
 import preact from '@astrojs/preact';
