@@ -1,0 +1,11 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="230" cy="266" rx="190" ry="10" class="s"/>
+  <rect x="82" y="96" width="20" height="52" rx="3" class="p"/><rect x="82" y="96" width="20" height="10" rx="3" class="af"/><rect x="106" y="96" width="20" height="52" rx="3" class="p"/><rect x="130" y="96" width="20" height="52" rx="3" class="p"/><rect x="154" y="96" width="20" height="52" rx="3" class="p"/><rect x="154" y="96" width="20" height="10" rx="3" class="af"/><rect x="178" y="96" width="20" height="52" rx="3" class="p"/><rect x="202" y="96" width="20" height="52" rx="3" class="p"/><rect x="226" y="96" width="20" height="52" rx="3" class="p"/><rect x="226" y="96" width="20" height="10" rx="3" class="af"/><rect x="250" y="96" width="20" height="52" rx="3" class="p"/>
+<rect x="306" y="100" width="20" height="48" rx="3" class="t"/><rect x="306" y="100" width="20" height="48" rx="3" class="l"/><rect x="330" y="100" width="20" height="48" rx="3" class="t"/><rect x="330" y="100" width="20" height="48" rx="3" class="l"/><rect x="354" y="100" width="20" height="48" rx="3" class="t"/><rect x="354" y="100" width="20" height="48" rx="3" class="l"/><rect x="378" y="100" width="20" height="48" rx="3" class="t"/><rect x="378" y="100" width="20" height="48" rx="3" class="l"/>
+  <path d="M60 130h340v124H60z" class="p"/>
+  <path d="M292 138v108" class="x"/>
+  <rect x="84" y="164" width="120" height="12" rx="6" class="g"/><rect x="84" y="188" width="86" height="12" rx="6" class="g"/>
+  <rect x="318" y="176" width="56" height="44" rx="6" class="af"/>
+  <path d="M330 176v-12a16 16 0 0 1 32 0v12" class="l"/>
+  <circle cx="346" cy="196" r="5" class="wf"/>
+</svg>

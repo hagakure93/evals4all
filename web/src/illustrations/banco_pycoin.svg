@@ -1,0 +1,12 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="200" cy="266" rx="150" ry="10" class="s"/><ellipse cx="390" cy="266" rx="60" ry="9" class="s"/>
+  <path d="M80 104L200 46l120 58z" class="p"/>
+  <circle cx="200" cy="84" r="14" class="af"/><circle cx="200" cy="84" r="7" class="p"/>
+  <rect x="80" y="104" width="240" height="16" class="p"/>
+  <rect x="98" y="132" width="22" height="96" class="p"/><rect x="146" y="132" width="22" height="96" class="p"/><rect x="232" y="132" width="22" height="96" class="p"/><rect x="280" y="132" width="22" height="96" class="p"/>
+  <path d="M184 228v-58a16 16 0 0 1 32 0v58z" class="t"/><path d="M184 228v-58a16 16 0 0 1 32 0v58" class="l"/>
+  <rect x="70" y="228" width="260" height="16" class="p"/><rect x="60" y="244" width="280" height="16" class="p"/>
+  <rect x="356" y="150" width="70" height="98" rx="6" class="p" transform="rotate(6 391 199)"/>
+  <rect x="350" y="146" width="70" height="98" rx="6" class="p"/>
+  <rect x="362" y="166" width="46" height="8" rx="4" class="a"/><rect x="362" y="184" width="36" height="8" rx="4" class="g"/><rect x="362" y="202" width="46" height="8" rx="4" class="g"/><rect x="362" y="220" width="28" height="8" rx="4" class="g"/>
+</svg>
