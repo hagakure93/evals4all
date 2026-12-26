@@ -1,0 +1,20 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="240" cy="266" rx="200" ry="10" class="s"/>
+  <rect x="34" y="104" width="78" height="104" rx="8" class="p" transform="rotate(-8 73 156)"/>
+  <rect x="42" y="98" width="78" height="104" rx="8" class="p" transform="rotate(-3 81 150)"/>
+  <rect x="50" y="94" width="78" height="104" rx="8" class="p"/>
+  <rect x="64" y="114" width="50" height="8" rx="4" class="g"/><rect x="64" y="132" width="36" height="8" rx="4" class="g"/>
+  <rect x="64" y="160" width="50" height="8" rx="4" class="a"/><rect x="64" y="176" width="30" height="8" rx="4" class="a"/>
+  <path d="M140 150h34m-10-9l10 9-10 9" class="l"/>
+  <rect x="186" y="96" width="108" height="108" rx="16" class="p"/>
+  <path d="M222 128v-10m18 10v-10m18 10v-10M222 182v10m18-10v10m18-10v10M212 138h-10m10 18h-10m10 18h-10M268 138h10m-10 18h10m-10 18h10" class="l"/>
+  <rect x="212" y="128" width="56" height="54" rx="8" class="af"/>
+  <rect x="228" y="143" width="24" height="24" rx="4" class="p"/>
+  <path d="M206 82C220 50 262 50 276 82m-14-6l14 6 3-15" class="l"/>
+  <path d="M306 150h34m-10-9l10 9-10 9" class="l"/>
+  <rect x="352" y="84" width="96" height="134" rx="8" class="p"/>
+  <g transform="translate(372 108)"><circle r="9" class="af"/><path d="M-4 0l3 3 5-6" class="w"/></g><rect x="388" y="104" width="44" height="8" rx="4" class="g"/>
+  <g transform="translate(372 138)"><circle r="9" class="af"/><path d="M-4 0l3 3 5-6" class="w"/></g><rect x="388" y="134" width="36" height="8" rx="4" class="g"/>
+  <g transform="translate(372 168)"><circle r="9" class="p"/><path d="M-3.5 -3.5l7 7m0-7l-7 7" class="l"/></g><rect x="388" y="164" width="44" height="8" rx="4" class="g"/>
+  <g transform="translate(372 198)"><circle r="9" class="af"/><path d="M-4 0l3 3 5-6" class="w"/></g><rect x="388" y="194" width="30" height="8" rx="4" class="g"/>
+</svg>
