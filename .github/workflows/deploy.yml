@@ -1,16 +1,16 @@
-# Despliegue de la web en GitHub Pages (D-040, D-049). PREPARADO, SIN ACTIVAR.
+# Despliegue de la web en GitHub Pages (D-040, D-049, D-089).
 #
-# Hoy solo se puede lanzar a mano (workflow_dispatch), y únicamente desde main. Para activarlo en el
-# lanzamiento (2h):
-#   1. En Settings > Pages, elegir «GitHub Actions» como origen y poner el dominio evals4all.com.
-#   2. Configurar el DNS en Hostinger y forzar HTTPS (D-040).
-#   3. Añadir `push: branches: [main]` a `on:` para publicar cada cambio de main.
+# Publica cada cambio que llega a main (que solo fusiona el autor) y también se puede lanzar a mano,
+# siempre desde main. Pages está configurado con «GitHub Actions» como origen y el dominio
+# evals4all.com; el DNS está en Hostinger.
 #
 # Compila igual que el CI (mismas versiones de Node y pnpm, pnpm-lock.yaml congelado) y sube solo
 # web/dist. Acciones fijadas por SHA, con la versión en el comentario.
 name: Desplegar la web
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 # Permisos mínimos por defecto; cada trabajo pide los suyos.
