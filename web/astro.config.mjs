@@ -85,6 +85,8 @@ export default defineConfig({
 			components: {
 				EditLink: './src/components/ErrataLink.astro',
 				Footer: './src/components/Footer.astro',
+				// Tema claro por defecto en la primera visita (autor, 2026-12-26).
+				ThemeProvider: './src/components/ThemeProvider.astro',
 			},
 		}),
 	],
