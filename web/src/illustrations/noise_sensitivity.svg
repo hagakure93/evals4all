@@ -1,0 +1,9 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="120" cy="266" rx="90" ry="9" class="s"/><ellipse cx="350" cy="266" rx="110" ry="9" class="s"/>
+  <rect x="40" y="60" width="150" height="40" rx="6" class="p"/><rect x="52" y="73" width="110" height="8" rx="4" class="a"/><rect x="40" y="116" width="150" height="40" rx="6" class="p"/><rect x="52" y="129" width="110" height="8" rx="4" class="g"/>
+  <rect x="40" y="172" width="150" height="40" rx="6" class="p"/><rect x="52" y="188" width="70" height="8" rx="4.0" class="g"/><rect x="128" y="188" width="40" height="8" rx="4.0" class="af"/>
+  <path d="M280 50h160a10 10 0 0 1 10 10v130a10 10 0 0 1-10 10H424l2 14-14-14H280a10 10 0 0 1-10-10v-130a10 10 0 0 1 10-10z" class="p"/>
+  <rect x="286" y="78" width="110" height="8" rx="4.0" class="a"/><g transform="translate(424 82)"><circle r="9" class="af"/><path d="M-4 0l3 3 5-6" class="w"/></g><rect x="286" y="114" width="90" height="8" rx="4.0" class="a"/><g transform="translate(424 118)"><circle r="9" class="af"/><path d="M-4 0l3 3 5-6" class="w"/></g><rect x="286" y="150" width="100" height="8" rx="4.0" class="af"/><g transform="translate(424 154)"><circle r="9" class="p"/><path d="M-3.5 -3.5l7 7m0-7l-7 7" class="l"/></g>
+  <path d="M282 154C230 154 220 192 172 192" class="al"/>
+  <path d="M182 186l-10 6 10 6" class="al"/>
+</svg>
