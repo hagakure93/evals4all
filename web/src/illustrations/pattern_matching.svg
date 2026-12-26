@@ -1,0 +1,13 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse cx="200" cy="266" rx="160" ry="9" class="s"/>
+  <rect x="60" y="56" width="250" height="196" rx="10" class="p"/>
+  <rect x="80" y="82" width="200" height="10" rx="5" class="g"/>
+  <rect x="80" y="110" width="80" height="10" rx="5" class="g"/><rect x="168" y="110" width="90" height="10" rx="5" class="af"/>
+  <rect x="80" y="138" width="180" height="10" rx="5" class="g"/>
+  <rect x="80" y="166" width="70" height="10" rx="5" class="g"/><rect x="158" y="166" width="60" height="10" rx="5" class="g"/>
+  <rect x="80" y="194" width="200" height="10" rx="5" class="g"/>
+  <circle cx="213" cy="115" r="38" class="l"/><path d="M240 142l40 40" class="lt"/>
+  <g transform="translate(188 171)"><circle r="22" class="l"/><path d="M-15 15l30-30" class="l"/></g>
+  <g transform="translate(380 112)"><circle r="16" class="af"/><path d="M-4 0l3 3 5-6" class="w"/></g><g transform="translate(380 180)"><circle r="16" class="p"/><path d="M-3.5 -3.5l7 7m0-7l-7 7" class="l"/></g>
+  <path d="M296 120h66M232 176h130" class="d"/>
+</svg>
