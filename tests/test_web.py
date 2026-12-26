@@ -205,7 +205,8 @@ def test_illustrations_follow_the_style_guide():
         assert svg.startswith("<svg ") and 'viewBox="0 0 480 300"' in svg, path.name
         assert 'aria-hidden="true"' in svg, f"{path.name}: tiene que ser decorativa"
         assert "<text" not in svg, f"{path.name}: sin texto incrustado"
-        assert not re.search(r"(?<!href=\")#[0-9a-fA-F]{3,6}\b|rgb\(|fill=|stroke=|style=", svg), (
+        own_color = r"(?<!href=\")(?<!url\()#[0-9a-fA-F]{3,6}\b|rgb\(|fill=|stroke=|style="
+        assert not re.search(own_color, svg), (
             f"{path.name}: los colores van en componentes.css, no en el SVG"
         )
         assert not re.search(r"https?://(?!www\.w3\.org/2000/svg)", svg), path.name

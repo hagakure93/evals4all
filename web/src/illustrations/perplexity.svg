@@ -1,0 +1,8 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs><g id="e4a-ill-perplexity-oops"><circle cx="-7" cy="-4" r="2.6" class="i"/><circle cx="7" cy="-4" r="2.6" class="i"/><circle cx="0" cy="8" r="4" class="l"/></g></defs>
+  <ellipse cx="260" cy="252" rx="210" ry="9" class="s"/>
+  <circle cx="80" cy="170" r="34" class="p"/><use href="#e4a-ill-perplexity-oops" x="80" y="170"/>
+  <path d="M116 170h22" class="d"/>
+  <rect x="150" y="210" width="40" height="22" rx="5" class="g"/><rect x="160" y="166" width="20" height="30" rx="4" class="a"/><rect x="198" y="210" width="40" height="22" rx="5" class="g"/><rect x="208" y="174" width="20" height="22" rx="4" class="a"/><rect x="246" y="210" width="40" height="22" rx="5" class="g"/><rect x="256" y="156" width="20" height="40" rx="4" class="a"/><rect x="294" y="210" width="40" height="22" rx="5" class="g"/><rect x="304" y="100" width="20" height="96" rx="4" class="af"/><rect x="342" y="210" width="40" height="22" rx="5" class="g"/><rect x="352" y="170" width="20" height="26" rx="4" class="a"/><rect x="390" y="210" width="40" height="22" rx="5" class="g"/><rect x="400" y="162" width="20" height="34" rx="4" class="a"/>
+  <path d="M140 196h300" class="l"/>
+</svg>

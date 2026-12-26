@@ -1560,6 +1560,21 @@ a.e4a-play__stat-name:hover {
 	stroke: var(--ill-ink);
 	stroke-width: 10;
 }
+.e4a-ill .gs {
+	fill: none;
+	stroke: var(--ill-soft);
+	stroke-width: 12;
+}
+.e4a-ill .as {
+	fill: none;
+	stroke: var(--e4a-family);
+	stroke-width: 12;
+}
+.e4a-ill .al {
+	fill: none;
+	stroke: var(--e4a-family);
+	stroke-width: 4;
+}
 .e4a-ill .x {
 	fill: none;
 	stroke: var(--ill-ink);
