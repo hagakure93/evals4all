@@ -1,0 +1,23 @@
+---
+// Sustituye al ThemeProvider de Starlight para que el tema por defecto sea el claro (autor,
+// 2026-12-26). Igual que el original, va en línea para que la página no parpadee al cargar.
+//
+// Starlight guarda la elección en localStorage['starlight-theme']: 'light', 'dark' o '' (auto).
+// Si no hay nada guardado (null, primera visita), se guarda 'light'; así el selector de tema
+// también muestra «Claro». Quien elige oscuro o automático conserva su elección.
+---
+
+<script is:inline>
+	(() => {
+		const key = 'starlight-theme';
+		const canStore = typeof localStorage !== 'undefined';
+		let stored = canStore ? localStorage.getItem(key) : null;
+		if (stored === null) {
+			stored = 'light';
+			if (canStore) localStorage.setItem(key, stored);
+		}
+		const theme =
+			stored || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+	})();
+</script>

@@ -228,3 +228,12 @@ def test_every_metric_sheet_has_an_illustration():
     """2g: cada ficha del núcleo lleva su ilustración encima de la tarjeta resumen."""
     drawn = {path.stem for path in (WEB / "src/illustrations").glob("*.svg")}
     assert drawn == set(all_metric_ids())
+
+
+def test_light_theme_is_the_default_on_first_visit():
+    """Autor (2026-12-26): la primera visita ve el tema claro; se respeta lo que elija después."""
+    config = (WEB / "astro.config.mjs").read_text(encoding="utf-8")
+    assert "ThemeProvider: './src/components/ThemeProvider.astro'" in config
+    provider = (WEB / "src/components/ThemeProvider.astro").read_text(encoding="utf-8")
+    assert "localStorage.getItem(key)" in provider
+    assert "if (stored === null)" in provider and "stored = 'light'" in provider
